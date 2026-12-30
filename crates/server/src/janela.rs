@@ -46,6 +46,9 @@ fn argumentos(url: &str, perfil: &Path, impressao: Option<&str>) -> Vec<OsString
         "--no-first-run".into(),
         "--no-default-browser-check".into(),
         "--disable-background-mode".into(),
+        // sem isto o Edge entra sozinho com a conta do Windows neste perfil, e abre um dialogo de sincronizacao por cima
+        "--disable-sync".into(),
+        "--disable-features=msImplicitSignin".into(),
     ];
     if let Some(i) = impressao {
         // confia neste certificado e em nenhum outro; so' vale dentro deste perfil

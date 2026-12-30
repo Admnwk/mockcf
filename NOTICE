@@ -7,6 +7,7 @@ As bibliotecas Rust têm licenças próprias, conferidas pelo `cargo deny` (veja
 o executável publicado, no arquivo TERCEIROS.txt.
 
 A tela embutida no executável leva:
-  - Vue e Vue Router, Copyright (c) Yuxi (Evan) You e colaboradores, licença MIT;
+  - Vue, Copyright (c) Yuxi (Evan) You, licença MIT;
+  - Vue Router, Copyright (c) Eduardo San Martin Morote, licença MIT;
   - Quasar Framework, Copyright (c) Razvan Stoenescu, licença MIT;
   - ícones Material Icons, Copyright (c) Google LLC, licença Apache 2.0.

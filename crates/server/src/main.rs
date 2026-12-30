@@ -17,12 +17,14 @@ use mockcf_core::Banco;
 /// Janela que dura menos que isto nao foi fechada por uma pessoa: o navegador nao chegou a mostra-la.
 const JANELA_MINIMA: Duration = Duration::from_secs(2);
 const PORTA: u16 = 8641;
+/// Quantas portas seguidas a janela tenta antes de aceitar qualquer uma.
+const JANELAS: u16 = 9;
 
 /// CRUD de referencia: contatos, categorias e parametros. So' ouve neste computador.
 #[derive(Debug, Parser)]
 #[command(version)]
 struct Opcoes {
-    /// Porta em 127.0.0.1 (0 escolhe uma livre) [padrao: 8641; ocupada, a janela usa outra]
+    /// Porta em 127.0.0.1 (0 escolhe uma livre) [padrao: 8641; ocupada, a janela usa a seguinte]
     #[arg(long)]
     porta: Option<u16>,
     /// Pasta do banco e do perfil da janela [padrao: `dados`, ao lado do executavel]
@@ -63,13 +65,18 @@ async fn main() -> ExitCode {
     }
 }
 
-/// Sem porta pedida, quem abre a janela nao precisa saber que a de sempre esta' ocupada: serve qualquer uma livre. Porta
-/// pedida, ou servidor sem janela, e' a que a pessoa vai digitar no navegador: ocupada, e' erro.
+/// Sem porta pedida, quem abre a janela nao precisa saber que a de sempre esta' ocupada: servem as seguintes, em ordem, para
+/// a segunda janela cair sempre no mesmo endereco e o navegador lembrar o tema dela. Porta pedida, ou servidor sem janela,
+/// e' a que a pessoa vai digitar no navegador: ocupada, e' erro.
 fn escolher_porta(pedida: Option<u16>, padrao: u16, com_janela: bool) -> io::Result<TcpListener> {
-    match reservar(pedida.unwrap_or(padrao)) {
-        Err(_) if pedida.is_none() && com_janela => reservar(0),
-        r => r,
+    let primeira = reservar(pedida.unwrap_or(padrao));
+    if primeira.is_ok() || pedida.is_some() || !com_janela {
+        return primeira;
     }
+    (1..JANELAS)
+        .filter_map(|n| padrao.checked_add(n))
+        .find_map(|porta| reservar(porta).ok())
+        .map_or_else(|| reservar(0), Ok)
 }
 
 fn pasta_padrao() -> io::Result<PathBuf> {

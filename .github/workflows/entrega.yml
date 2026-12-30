@@ -58,7 +58,7 @@ jobs:
           grep -q 'Copyright Amazon.com' TERCEIROS.txt
           grep -q 'Microsoft Corporation' TERCEIROS.txt
           grep -q '  - axum ' TERCEIROS.txt
-          grep -q 'Evan You' TERCEIROS.txt
+          grep -qF 'Yuxi (Evan) You' TERCEIROS.txt
           grep -q 'Apache License' TERCEIROS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -118,6 +118,36 @@ jobs:
             ./target/release/mockcf-contrato.exe http://127.0.0.1:8641
             if ($LASTEXITCODE) { throw 'o pacote nao cumpre o contrato' }
           } finally { Stop-Process $p }
+      - name: Abrir a janela no Edge e no Chrome, e fechar
+        shell: pwsh
+        run: |
+          $exe = "prova\$env:NOME\mockcf.exe"
+          function Provar($navegador, $dados) {
+            $p = Start-Process $exe -ArgumentList "--dados $dados" -PassThru -NoNewWindow
+            $null = $p.Handle
+            $janela = $null
+            foreach ($i in 1..60) {
+              Start-Sleep -Milliseconds 500
+              # a tela so' troca o titulo depois de ler os parametros pela API
+              $janela = Get-Process $navegador -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Mock CF'
+              if ($janela) { break }
+            }
+            if (-not $janela) { throw "a tela nao apareceu no $navegador" }
+            if (-not $janela.CloseMainWindow()) { throw "algo por cima da janela no $navegador" }
+            if (-not $p.WaitForExit(20000)) { throw "fechar a janela no $navegador nao encerrou o programa" }
+            if ($p.ExitCode) { throw "no $navegador o programa saiu com $($p.ExitCode)" }
+            "$navegador ok"
+          }
+          Provar msedge dados-edge
+          # sem as pastas de programas o Edge nao e' achado; o Chrome entra por um atalho para a pasta dele
+          $chrome = Join-Path $env:ProgramFiles 'Google\Chrome'
+          if (-not (Test-Path "$chrome\Application\chrome.exe")) { throw 'esta maquina nao tem o Chrome' }
+          $falsa = New-Item -ItemType Directory "$env:RUNNER_TEMP\programas\Google"
+          New-Item -ItemType Junction -Path "$falsa\Chrome" -Target $chrome | Out-Null
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\programas"
+          $env:ProgramFiles = $env:LOCALAPPDATA
+          ${env:ProgramFiles(x86)} = $env:LOCALAPPDATA
+          Provar chrome dados-chrome
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows

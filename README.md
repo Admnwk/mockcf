@@ -39,7 +39,7 @@ encerra o programa. O banco (SQLite) nasce na pasta `dados`, com 45 contatos de 
 | opção | para quê |
 |---|---|
 | `--sem-janela` | só o servidor; abra <http://127.0.0.1:8641/app/> no navegador |
-| `--porta 9000` | outra porta; sem a opção é a 8641 ou, se estiver ocupada, a janela usa uma livre |
+| `--porta 9000` | outra porta; sem a opção é a 8641 e, se estiver ocupada, a janela usa a seguinte |
 | `--dados PASTA` | outra pasta para o banco |
 | `--https` | TLS 1.3 com troca de chaves híbrida pós-quântica (X25519MLKEM768) e certificado próprio |
 
