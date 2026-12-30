@@ -13,7 +13,15 @@ vai mesmo ao último, erro que aparece na tela em português e não vaza o banco
 
 > Todos os nomes, telefones e endereços de contato são inventados.
 
-## Rodar
+## Baixar pronto
+
+Para Windows 10 ou 11 de 64 bits, na página de [versões](https://github.com/Admnwk/mockcf/releases): descompacte o
+arquivo numa pasta sua e abra o `mockcf.exe`. Não instala nada, e o banco fica na pasta `dados`, ao lado dele.
+
+O executável não é assinado, e o Windows pode avisar que não conhece o programa: "Mais informações" e "Executar assim
+mesmo". Junto com a janela abre um console, que se fecha com ela.
+
+## Compilar
 
 Precisa do Rust 1.94 ou mais novo, do Node 22 ou mais novo e do pnpm.
 
@@ -31,7 +39,7 @@ encerra o programa. O banco (SQLite) nasce na pasta `dados`, com 45 contatos de 
 | opção | para quê |
 |---|---|
 | `--sem-janela` | só o servidor; abra <http://127.0.0.1:8641/app/> no navegador |
-| `--porta 8641` | outra porta |
+| `--porta 9000` | outra porta; sem a opção é a 8641 e, se estiver ocupada, a janela usa a seguinte |
 | `--dados PASTA` | outra pasta para o banco |
 | `--https` | TLS 1.3 com troca de chaves híbrida pós-quântica (X25519MLKEM768) e certificado próprio |
 
@@ -64,4 +72,4 @@ Passou em tudo, a tela funciona com ela.
 
 ## Licença
 
-[MPL-2.0](LICENSE). Avisos de terceiros em [NOTICE](NOTICE).
+[MPL-2.0](LICENSE). Avisos de terceiros em [NOTICE](NOTICE); o pacote para Windows leva em `TERCEIROS.txt` a licença de cada biblioteca.

@@ -1,0 +1,181 @@
+name: entrega
+
+# O executavel de uma versao. Com uma tag `v*`, abre a versao como RASCUNHO, com o arquivo e o SHA-256: quem publica e' uma
+# pessoa, depois de conferir. Disparado a mao, ou quando a proposta mexe nele, so' monta e guarda o pacote: e' o ensaio.
+# O que sai daqui vai para o computador de alguem: cada action esta' presa pelo commit e nada vem de cache.
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/entrega.yml", "about.toml", "about.hbs"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  tela:
+    runs-on: ubuntu-latest
+    env:
+      ABOUT_VERSAO: 0.9.3
+      ABOUT_SHA256: 3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Montar a tela
+        working-directory: web
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Baixar o cargo-about
+        run: |
+          nome="cargo-about-${ABOUT_VERSAO}-x86_64-unknown-linux-musl"
+          curl -sSfL -o about.tar.gz "https://github.com/EmbarkStudios/cargo-about/releases/download/${ABOUT_VERSAO}/$nome.tar.gz"
+          echo "${ABOUT_SHA256}  about.tar.gz" | sha256sum -c -
+          tar -xzf about.tar.gz --strip-components=1 "$nome/cargo-about"
+      - name: Juntar as licencas
+        run: |
+          ./cargo-about generate --locked --fail -c about.toml -m crates/server/Cargo.toml -o TERCEIROS.txt about.hbs
+          anexar() {
+            printf '\n%s\n%s\n%s\n' "$(printf '=%.0s' {1..80})" "$1" "$(printf -- '-%.0s' {1..80})"
+            cat "$2"
+          }
+          pasta() {
+            cargo metadata --locked --format-version 1 |
+              jq -er --arg n "$1" '[.packages[] | select(.name == $n)][0].manifest_path | rtrimstr("/Cargo.toml")'
+          }
+          # destas o cargo-about so' traz o texto padrao, sem o nome dos autores: vai o arquivo delas
+          for b in aws-lc-sys aws-lc-rs rcgen; do anexar "$b" "$(pasta "$b")/LICENSE"; done >> TERCEIROS.txt
+          anexar "windows-sys e windows-link" "$(pasta windows-sys)/license-mit" >> TERCEIROS.txt
+          for b in vue vue-router quasar @quasar/extras; do anexar "$b (tela)" "web/node_modules/$b/LICENSE"; done >> TERCEIROS.txt
+          grep -q 'Copyright Amazon.com' TERCEIROS.txt
+          grep -q 'Microsoft Corporation' TERCEIROS.txt
+          grep -q '  - axum ' TERCEIROS.txt
+          grep -qF 'Yuxi (Evan) You' TERCEIROS.txt
+          grep -q 'Apache License' TERCEIROS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tela
+          path: |
+            TERCEIROS.txt
+            web/dist
+          if-no-files-found: error
+
+  windows:
+    needs: tela
+    runs-on: windows-latest
+    env:
+      # a biblioteca C vai dentro do executavel: quem baixa nao precisa instalar mais nada
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tela
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Compilar
+        run: cargo build --release --locked -p mockcf -p mockcf-contrato
+      - name: Conferir a versao e as bibliotecas exigidas
+        shell: pwsh
+        run: |
+          $versao = (./target/release/mockcf.exe --version) -replace '^mockcf ', ''
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and "v$versao" -ne $env:GITHUB_REF_NAME) {
+            throw "a tag $env:GITHUB_REF_NAME nao e' a versao do programa ($versao)"
+          }
+          "NOME=mockcf-v$versao-windows-x64" >> $env:GITHUB_ENV
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $dumpbin = & $vswhere -latest -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          if (-not $dumpbin) { throw 'dumpbin nao encontrado' }
+          $dlls = & $dumpbin /dependents target\release\mockcf.exe | Where-Object { $_ -match '\.dll\s*$' } | ForEach-Object { $_.Trim().ToLower() }
+          if (-not $dlls) { throw 'o dumpbin nao listou nada' }
+          "exige: $($dlls -join ', ')"
+          $de_fora = $dlls | Where-Object { $_ -match '^(vcruntime|msvcp|ucrtbased)' }
+          if ($de_fora) { throw "nao vem com o Windows: $($de_fora -join ', ')" }
+      - name: Empacotar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory $env:NOME | Out-Null
+          Copy-Item target\release\mockcf.exe, LICENSE, NOTICE, TERCEIROS.txt, CHANGELOG.md $env:NOME
+          Compress-Archive -Path $env:NOME -DestinationPath "$env:NOME.zip"
+      - name: Abrir o que esta' no pacote e passar o contrato
+        shell: pwsh
+        run: |
+          Expand-Archive "$env:NOME.zip" -DestinationPath prova
+          $p = Start-Process "prova\$env:NOME\mockcf.exe" -ArgumentList '--sem-janela' -PassThru -NoNewWindow
+          try {
+            $r = Invoke-WebRequest http://127.0.0.1:8641/app/ -MaximumRetryCount 20 -RetryIntervalSec 1
+            if ($r.Content -notmatch '/app/(assets/[^"]+\.js)') { throw 'a tela nao foi embutida' }
+            Invoke-WebRequest "http://127.0.0.1:8641/app/$($Matches[1])" | Out-Null
+            ./target/release/mockcf-contrato.exe http://127.0.0.1:8641
+            if ($LASTEXITCODE) { throw 'o pacote nao cumpre o contrato' }
+          } finally { Stop-Process $p }
+      - name: Abrir a janela no Edge e no Chrome, e fechar
+        shell: pwsh
+        run: |
+          $exe = "prova\$env:NOME\mockcf.exe"
+          function Provar($navegador, $dados) {
+            $p = Start-Process $exe -ArgumentList "--dados $dados" -PassThru -NoNewWindow
+            $null = $p.Handle
+            $janela = $null
+            foreach ($i in 1..60) {
+              Start-Sleep -Milliseconds 500
+              # a tela so' troca o titulo depois de ler os parametros pela API
+              $janela = Get-Process $navegador -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Mock CF'
+              if ($janela) { break }
+            }
+            if (-not $janela) { throw "a tela nao apareceu no $navegador" }
+            # janela que dura menos de 2 s conta como navegador que nao abriu
+            Start-Sleep 3
+            if (-not $janela.CloseMainWindow()) { throw "algo por cima da janela no $navegador" }
+            if (-not $p.WaitForExit(20000)) { throw "fechar a janela no $navegador nao encerrou o programa" }
+            if ($p.ExitCode) { throw "no $navegador o programa saiu com $($p.ExitCode)" }
+            "$navegador ok"
+          }
+          Provar msedge dados-edge
+          # sem as pastas de programas o Edge nao e' achado; o Chrome entra por um atalho para a pasta dele
+          $chrome = Join-Path $env:ProgramFiles 'Google\Chrome'
+          if (-not (Test-Path "$chrome\Application\chrome.exe")) { throw 'esta maquina nao tem o Chrome' }
+          $falsa = New-Item -ItemType Directory "$env:RUNNER_TEMP\programas\Google"
+          New-Item -ItemType Junction -Path "$falsa\Chrome" -Target $chrome | Out-Null
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\programas"
+          $env:ProgramFiles = $env:LOCALAPPDATA
+          ${env:ProgramFiles(x86)} = $env:LOCALAPPDATA
+          Provar chrome dados-chrome
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: mockcf-*-windows-x64.zip
+          if-no-files-found: error
+
+  rascunho:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # atestado de procedencia: prova publica de que o arquivo saiu deste fluxo, neste commit
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows
+      - run: sha256sum mockcf-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: SHA256SUMS.txt
+      - name: Abrir a versao como rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag
+          --title "mockcf $GITHUB_REF_NAME" --notes "Notas em CHANGELOG.md." mockcf-* SHA256SUMS.txt

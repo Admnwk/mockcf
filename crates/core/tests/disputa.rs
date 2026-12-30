@@ -142,3 +142,24 @@ async fn reabrir_nao_traz_de_volta_o_exemplo_apagado() {
     let banco = Banco::abrir(&pasta.path().join("t.db")).await.unwrap();
     assert_eq!(contato::listar(&banco, &f, 10, 1).await.unwrap().total, 0);
 }
+
+/// O programa aberto duas vezes seguidas na primeira vez: um cria as tabelas, os outros esperam e acham tudo pronto.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn abrir_junto_um_banco_novo_nao_derruba_ninguem() {
+    for _ in 0..10 {
+        let pasta = tempfile::tempdir().unwrap();
+        let arquivo = pasta.path().join("t.db");
+        let mut juntos = JoinSet::new();
+        for _ in 0..4 {
+            let arquivo = arquivo.clone();
+            juntos.spawn(async move { Banco::abrir(&arquivo).await });
+        }
+        for aberto in juntos.join_all().await {
+            let banco = aberto.unwrap();
+            let filtro = Filtro::default();
+            let lista = contato::listar(&banco, &filtro, 10, 1).await.unwrap();
+            assert_eq!(lista.total, 45);
+            banco.fechar().await;
+        }
+    }
+}
