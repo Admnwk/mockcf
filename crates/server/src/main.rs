@@ -3,7 +3,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use std::error::Error;
-use std::net::SocketAddr;
+use std::io::{self, IsTerminal};
+use std::net::{SocketAddr, TcpListener};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
@@ -15,14 +16,15 @@ use mockcf_core::Banco;
 
 /// Janela que dura menos que isto nao foi fechada por uma pessoa: o navegador nao chegou a mostra-la.
 const JANELA_MINIMA: Duration = Duration::from_secs(2);
+const PORTA: u16 = 8641;
 
 /// CRUD de referencia: contatos, categorias e parametros. So' ouve neste computador.
 #[derive(Debug, Parser)]
 #[command(version)]
 struct Opcoes {
-    /// Porta em 127.0.0.1 (0 escolhe uma livre)
-    #[arg(long, default_value_t = 8641)]
-    porta: u16,
+    /// Porta em 127.0.0.1 (0 escolhe uma livre) [padrao: 8641; ocupada, a janela usa outra]
+    #[arg(long)]
+    porta: Option<u16>,
     /// Pasta do banco e do perfil da janela [padrao: `dados`, ao lado do executavel]
     #[arg(long)]
     dados: Option<PathBuf>,
@@ -43,16 +45,32 @@ async fn main() -> ExitCode {
         .with_env_filter(filtro)
         .with_writer(std::io::stderr)
         .init();
-    match rodar(Opcoes::parse()).await {
+    let opcoes = Opcoes::parse();
+    let com_janela = !opcoes.sem_janela;
+    match rodar(opcoes).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("mockcf: {e}");
+            // aberto com dois cliques, o console se fecha junto com o programa e levaria o motivo
+            if cfg!(windows) && com_janela && io::stdin().is_terminal() {
+                eprintln!("Aperte Enter para fechar.");
+                let _ = io::stdin().read_line(&mut String::new());
+            }
             ExitCode::FAILURE
         }
     }
 }
 
-fn pasta_padrao() -> std::io::Result<PathBuf> {
+/// Sem porta pedida, quem abre a janela nao precisa saber que a de sempre esta' ocupada: serve qualquer uma livre. Porta
+/// pedida, ou servidor sem janela, e' a que a pessoa vai digitar no navegador: ocupada, e' erro.
+fn escolher_porta(pedida: Option<u16>, padrao: u16, com_janela: bool) -> io::Result<TcpListener> {
+    match reservar(pedida.unwrap_or(padrao)) {
+        Err(_) if pedida.is_none() && com_janela => reservar(0),
+        r => r,
+    }
+}
+
+fn pasta_padrao() -> io::Result<PathBuf> {
     let exe = std::env::current_exe()?;
     Ok(exe
         .parent()
@@ -62,10 +80,10 @@ fn pasta_padrao() -> std::io::Result<PathBuf> {
 }
 
 async fn rodar(o: Opcoes) -> Result<(), Box<dyn Error>> {
-    let ouvinte = reservar(o.porta).map_err(|e| {
+    let ouvinte = escolher_porta(o.porta, PORTA, !o.sem_janela).map_err(|e| {
         format!(
             "nao consegui usar a porta {}: {e}. O mockcf ja' esta' aberto? Tente --porta 0.",
-            o.porta
+            o.porta.unwrap_or(PORTA)
         )
     })?;
     let endereco = ouvinte.local_addr()?;
@@ -123,4 +141,19 @@ async fn rodar(o: Opcoes) -> Result<(), Box<dyn Error>> {
     servidor.await??;
     banco.fechar().await;
     Ok(())
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn porta_ocupada_so_troca_quando_ninguem_vai_digita_la() {
+        let ocupada = reservar(0).unwrap();
+        let n = ocupada.local_addr().unwrap().port();
+        let outra = escolher_porta(None, n, true).unwrap();
+        assert_ne!(outra.local_addr().unwrap().port(), n);
+        assert!(escolher_porta(Some(n), n, true).is_err());
+        assert!(escolher_porta(None, n, false).is_err());
+    }
 }

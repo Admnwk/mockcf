@@ -1,7 +1,10 @@
 mockcf
 Copyright (c) Os autores do mockcf. Licença: Mozilla Public License 2.0 (arquivo LICENSE).
 
-As bibliotecas Rust têm licenças próprias, conferidas pelo `cargo deny` (veja deny.toml).
+Código-fonte: https://github.com/Admnwk/mockcf
+
+As bibliotecas Rust têm licenças próprias, conferidas pelo `cargo deny` (veja deny.toml). O texto de cada uma acompanha
+o executável publicado, no arquivo TERCEIROS.txt.
 
 A tela embutida no executável leva:
   - Vue e Vue Router, Copyright (c) Yuxi (Evan) You e colaboradores, licença MIT;
