@@ -215,7 +215,8 @@ async function salvar(): Promise<void> {
       liberado = true;
       await roteador.replace({ name: "ficha", params: { cadastro: props.cadastro, id: salvo.id }, query: rota.query });
     } else {
-      // o nome pode ter mudado de lugar na ordem; se esta leitura falhar, o registro já está salvo
+      // salvo: a pessoa já pode sair. O nome pode ter mudado de lugar na ordem
+      gravando.value = false;
       await lerVizinhos(salvo.id).then((v) => (vizinhos.value = v), falhou);
     }
   } catch (e) {
