@@ -17,6 +17,17 @@ export function formatarCep(digitos: string): string {
   return d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : digitos;
 }
 
+/** Os dígitos, se o texto é um telefone inteiro. Com qualquer outra coisa junto ("ramal 2"), não adivinha: `null`. */
+export function telefoneInteiro(s: string): string | null {
+  const d = soDigitos(s);
+  return /^[\d\s().-]+$/.test(s) && (d.length === 10 || d.length === 11) ? d : null;
+}
+
+/** Os 8 dígitos, se o texto é um CEP inteiro e nada mais. */
+export function cepInteiro(s: string): string | null {
+  return /^\s*\d{5}[-\s.]?\d{3}\s*$/.test(s) ? soDigitos(s) : null;
+}
+
 export function semAcento(s: string): string {
   return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }

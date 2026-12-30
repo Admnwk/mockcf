@@ -7,6 +7,7 @@
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
 
 use tokio::process::{Child, Command};
 
@@ -52,14 +53,39 @@ fn argumentos(url: &str, perfil: &Path, impressao: Option<&str>) -> Vec<OsString
     a
 }
 
-/// Abre a janela com um perfil proprio, separado do navegador do dia a dia. O processo devolvido termina quando a pessoa
-/// fecha a janela. `None`: nenhum navegador com janela de aplicativo neste computador.
-pub fn abrir(url: &str, perfil: &Path, impressao: Option<&str>) -> io::Result<Option<Child>> {
+/// A pasta de perfil desta janela. O navegador com o perfil ja' aberto entrega a janela nova ao processo antigo e sai na
+/// hora; por isso a segunda janela do mesmo `dados` usa outro perfil.
+fn perfil_livre(dados: &Path, em_uso: impl Fn(&Path) -> bool) -> io::Result<PathBuf> {
+    (1..=9)
+        .map(|n| match n {
+            1 => dados.join("janela"),
+            _ => dados.join(format!("janela-{n}")),
+        })
+        .find(|p| !em_uso(p))
+        .ok_or_else(|| io::Error::other("ha' janelas demais abertas; feche uma"))
+}
+
+/// O navegador segura `lockfile` enquanto usa o perfil. O que sobrou de uma queda de energia se deixa apagar.
+fn em_uso(perfil: &Path) -> bool {
+    match std::fs::remove_file(perfil.join("lockfile")) {
+        Ok(()) => false,
+        Err(e) => e.kind() != io::ErrorKind::NotFound,
+    }
+}
+
+/// Abre a janela com um perfil proprio, dentro de `dados`, separado do navegador do dia a dia. O processo devolvido
+/// termina quando a pessoa fecha a janela. `None`: nenhum navegador com janela de aplicativo neste computador.
+pub fn abrir(url: &str, dados: &Path, impressao: Option<&str>) -> io::Result<Option<Child>> {
     let Some(programa) = navegador(|v| std::env::var_os(v), Path::is_file) else {
         return Ok(None);
     };
+    // o navegador nao roda na mesma pasta que este programa
+    let perfil = perfil_livre(&std::path::absolute(dados)?, em_uso)?;
     Command::new(programa)
-        .args(argumentos(url, perfil, impressao))
+        .args(argumentos(url, &perfil, impressao))
+        // o registro interno do navegador nao interessa a quem abriu este programa
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()
         .map(Some)
 }
@@ -76,6 +102,18 @@ mod testes {
         let achou = navegador(pasta, |p| p.ends_with("chrome.exe")).unwrap();
         assert!(achou.starts_with("P") && achou.ends_with("chrome.exe"));
         assert!(navegador(pasta, |_| false).is_none());
+    }
+
+    #[test]
+    fn a_segunda_janela_usa_outro_perfil() {
+        let dados = Path::new("d");
+        let livre = |ocupados: &[&str]| {
+            let ocupados: Vec<_> = ocupados.iter().map(|o| dados.join(o)).collect();
+            perfil_livre(dados, |p| ocupados.iter().any(|o| o == p))
+        };
+        assert_eq!(livre(&[]).unwrap(), dados.join("janela"));
+        assert_eq!(livre(&["janela"]).unwrap(), dados.join("janela-2"));
+        assert!(perfil_livre(dados, |_| true).is_err());
     }
 
     #[test]

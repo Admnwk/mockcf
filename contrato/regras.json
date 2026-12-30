@@ -3,6 +3,8 @@
     ["  Ana   Exemplo ", "Ana Exemplo"],
     ["Ana\tExemplo\n", "Ana Exemplo"],
     ["Érico", "Érico"],
+    ["Cli\u200bente\ufeff", "Cliente"],
+    ["\u202eAna", "Ana"],
     ["", ""]
   ],
   "chave_busca": [
@@ -44,7 +46,9 @@
     ["  Ana  ", "Ana"],
     ["Éa", "Éa"],
     ["É", {"erro": "nome_curto"}],
-    ["   ", {"erro": "nome_curto"}]
+    ["   ", {"erro": "nome_curto"}],
+    ["\u200b\u200b", {"erro": "nome_curto"}],
+    ["\u0301\u0301", {"erro": "nome_curto"}]
   ],
   "recortar": [
     [{"total": 0, "por_pagina": 20, "pagina": 1}, {"pagina": 1, "paginas": 1, "pular": 0}],

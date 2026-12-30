@@ -33,9 +33,12 @@
       </q-item>
       <q-item v-if="criar" v-close-popup clickable @click="abrirNova"><q-item-section>{{ rotuloNova }}</q-item-section></q-item>
     </template>
-    <template v-if="criar" #after-options>
-      <q-separator />
-      <q-item v-close-popup clickable @click="abrirNova"><q-item-section class="nova">{{ rotuloNova }}</q-item-section></q-item>
+    <template #after-options>
+      <q-item v-if="total > opcoes.length">
+        <q-item-section class="fraco">Mostrando {{ opcoes.length }} de {{ total }}. Digite para achar as outras.</q-item-section>
+      </q-item>
+      <q-separator v-if="criar" />
+      <q-item v-if="criar" v-close-popup clickable @click="abrirNova"><q-item-section class="nova">{{ rotuloNova }}</q-item-section></q-item>
     </template>
   </q-select>
   <NovaCategoria v-if="criar" v-model="novaAberta" :nome="digitado" @criada="escolher" />
@@ -64,6 +67,7 @@ const props = defineProps<{
 const emit = defineEmits<{ escolheu: [Opcao | null] }>();
 
 const opcoes = ref<Opcao[]>([]);
+const total = ref(0);
 const digitado = ref("");
 const falha = ref("");
 const novaAberta = ref(false);
@@ -76,18 +80,19 @@ async function procurar(texto: string, mostrar: (f: () => void) => void): Promis
   const meu = new AbortController();
   controle.value = meu;
   digitado.value = texto.trim();
-  let achadas: Opcao[] = [];
+  let achadas: { itens: Opcao[]; total: number } = { itens: [], total: 0 };
   let problema = "";
   try {
     const consulta = { q: texto, so_ativos: true, por_pagina: 50 };
-    achadas = (await pedir<{ itens: Opcao[] }>("GET", `/${props.relacao}`, { consulta, sinal: meu.signal })).itens;
+    achadas = await pedir("GET", `/${props.relacao}`, { consulta, sinal: meu.signal });
   } catch (e) {
     if (foiCancelado(e)) return;
     problema = textoDoErro(e);
   }
   if (controle.value !== meu) return;
   mostrar(() => {
-    opcoes.value = achadas;
+    opcoes.value = achadas.itens;
+    total.value = achadas.total;
     falha.value = problema;
   });
 }

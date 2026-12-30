@@ -1,7 +1,7 @@
 <template>
-  <q-dialog v-model="aberto" aria-labelledby="nova-categoria">
+  <q-dialog v-model="aberto" :persistent="gravando" aria-labelledby="nova-categoria">
     <q-card style="width: 380px">
-      <q-form @submit="salvar">
+      <q-form :inert="gravando" @submit="salvar">
         <q-card-section>
           <h2 id="nova-categoria" class="titulo">Nova categoria</h2>
         </q-card-section>
@@ -10,7 +10,7 @@
           <q-select v-model="cor" outlined dense emit-value map-options option-value="valor" option-label="rotulo" label="Cor da etiqueta" :options="CORES" />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn v-close-popup flat label="Cancelar" />
+          <q-btn v-close-popup flat label="Cancelar" :disable="gravando" />
           <q-btn unelevated color="primary" type="submit" label="Criar" :loading="gravando" />
         </q-card-actions>
       </q-form>

@@ -14,7 +14,7 @@
       {{ falha }}
       <q-btn v-if="antiga" flat dense label="Ler de novo" @click="reler" />
     </div>
-    <q-form @submit="salvar">
+    <q-form :inert="gravando" @submit="salvar">
       <div class="cartao">
         <div v-for="p in visiveis" :key="p.chave" class="parametro">
           <div class="parametro-texto">
@@ -122,6 +122,7 @@ async function salvar(): Promise<void> {
 }
 
 async function reler(): Promise<void> {
+  if (mudancas.value.length && !(await confirmar("Descartar as mudanças?", "O que você mudou some, e os parâmetros voltam como estão gravados agora.", "Descartar"))) return;
   try {
     trocarParametros(await pedir<Parametro[]>("GET", "/parametros"));
     falha.value = "";

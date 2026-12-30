@@ -50,7 +50,8 @@ pub struct Entrada {
     #[cfg_attr(feature = "openapi", schema(required))]
     pub categoria_id: Option<i64>,
     pub ativo: bool,
-    /// So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado.
+    /// So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'
+    /// criado; com outros dados, o pedido e' recusado.
     pub chave: Option<String>,
     /// So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo.
     pub rev: Option<i64>,
@@ -90,6 +91,19 @@ fn conferir(e: &Entrada) -> Resultado<Pronto> {
         cidade,
         uf: texto::uf(&e.uf)?,
     })
+}
+
+/// O registro que ja' existe e' o que este pedido criaria? So' assim repetir a `chave` pode responder que deu certo.
+fn mesmo(p: &Pronto, e: &Entrada, c: &Contato) -> bool {
+    p.nome == c.nome
+        && p.telefone == c.telefone
+        && p.cep == c.cep
+        && p.logradouro == c.logradouro
+        && p.bairro == c.bairro
+        && p.cidade == c.cidade
+        && p.uf == c.uf
+        && e.categoria_id == c.categoria_id
+        && e.ativo == c.ativo
 }
 
 const COLUNAS: &str = "SELECT c.id, c.nome, c.telefone, c.cep, c.logradouro, c.bairro, c.cidade, c.uf, c.categoria_id,
@@ -219,7 +233,12 @@ pub async fn criar(banco: &Banco, e: &Entrada) -> Resultado<(Contato, bool)> {
             .fetch_optional(&mut *tx)
             .await?;
         if let Some(id) = ja {
-            return Ok((ler(&mut tx, id).await?, false));
+            let c = ler(&mut tx, id).await?;
+            return if mesmo(&p, e, &c) {
+                Ok((c, false))
+            } else {
+                Err(Erro::ChaveUsada)
+            };
         }
     }
     categoria_valida(&mut tx, e.categoria_id, None).await?;

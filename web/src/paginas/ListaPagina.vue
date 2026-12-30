@@ -28,7 +28,7 @@
           class="filtro"
           :relacao="c.relacao ?? ''"
           :rotulo="c.rotulo"
-          :nome="nomes[c.nome] ?? ''"
+          :nome="nomeDoFiltro(c.nome)"
           @escolheu="(o) => filtrarRelacao(c.nome, o)"
         />
         <q-toggle
@@ -140,7 +140,8 @@ const lendo = ref(false);
 const falha = ref("");
 const sel = ref(-1);
 const texto = ref<string | null>(filtro.value.q);
-const nomes = ref<Record<string, string>>({});
+/** O nome da relação escolhida em cada filtro, com o id a que pertence. */
+const nomes = ref<Record<string, { id: number; nome: string }>>({});
 const campoBusca = ref<QInput | null>(null);
 const linhas = computed(() =>
   lista.value ? faixa(lista.value.pagina, lista.value.por_pagina, lista.value.itens.length) : { de: 0, ate: 0 },
@@ -180,13 +181,21 @@ async function ler(): Promise<void> {
 async function lerNomes(): Promise<void> {
   for (const c of relacoes.value) {
     const id = filtro.value.campos[c.nome];
-    if (id === undefined || nomes.value[c.nome]) continue;
+    if (id === undefined || nomes.value[c.nome]?.id === id) continue;
     try {
-      nomes.value[c.nome] = (await pedir<Registro>("GET", `/${c.relacao}/${id}`)).nome;
+      const { nome } = await pedir<Registro>("GET", `/${c.relacao}/${id}`);
+      if (filtro.value.campos[c.nome] === id) nomes.value[c.nome] = { id, nome };
     } catch (e) {
-      nomes.value[c.nome] = textoDoErro(e);
+      Notify.create({ type: "negative", message: `${c.rotulo} do filtro: ${textoDoErro(e)}` });
     }
   }
+}
+
+function nomeDoFiltro(campo: string): string {
+  const n = nomes.value[campo];
+  const id = filtro.value.campos[campo];
+  if (id === undefined) return "";
+  return n?.id === id ? n.nome : `nº ${id}`;
 }
 
 // só o que muda a lista: a linha escolhida também mora no endereço e não pede nova leitura
@@ -202,6 +211,8 @@ watch(
 );
 
 function filtrar(muda: Partial<Filtro>): void {
+  // a busca espera a pessoa parar de digitar: a resposta dela pode vir depois de sair daqui
+  if (rota.name !== "lista") return;
   const f = { ...filtro.value, ...muda };
   sel.value = 0;
   void roteador.replace({ query: filtroNaConsulta(f) });
@@ -211,7 +222,7 @@ function filtrarRelacao(campo: string, o: { id: number; nome: string } | null): 
   const campos = { ...filtro.value.campos };
   delete campos[campo];
   if (o) campos[campo] = o.id;
-  nomes.value[campo] = o?.nome ?? "";
+  if (o) nomes.value[campo] = o;
   filtrar({ campos });
 }
 
@@ -231,6 +242,7 @@ function paraFicha(r: Registro): RouteLocationRaw {
 }
 
 async function abrir(r: Registro): Promise<void> {
+  if (rota.name !== "lista") return;
   // deixa a linha no endereço da lista: o "voltar" do navegador cai nela
   await roteador.replace({ query: { ...rota.query, sel: r.id } });
   await roteador.push(paraFicha(r));

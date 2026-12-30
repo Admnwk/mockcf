@@ -899,7 +899,7 @@
               "string",
               "null"
             ],
-            "description": "So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado."
+            "description": "So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'\ncriado; com outros dados, o pedido e' recusado."
           },
           "cor": {
             "$ref": "#/components/schemas/Cor"
@@ -1056,7 +1056,7 @@
               "string",
               "null"
             ],
-            "description": "So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado."
+            "description": "So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'\ncriado; com outros dados, o pedido e' recusado."
           },
           "cidade": {
             "type": "string"

@@ -42,6 +42,26 @@
       }
     },
     {
+      "faz": "a mesma chave com outros dados nao finge que gravou",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Outro",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": "clique-duplo-0001"
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "chave_usada"
+      }
+    },
+    {
       "faz": "so' existe um",
       "pede": "GET /contatos?q=zz%20clique",
       "status": 200,
@@ -100,6 +120,20 @@
       "status": 200,
       "confere": {
         "/id": "$g"
+      }
+    },
+    {
+      "faz": "categoria: a mesma chave com outros dados",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Clique",
+        "cor": "ruim",
+        "ativa": true,
+        "chave": "clique-duplo-0002"
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "chave_usada"
       }
     },
     {

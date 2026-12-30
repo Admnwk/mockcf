@@ -80,9 +80,10 @@ impl From<Erro> for Falha {
         let status = match &e {
             Erro::Invalido { .. } => StatusCode::UNPROCESSABLE_ENTITY,
             Erro::NaoEncontrado | Erro::CepNaoEncontrado => StatusCode::NOT_FOUND,
-            Erro::RevAntiga | Erro::CategoriaRepetida | Erro::CategoriaEmUso { .. } => {
-                StatusCode::CONFLICT
-            }
+            Erro::RevAntiga
+            | Erro::ChaveUsada
+            | Erro::CategoriaRepetida
+            | Erro::CategoriaEmUso { .. } => StatusCode::CONFLICT,
             Erro::Banco(_) | Erro::Migracao(_) => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };

@@ -15,12 +15,12 @@
 
     <div v-if="falha" class="aviso" role="alert">
       {{ falha.texto }}
-      <q-btn v-if="falha.codigo === 'rev_antiga'" flat dense label="Ver a versão atual" @click="ler" />
+      <q-btn v-if="falha.codigo === 'rev_antiga'" flat dense label="Ver a versão atual" @click="verAtual" />
       <q-btn v-else-if="falha.codigo === 'nao_encontrado'" flat dense label="Voltar à lista" @click="sairSemPerguntar" />
       <q-btn v-else-if="!pronta" flat dense label="Tentar de novo" @click="ler" />
     </div>
 
-    <q-form v-if="pronta" ref="formulario" novalidate @submit="salvar">
+    <q-form v-if="pronta" novalidate :inert="gravando" @submit="salvar">
       <fieldset v-for="g in grupos" :key="g.nome" class="cartao grupo">
         <legend>{{ g.nome }}</legend>
         <div class="campos">
@@ -83,14 +83,14 @@
 <script setup lang="ts">
 import { matArrowBack, matChevronLeft, matChevronRight, matFirstPage, matLastPage } from "@quasar/extras/material-icons";
 import { Notify } from "quasar";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import { ErroApi, foiCancelado, pedir, textoDoErro, type Campo, type Cep, type Registro, type Vizinhos } from "@/api/cliente";
 import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import { algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
 import { CORES, emTexto } from "@/componentes/valores";
 import { cadastro, porPagina } from "@/estado";
-import { filtroNaConsulta, lerFiltro, soDigitos } from "@/regras";
+import { cepInteiro, filtroNaConsulta, lerFiltro, telefoneInteiro } from "@/regras";
 
 const props = defineProps<{ cadastro: string; id: number | null }>();
 const rota = useRoute();
@@ -120,6 +120,8 @@ const sujo = computed(() => pronta.value && JSON.stringify(modelo.value) !== ori
 let controle: AbortController | null = null;
 let chave = "";
 let liberado = false;
+/** A pessoa ainda está nesta ficha? A resposta que chega depois só avisa: não navega. */
+let aqui = true;
 
 function vazio(c: Campo): unknown {
   return c.tipo === "liga" ? true : c.tipo === "cor" ? "acento" : c.tipo === "relacao" ? null : "";
@@ -182,10 +184,14 @@ function lerVizinhos(id: number, sinal?: AbortSignal): Promise<Vizinhos> {
   });
 }
 
-watch(() => props.id, ler, { immediate: true });
+async function verAtual(): Promise<void> {
+  if (sujo.value && !(await confirmar("Descartar as alterações?", "O que você digitou some, e a ficha volta como está gravada agora.", "Descartar"))) return;
+  await ler();
+}
 
 async function salvar(): Promise<void> {
   if (gravando.value || !pronta.value) return;
+  const foco = document.activeElement;
   gravando.value = true;
   falha.value = null;
   erros.value = {};
@@ -195,8 +201,9 @@ async function salvar(): Promise<void> {
     const salvo = criando
       ? await pedir<Registro>("POST", `/${props.cadastro}`, { corpo })
       : await pedir<Registro>("PUT", `/${props.cadastro}/${props.id}`, { corpo });
-    encher(salvo);
     Notify.create({ type: "positive", message: "Salvo." });
+    if (!aqui) return;
+    encher(salvo);
     if (criando) {
       await roteador.replace({ name: "ficha", params: { cadastro: props.cadastro, id: salvo.id }, query: rota.query });
     } else {
@@ -204,9 +211,14 @@ async function salvar(): Promise<void> {
       vizinhos.value = await lerVizinhos(salvo.id);
     }
   } catch (e) {
+    if (!aqui) {
+      Notify.create({ type: "negative", message: `Não salvou: ${textoDoErro(e)}` });
+      return;
+    }
     const campo = e instanceof ErroApi ? e.campo : null;
     if (campo && campos.value.some((c) => c.nome === campo)) {
       erros.value = { [campo]: textoDoErro(e) };
+      gravando.value = false;
       await nextTick();
       document.querySelector<HTMLElement>(`[data-campo="${campo}"] input`)?.focus();
     } else {
@@ -214,19 +226,26 @@ async function salvar(): Promise<void> {
     }
   } finally {
     gravando.value = false;
+    // travar a ficha tirou o foco de onde a pessoa estava
+    await nextTick();
+    if (aqui && document.activeElement === document.body && foco instanceof HTMLElement) foco.focus();
   }
 }
 
 async function excluir(): Promise<void> {
   const r = registro.value;
-  if (!r || !(await confirmar("Excluir", `Excluir "${r.nome}"? Não dá para desfazer.`, "Excluir"))) return;
+  if (!r || gravando.value || !(await confirmar("Excluir", `Excluir "${r.nome}"? Não dá para desfazer.`, "Excluir"))) return;
   falha.value = null;
+  gravando.value = true;
   try {
     await pedir("DELETE", `/${props.cadastro}/${r.id}`, { consulta: { rev: r.rev } });
     Notify.create({ type: "positive", message: `Excluído: ${r.nome}.` });
-    sairSemPerguntar();
+    if (aqui) sairSemPerguntar();
   } catch (e) {
-    falhou(e);
+    if (aqui) falhou(e);
+    else Notify.create({ type: "negative", message: `Não excluiu: ${textoDoErro(e)}` });
+  } finally {
+    gravando.value = false;
   }
 }
 
@@ -272,17 +291,17 @@ function aoDigitar(c: Campo): void {
 /** Põe a máscara ao sair do campo, se o que foi digitado está completo. */
 function arrumar(c: Campo): void {
   if (c.tipo !== "telefone" && c.tipo !== "cep") return;
-  const digitos = soDigitos(String(modelo.value[c.nome] ?? ""));
-  if (digitos.length >= 8) modelo.value[c.nome] = emTexto(c, { [c.nome]: digitos } as Registro);
+  const texto = String(modelo.value[c.nome] ?? "");
+  const digitos = c.tipo === "cep" ? cepInteiro(texto) : telefoneInteiro(texto);
+  if (digitos) modelo.value[c.nome] = emTexto(c, { [c.nome]: digitos } as Registro);
 }
 
 async function buscarCep(campo: string): Promise<void> {
-  const digitos = soDigitos(String(modelo.value[campo] ?? ""));
+  const digitos = cepInteiro(String(modelo.value[campo] ?? ""));
   avisoCep.value = "";
-  if (digitos.length !== 8) return;
-  const ficha = props.id;
-  // a pessoa pode ter mudado o CEP ou de ficha enquanto a resposta vinha
-  const aindaVale = (): boolean => props.id === ficha && soDigitos(String(modelo.value[campo] ?? "")) === digitos;
+  if (!digitos) return;
+  // a pessoa pode ter mudado o CEP enquanto a resposta vinha
+  const aindaVale = (): boolean => cepInteiro(String(modelo.value[campo] ?? "")) === digitos;
   try {
     const achado = await pedir<Cep>("GET", `/ceps/${digitos}`);
     if (!aindaVale()) return;
@@ -321,10 +340,12 @@ function aoTeclar(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
+  void ler();
   window.addEventListener("keydown", aoTeclar);
   window.addEventListener("beforeunload", aoFechar);
 });
 onBeforeUnmount(() => {
+  aqui = false;
   window.removeEventListener("keydown", aoTeclar);
   window.removeEventListener("beforeunload", aoFechar);
   controle?.abort();

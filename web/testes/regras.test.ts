@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   andar,
+  cepInteiro,
   faixa,
   filtroNaConsulta,
   formatarCep,
@@ -10,6 +11,7 @@ import {
   linhaQueComeca,
   parDaRelacao,
   semAcento,
+  telefoneInteiro,
 } from "../src/regras";
 
 describe("textos", () => {
@@ -19,6 +21,14 @@ describe("textos", () => {
     expect(formatarTelefone("119")).toBe("119");
     expect(formatarCep("13015000")).toBe("13015-000");
     expect(formatarCep("130")).toBe("130");
+  });
+
+  it("não adivinha telefone nem CEP no meio de outro texto", () => {
+    expect(telefoneInteiro("(11) 90000-0001")).toBe("11900000001");
+    expect(telefoneInteiro("11 9999-9999 ramal 2")).toBeNull();
+    expect(telefoneInteiro("9999-9999")).toBeNull();
+    expect(cepInteiro("13015-000")).toBe("13015000");
+    expect(cepInteiro("13015-000a")).toBeNull();
   });
 
   it("procura sem ligar para acento", () => {
