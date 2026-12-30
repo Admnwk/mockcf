@@ -24,17 +24,22 @@ pub struct Preferencias {
     guardado: Guardado,
 }
 
-/// `None`: o arquivo falta ou nao se entende. O motivo vai para o registro.
-fn ler_arquivo(arquivo: &Path) -> Option<Guardado> {
-    match std::fs::read_to_string(arquivo) {
-        Ok(texto) => serde_json::from_str(&texto)
-            .inspect_err(|e| tracing::warn!("janela.json ilegivel, volto ao padrao: {e}"))
-            .ok(),
+/// As escolhas guardadas, ou `reserva` se o arquivo falta ou nao se entende. O motivo vai para o registro.
+fn ler_arquivo(arquivo: &Path, reserva: Guardado) -> Guardado {
+    let texto = match std::fs::read_to_string(arquivo) {
+        Ok(t) => t,
         Err(e) => {
             if e.kind() != io::ErrorKind::NotFound {
                 tracing::warn!("nao li o janela.json: {e}");
             }
-            None
+            return reserva;
+        }
+    };
+    match serde_json::from_str(&texto) {
+        Ok(g) => g,
+        Err(e) => {
+            tracing::warn!("janela.json ilegivel: {e}");
+            reserva
         }
     }
 }
@@ -43,7 +48,7 @@ impl Preferencias {
     /// Arquivo que falta ou que nao se entende vale como nenhuma escolha.
     pub fn ler(pasta: &Path) -> Self {
         let arquivo = pasta.join("janela.json");
-        let guardado = ler_arquivo(&arquivo).unwrap_or_default();
+        let guardado = ler_arquivo(&arquivo, Guardado::default());
         Self { arquivo, guardado }
     }
 
@@ -67,7 +72,7 @@ impl Preferencias {
 
     /// Muda so' a escolha de agora: outra janela aberta pode ter gravado a outra.
     fn gravar(&self, mudar: impl FnOnce(&mut Guardado)) -> io::Result<()> {
-        let mut g = ler_arquivo(&self.arquivo).unwrap_or_else(|| self.guardado.clone());
+        let mut g = ler_arquivo(&self.arquivo, self.guardado.clone());
         mudar(&mut g);
         std::fs::write(&self.arquivo, serde_json::to_string_pretty(&g)?)
     }
