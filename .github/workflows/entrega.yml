@@ -133,6 +133,8 @@ jobs:
               if ($janela) { break }
             }
             if (-not $janela) { throw "a tela nao apareceu no $navegador" }
+            # janela que dura menos de 2 s conta como navegador que nao abriu
+            Start-Sleep 3
             if (-not $janela.CloseMainWindow()) { throw "algo por cima da janela no $navegador" }
             if (-not $p.WaitForExit(20000)) { throw "fechar a janela no $navegador nao encerrou o programa" }
             if ($p.ExitCode) { throw "no $navegador o programa saiu com $($p.ExitCode)" }
