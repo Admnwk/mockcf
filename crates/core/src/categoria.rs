@@ -38,7 +38,7 @@ pub struct Categoria {
 /// O que se manda para criar ou alterar. Todo campo do cadastro e' obrigatorio: campo esquecido e' recusado, em vez de
 /// apagar calado o que estava gravado.
 #[derive(Debug, Clone, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = CategoriaEntrada))]
 #[serde(deny_unknown_fields)]
 pub struct Entrada {
     pub nome: String,

@@ -1,0 +1,124 @@
+body,
+body.body--dark {
+  background: var(--fundo-tela);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+}
+a {
+  color: var(--acento-texto);
+}
+:focus-visible {
+  outline: 2px solid var(--acento-texto);
+  outline-offset: 2px;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.titulo {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.fraco {
+  color: var(--texto-fraco);
+}
+.cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+.pagina {
+  padding: 16px 20px;
+}
+.pagina.estreita {
+  max-width: 860px;
+}
+.aviso {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background: var(--ruim-fundo);
+  color: var(--ruim-texto);
+}
+.tecla {
+  border: 1px solid var(--borda-campo);
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 11px;
+  color: var(--texto-fraco);
+}
+
+.perigo {
+  color: var(--ruim-texto);
+}
+.vazio {
+  padding: 48px 12px;
+  text-align: center;
+}
+.botoes {
+  display: flex;
+  gap: 10px;
+}
+
+/* Quasar nas cores daqui */
+.q-btn {
+  text-transform: none;
+  border-radius: 8px;
+}
+.q-btn.bg-primary {
+  color: var(--sobre-acento) !important;
+}
+.q-field--outlined .q-field__control {
+  border-radius: 8px;
+}
+.q-field--outlined .q-field__control::before {
+  border-color: var(--borda-campo) !important;
+}
+.q-field__label,
+.q-field__native::placeholder {
+  color: var(--texto-fraco);
+  opacity: 1;
+}
+.q-field__bottom {
+  color: var(--texto-fraco);
+}
+.q-field .text-primary,
+.q-field--focused .q-field__label {
+  color: var(--acento-texto) !important;
+}
+.q-field .text-negative,
+.q-field--error .q-field__bottom {
+  color: var(--ruim-texto) !important;
+}
+.q-menu,
+.q-dialog .q-card {
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+}
+@media (max-width: 700px) {
+  .pagina {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,199 @@
+<template>
+  <div class="pagina estreita">
+    <h1 class="so-leitor">Parâmetros</h1>
+    <div class="parametros-topo">
+      <q-tabs :model-value="busca ? '' : guia" dense no-caps inline-label class="guias" @update:model-value="trocarGuia">
+        <q-tab v-for="g in guias" :key="g" :name="g" :label="g" />
+      </q-tabs>
+      <q-space />
+      <q-input ref="campoBusca" v-model="texto" outlined dense clearable type="search" class="busca" aria-label="Achar uma opção" placeholder="Achar uma opção">
+        <template #append><span class="tecla gt-xs" aria-hidden="true">Ctrl K</span></template>
+      </q-input>
+    </div>
+    <div v-if="falha" class="aviso" role="alert">
+      {{ falha }}
+      <q-btn v-if="antiga" flat dense label="Ler de novo" @click="reler" />
+    </div>
+    <q-form @submit="salvar">
+      <div class="cartao">
+        <div v-for="p in visiveis" :key="p.chave" class="parametro">
+          <div class="parametro-texto">
+            <div :id="`p-${p.chave}`" class="parametro-titulo">
+              {{ p.titulo }}
+              <span v-if="busca" class="fraco">· {{ p.guia }}</span>
+            </div>
+            <div class="fraco">{{ p.explicacao }}</div>
+            <code class="fraco">{{ p.chave }}</code>
+          </div>
+          <div class="parametro-valor">
+            <q-toggle
+              v-if="p.tipo === 'liga'"
+              v-model="valores[p.chave]"
+              true-value="sim"
+              false-value="nao"
+              color="primary"
+              :aria-labelledby="`p-${p.chave}`"
+            />
+            <q-select
+              v-else-if="p.tipo === 'opcao'"
+              v-model="valores[p.chave]"
+              outlined
+              dense
+              emit-value
+              map-options
+              option-value="valor"
+              option-label="rotulo"
+              :options="p.opcoes"
+              :aria-label="p.titulo"
+            />
+            <q-input v-else v-model="valores[p.chave]" outlined dense maxlength="60" :placeholder="p.padrao" :aria-label="p.titulo" />
+          </div>
+        </div>
+        <div v-if="!visiveis.length" class="vazio">Nenhuma opção com esse nome.</div>
+      </div>
+      <div class="botoes q-mt-md">
+        <q-space />
+        <q-btn v-if="mudancas.length" flat label="Desfazer" @click="encher" />
+        <q-btn unelevated color="primary" type="submit" title="Ctrl+S" :label="rotuloSalvar" :disable="!mudancas.length" :loading="gravando" />
+      </div>
+    </q-form>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { Notify, type QInput } from "quasar";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
+import { ErroApi, pedir, textoDoErro, type Mudanca, type Parametro } from "@/api/cliente";
+import { confirmar, haDialogo } from "@/componentes/confirmar";
+import { parametros, trocarParametros } from "@/estado";
+import { semAcento } from "@/regras";
+
+const rota = useRoute();
+const roteador = useRouter();
+
+const valores = ref<Record<string, string>>({});
+const texto = ref<string | null>("");
+const falha = ref("");
+const antiga = ref(false);
+const gravando = ref(false);
+const campoBusca = ref<QInput | null>(null);
+
+const guias = computed(() => [...new Set(parametros.value.map((p) => p.guia))]);
+const guia = computed(() => guias.value.find((g) => g === rota.query.guia) ?? guias.value[0] ?? "");
+const busca = computed(() => semAcento(texto.value ?? ""));
+const visiveis = computed(() =>
+  parametros.value.filter((p) =>
+    busca.value ? semAcento(`${p.titulo} ${p.chave} ${p.explicacao}`).includes(busca.value) : p.guia === guia.value,
+  ),
+);
+const mudancas = computed<Mudanca[]>(() =>
+  parametros.value
+    .filter((p) => (valores.value[p.chave] ?? "") !== p.valor)
+    .map((p) => ({ chave: p.chave, valor: valores.value[p.chave] ?? "", rev: p.rev })),
+);
+const rotuloSalvar = computed(() => (mudancas.value.length > 1 ? `Salvar ${mudancas.value.length} mudanças` : "Salvar"));
+
+function encher(): void {
+  valores.value = Object.fromEntries(parametros.value.map((p) => [p.chave, p.valor]));
+}
+watch(parametros, encher, { immediate: true });
+
+function trocarGuia(g: string): void {
+  if (!g) return;
+  texto.value = "";
+  void roteador.replace({ query: { guia: g } });
+}
+
+async function salvar(): Promise<void> {
+  if (gravando.value || !mudancas.value.length) return;
+  gravando.value = true;
+  falha.value = "";
+  antiga.value = false;
+  try {
+    trocarParametros(await pedir<Parametro[]>("PUT", "/parametros", { corpo: mudancas.value }));
+    Notify.create({ type: "positive", message: "Salvo." });
+  } catch (e) {
+    antiga.value = e instanceof ErroApi && e.codigo === "rev_antiga";
+    falha.value = antiga.value ? "Alguém mudou os parâmetros antes de você. Leia de novo e refaça." : textoDoErro(e);
+  } finally {
+    gravando.value = false;
+  }
+}
+
+async function reler(): Promise<void> {
+  try {
+    trocarParametros(await pedir<Parametro[]>("GET", "/parametros"));
+    falha.value = "";
+    antiga.value = false;
+  } catch (e) {
+    falha.value = textoDoErro(e);
+  }
+}
+
+onBeforeRouteLeave(
+  () =>
+    !mudancas.value.length ||
+    confirmar("Descartar as mudanças?", "Há parâmetros alterados que ainda não foram salvos.", "Descartar"),
+);
+
+function aoTeclar(e: KeyboardEvent): void {
+  if (!(e.ctrlKey || e.metaKey) || haDialogo()) return;
+  const tecla = e.key.toLowerCase();
+  if (tecla === "k") campoBusca.value?.focus();
+  else if (tecla === "s") void salvar();
+  else return;
+  e.preventDefault();
+}
+function aoFechar(e: BeforeUnloadEvent): void {
+  if (mudancas.value.length) e.preventDefault();
+}
+onMounted(() => {
+  window.addEventListener("keydown", aoTeclar);
+  window.addEventListener("beforeunload", aoFechar);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", aoTeclar);
+  window.removeEventListener("beforeunload", aoFechar);
+});
+</script>
+
+<style>
+.parametros-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.parametros-topo .busca {
+  width: 260px;
+  padding-bottom: 0;
+}
+.guias .q-tab--active {
+  color: var(--acento-texto);
+}
+.parametro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 14px 16px;
+}
+.parametro + .parametro {
+  border-top: 1px solid var(--borda);
+}
+.parametro-texto {
+  flex: 1 1 320px;
+}
+.parametro-titulo {
+  font-weight: 600;
+}
+.parametro-valor {
+  flex: 0 0 220px;
+}
+.parametro code {
+  font-size: 12px;
+}
+</style>

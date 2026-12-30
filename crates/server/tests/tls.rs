@@ -4,6 +4,8 @@
 
 //! A conexao cifrada: troca de chaves hibrida, e recusa de quem nao a fala.
 
+#![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 

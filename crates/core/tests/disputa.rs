@@ -4,6 +4,8 @@
 
 //! Duas gravacoes ao mesmo tempo, num banco de arquivo com varias conexoes: so' uma pode ganhar.
 
+#![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
+
 use mockcf_core::categoria::{self, Cor};
 use mockcf_core::contato::{self, Filtro};
 use mockcf_core::{Banco, Erro};

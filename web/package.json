@@ -1,0 +1,32 @@
+{
+  "name": "mockcf-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MPL-2.0",
+  "description": "A tela do mockcf: Quasar sobre /api/v1, embutida no executavel em /app.",
+  "scripts": {
+    "dev": "vite",
+    "gerar:api": "openapi-typescript ../contrato/openapi.json -o src/api/tipos.ts",
+    "conferir:api": "openapi-typescript ../contrato/openapi.json -o src/api/tipos.ts --check",
+    "test": "vitest run --maxWorkers=2",
+    "build": "vue-tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "quasar": "^2.32.2",
+    "vue": "^3.5.42",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@quasar/extras": "^1.18.0",
+    "@quasar/vite-plugin": "^1.12.0",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "openapi-typescript": "^7.10.1",
+    "sass-embedded": "^1.90.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.6",
+    "vitest": "^4.0.0",
+    "vue-tsc": "^3.3.11"
+  }
+}

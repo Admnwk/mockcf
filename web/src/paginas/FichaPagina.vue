@@ -1,0 +1,381 @@
+<template>
+  <div v-if="cad" class="pagina estreita">
+    <h1 class="so-leitor">{{ novo ? cad.novo : `${cad.rotulo}: ${registro?.nome ?? ""}` }}</h1>
+    <div class="topo">
+      <q-btn flat dense :icon="matArrowBack" label="Lista" title="Esc" @click="voltar" />
+      <q-space />
+      <nav v-if="vizinhos" class="vizinhos cartao" aria-label="Andar pelos registros">
+        <q-btn flat dense :icon="matFirstPage" aria-label="Primeiro" :disable="!outro(vizinhos.primeiro)" @click="irPara(vizinhos.primeiro)" />
+        <q-btn flat dense :icon="matChevronLeft" aria-label="Anterior" title="Page Up" :disable="!outro(vizinhos.anterior)" @click="irPara(vizinhos.anterior)" />
+        <span class="posicao" role="status">{{ vizinhos.posicao ? `${vizinhos.posicao} / ${vizinhos.total}` : "fora do filtro" }}</span>
+        <q-btn flat dense :icon="matChevronRight" aria-label="Próximo" title="Page Down" :disable="!outro(vizinhos.proximo)" @click="irPara(vizinhos.proximo)" />
+        <q-btn flat dense :icon="matLastPage" aria-label="Último" :disable="!outro(vizinhos.ultimo)" @click="irPara(vizinhos.ultimo)" />
+      </nav>
+    </div>
+
+    <div v-if="falha" class="aviso" role="alert">
+      {{ falha.texto }}
+      <q-btn v-if="falha.codigo === 'rev_antiga'" flat dense label="Ver a versão atual" @click="ler" />
+      <q-btn v-else-if="falha.codigo === 'nao_encontrado'" flat dense label="Voltar à lista" @click="sairSemPerguntar" />
+      <q-btn v-else-if="!pronta" flat dense label="Tentar de novo" @click="ler" />
+    </div>
+
+    <q-form v-if="pronta" ref="formulario" novalidate @submit="salvar">
+      <fieldset v-for="g in grupos" :key="g.nome" class="cartao grupo">
+        <legend>{{ g.nome }}</legend>
+        <div class="campos">
+          <div v-for="c in g.campos" :key="c.nome" class="campo" :class="`campo-${c.tipo}`" :data-campo="c.nome">
+            <q-toggle v-if="c.tipo === 'liga'" v-model="modelo[c.nome]" :label="c.rotulo" color="primary" />
+            <q-select
+              v-else-if="c.tipo === 'cor'"
+              v-model="modelo[c.nome]"
+              outlined
+              dense
+              emit-value
+              map-options
+              option-value="valor"
+              option-label="rotulo"
+              :options="CORES"
+              :label="c.rotulo"
+              :error="!!erros[c.nome]"
+              :error-message="erros[c.nome]"
+            />
+            <CampoRelacao
+              v-else-if="c.tipo === 'relacao'"
+              :id="(modelo[c.nome] as number | null) ?? null"
+              criar
+              :relacao="c.relacao ?? ''"
+              :rotulo="c.rotulo"
+              :nome="nomes[c.nome] ?? ''"
+              :ajuda="c.ajuda ?? undefined"
+              :erro="erros[c.nome]"
+              @escolheu="(o) => escolherRelacao(c.nome, o)"
+            />
+            <q-input
+              v-else
+              v-model="(modelo as Record<string, string>)[c.nome]"
+              outlined
+              dense
+              :autofocus="novo && c.nome === 'nome'"
+              :label="c.obrigatorio ? `${c.rotulo} *` : c.rotulo"
+              :maxlength="c.maximo ?? undefined"
+              :inputmode="c.tipo === 'telefone' ? 'tel' : c.tipo === 'cep' ? 'numeric' : undefined"
+              :hint="(c.tipo === 'cep' && avisoCep) || c.ajuda || undefined"
+              :error="!!erros[c.nome]"
+              :error-message="erros[c.nome]"
+              autocomplete="off"
+              @update:model-value="aoDigitar(c)"
+              @blur="arrumar(c)"
+            />
+          </div>
+        </div>
+      </fieldset>
+      <div class="botoes">
+        <q-btn v-if="!novo" outline class="perigo" label="Excluir" @click="excluir" />
+        <q-space />
+        <q-btn flat label="Cancelar" @click="voltar" />
+        <q-btn unelevated color="primary" type="submit" label="Salvar" title="Ctrl+S" :loading="gravando" :disable="!sujo && !novo" />
+      </div>
+    </q-form>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { matArrowBack, matChevronLeft, matChevronRight, matFirstPage, matLastPage } from "@quasar/extras/material-icons";
+import { Notify } from "quasar";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
+import { ErroApi, foiCancelado, pedir, textoDoErro, type Campo, type Cep, type Registro, type Vizinhos } from "@/api/cliente";
+import CampoRelacao from "@/componentes/CampoRelacao.vue";
+import { algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
+import { CORES, emTexto } from "@/componentes/valores";
+import { cadastro, porPagina } from "@/estado";
+import { filtroNaConsulta, lerFiltro, soDigitos } from "@/regras";
+
+const props = defineProps<{ cadastro: string; id: number | null }>();
+const rota = useRoute();
+const roteador = useRouter();
+
+const cad = computed(() => cadastro(props.cadastro));
+const campos = computed(() => cad.value?.campos.filter((c) => c.na_ficha) ?? []);
+const grupos = computed(() => {
+  const nomesDosGrupos = [...new Set(campos.value.map((c) => c.grupo))];
+  return nomesDosGrupos.map((nome) => ({ nome, campos: campos.value.filter((c) => c.grupo === nome) }));
+});
+const novo = computed(() => props.id === null);
+const filtro = computed(() => lerFiltro(rota.query, cad.value?.filtros ?? []));
+
+const registro = ref<Registro | null>(null);
+const vizinhos = ref<Vizinhos | null>(null);
+const modelo = ref<Record<string, unknown>>({});
+const nomes = ref<Record<string, string>>({});
+const erros = ref<Record<string, string>>({});
+const falha = ref<{ codigo: string; texto: string } | null>(null);
+const pronta = ref(false);
+const gravando = ref(false);
+const avisoCep = ref("");
+const original = ref("");
+const sujo = computed(() => pronta.value && JSON.stringify(modelo.value) !== original.value);
+
+let controle: AbortController | null = null;
+let chave = "";
+let liberado = false;
+
+function vazio(c: Campo): unknown {
+  return c.tipo === "liga" ? true : c.tipo === "cor" ? "acento" : c.tipo === "relacao" ? null : "";
+}
+
+function encher(r: Registro | null): void {
+  registro.value = r;
+  const m: Record<string, unknown> = {};
+  for (const c of campos.value) {
+    if (!r) m[c.nome] = vazio(c);
+    else m[c.nome] = ["liga", "cor", "relacao"].includes(c.tipo) ? r[c.nome] : emTexto(c, r);
+    if (c.tipo === "relacao") nomes.value[c.nome] = r ? emTexto(c, r) : "";
+  }
+  modelo.value = m;
+  original.value = JSON.stringify(m);
+  erros.value = {};
+  avisoCep.value = "";
+}
+
+function falhou(e: unknown): void {
+  falha.value = { codigo: e instanceof ErroApi ? e.codigo : "", texto: textoDoErro(e) };
+}
+
+async function ler(): Promise<void> {
+  controle?.abort();
+  const meu = new AbortController();
+  controle = meu;
+  falha.value = null;
+  if (props.id === null) {
+    chave = crypto.randomUUID();
+    vizinhos.value = null;
+    encher(null);
+    pronta.value = true;
+    return;
+  }
+  try {
+    const [r, v] = await Promise.all([
+      pedir<Registro>("GET", `/${props.cadastro}/${props.id}`, { sinal: meu.signal }),
+      lerVizinhos(props.id, meu.signal),
+    ]);
+    if (controle !== meu) return;
+    encher(r);
+    vizinhos.value = v;
+    pronta.value = true;
+  } catch (e) {
+    if (foiCancelado(e) || controle !== meu) return;
+    // nunca deixa na tela os dados de um registro com o endereço de outro
+    pronta.value = false;
+    registro.value = null;
+    vizinhos.value = null;
+    falhou(e);
+  }
+}
+
+function lerVizinhos(id: number, sinal?: AbortSignal): Promise<Vizinhos> {
+  const f = filtro.value;
+  return pedir<Vizinhos>("GET", `/${props.cadastro}/${id}/vizinhos`, {
+    consulta: { ...f.campos, q: f.q, so_ativos: f.soAtivos },
+    sinal,
+  });
+}
+
+watch(() => props.id, ler, { immediate: true });
+
+async function salvar(): Promise<void> {
+  if (gravando.value || !pronta.value) return;
+  gravando.value = true;
+  falha.value = null;
+  erros.value = {};
+  try {
+    const criando = props.id === null;
+    const corpo = { ...modelo.value, ...(criando ? { chave } : { rev: registro.value?.rev }) };
+    const salvo = criando
+      ? await pedir<Registro>("POST", `/${props.cadastro}`, { corpo })
+      : await pedir<Registro>("PUT", `/${props.cadastro}/${props.id}`, { corpo });
+    encher(salvo);
+    Notify.create({ type: "positive", message: "Salvo." });
+    if (criando) {
+      await roteador.replace({ name: "ficha", params: { cadastro: props.cadastro, id: salvo.id }, query: rota.query });
+    } else {
+      // o nome pode ter mudado de lugar na ordem
+      vizinhos.value = await lerVizinhos(salvo.id);
+    }
+  } catch (e) {
+    const campo = e instanceof ErroApi ? e.campo : null;
+    if (campo && campos.value.some((c) => c.nome === campo)) {
+      erros.value = { [campo]: textoDoErro(e) };
+      await nextTick();
+      document.querySelector<HTMLElement>(`[data-campo="${campo}"] input`)?.focus();
+    } else {
+      falhou(e);
+    }
+  } finally {
+    gravando.value = false;
+  }
+}
+
+async function excluir(): Promise<void> {
+  const r = registro.value;
+  if (!r || !(await confirmar("Excluir", `Excluir "${r.nome}"? Não dá para desfazer.`, "Excluir"))) return;
+  falha.value = null;
+  try {
+    await pedir("DELETE", `/${props.cadastro}/${r.id}`, { consulta: { rev: r.rev } });
+    Notify.create({ type: "positive", message: `Excluído: ${r.nome}.` });
+    sairSemPerguntar();
+  } catch (e) {
+    falhou(e);
+  }
+}
+
+/** Volta para a página da lista onde este registro está, com ele escolhido. */
+function voltar(): void {
+  const posicao = vizinhos.value?.posicao;
+  const pagina = posicao && porPagina.value ? Math.ceil(posicao / porPagina.value) : 1;
+  void roteador.push({
+    name: "lista",
+    params: { cadastro: props.cadastro },
+    query: {
+      ...filtroNaConsulta(filtro.value),
+      ...(pagina > 1 ? { pagina } : {}),
+      ...(props.id === null ? {} : { sel: props.id }),
+    },
+  });
+}
+
+function sairSemPerguntar(): void {
+  liberado = true;
+  voltar();
+}
+
+function outro(id: number | null | undefined): boolean {
+  return id !== null && id !== undefined && id !== props.id;
+}
+
+function irPara(id: number | null | undefined): void {
+  if (outro(id)) void roteador.push({ name: "ficha", params: { cadastro: props.cadastro, id: String(id) }, query: rota.query });
+}
+
+function escolherRelacao(campo: string, o: { id: number; nome: string } | null): void {
+  modelo.value[campo] = o?.id ?? null;
+  nomes.value[campo] = o?.nome ?? "";
+  delete erros.value[campo];
+}
+
+function aoDigitar(c: Campo): void {
+  delete erros.value[c.nome];
+  if (c.tipo === "cep") void buscarCep(c.nome);
+}
+
+/** Põe a máscara ao sair do campo, se o que foi digitado está completo. */
+function arrumar(c: Campo): void {
+  if (c.tipo !== "telefone" && c.tipo !== "cep") return;
+  const digitos = soDigitos(String(modelo.value[c.nome] ?? ""));
+  if (digitos.length >= 8) modelo.value[c.nome] = emTexto(c, { [c.nome]: digitos } as Registro);
+}
+
+async function buscarCep(campo: string): Promise<void> {
+  const digitos = soDigitos(String(modelo.value[campo] ?? ""));
+  avisoCep.value = "";
+  if (digitos.length !== 8) return;
+  const ficha = props.id;
+  // a pessoa pode ter mudado o CEP ou de ficha enquanto a resposta vinha
+  const aindaVale = (): boolean => props.id === ficha && soDigitos(String(modelo.value[campo] ?? "")) === digitos;
+  try {
+    const achado = await pedir<Cep>("GET", `/ceps/${digitos}`);
+    if (!aindaVale()) return;
+    for (const nome of ["logradouro", "bairro", "cidade", "uf"] as const) {
+      if (nome in modelo.value) modelo.value[nome] = achado[nome];
+    }
+    avisoCep.value = "Endereço preenchido pela tabela de exemplo.";
+  } catch (e) {
+    if (aindaVale()) avisoCep.value = textoDoErro(e);
+  }
+}
+
+async function podeSair(): Promise<boolean> {
+  if (liberado || !sujo.value) return true;
+  return confirmar("Descartar as alterações?", "O que você mudou nesta ficha ainda não foi salvo.", "Descartar");
+}
+onBeforeRouteLeave(podeSair);
+onBeforeRouteUpdate(podeSair);
+
+function aoFechar(e: BeforeUnloadEvent): void {
+  if (sujo.value) e.preventDefault();
+}
+
+function aoTeclar(e: KeyboardEvent): void {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    if (!haDialogo()) void salvar();
+    return;
+  }
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || algoPorCima()) return;
+  if (e.key === "Escape") voltar();
+  else if (e.key === "PageUp") irPara(vizinhos.value?.anterior);
+  else if (e.key === "PageDown") irPara(vizinhos.value?.proximo);
+  else return;
+  e.preventDefault();
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", aoTeclar);
+  window.addEventListener("beforeunload", aoFechar);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", aoTeclar);
+  window.removeEventListener("beforeunload", aoFechar);
+  controle?.abort();
+});
+</script>
+
+<style>
+.topo {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  margin-bottom: 12px;
+}
+.vizinhos {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+.vizinhos .posicao {
+  min-width: 78px;
+  padding: 0 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.grupo {
+  margin: 0 0 14px;
+  padding: 6px 16px 10px;
+}
+.grupo legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.campos {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px 14px;
+}
+.campo {
+  grid-column: span 3;
+}
+.campo[data-campo="nome"],
+.campo[data-campo="logradouro"] {
+  grid-column: span 6;
+}
+.campo-cep,
+.campo-uf {
+  grid-column: span 2;
+}
+@media (max-width: 700px) {
+  .campo {
+    grid-column: span 6;
+  }
+}
+</style>

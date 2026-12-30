@@ -45,7 +45,10 @@ pub struct Campo {
 pub struct Cadastro {
     pub nome: &'static str,
     pub rotulo: &'static str,
-    pub singular: &'static str,
+    /// O rotulo da criacao, ja' no genero certo.
+    pub novo: &'static str,
+    /// O que dizer quando ainda nao ha' nenhum.
+    pub vazio: &'static str,
     /// O que a busca procura, para a tela dizer.
     pub busca: &'static str,
     /// O campo de liga e desliga que o filtro "so' ativos" usa.
@@ -81,7 +84,8 @@ pub fn cadastros() -> Vec<Cadastro> {
         Cadastro {
             nome: "contatos",
             rotulo: "Contatos",
-            singular: "contato",
+            novo: "Novo contato",
+            vazio: "Nenhum contato ainda.",
             busca: "nome, cidade, telefone ou CEP",
             campo_ativo: "ativo",
             filtros: vec!["categoria_id"],
@@ -136,7 +140,8 @@ pub fn cadastros() -> Vec<Cadastro> {
         Cadastro {
             nome: "categorias",
             rotulo: "Categorias",
-            singular: "categoria",
+            novo: "Nova categoria",
+            vazio: "Nenhuma categoria ainda.",
             busca: "nome",
             campo_ativo: "ativa",
             filtros: vec![],

@@ -4,6 +4,8 @@
 
 //! O servidor contra o contrato: cada cenario num banco novo, por HTTP de verdade, e todos em seguida no mesmo banco.
 
+#![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
+
 use std::path::Path;
 
 use axum_server::Handle;
@@ -72,4 +74,22 @@ fn o_openapi_do_repositorio_e_o_do_codigo() {
         gravado == agora,
         "contrato/openapi.json esta' velho: rode com ATUALIZAR_OPENAPI=1"
     );
+}
+
+/// Dois tipos com o mesmo nome viram um so' no OpenAPI, calado: um cadastro ficaria descrito com os campos do outro.
+#[test]
+fn cada_entrada_tem_a_propria_descricao() {
+    let doc = serde_json::to_value(api::documento()).unwrap();
+    for (rota, campo, alheio) in [
+        ("contatos", "telefone", "cor"),
+        ("categorias", "cor", "telefone"),
+    ] {
+        let corpo = &doc["paths"][format!("/api/v1/{rota}")]["post"]["requestBody"];
+        let nome = corpo["content"]["application/json"]["schema"]["$ref"]
+            .as_str()
+            .unwrap();
+        let campos = &doc.pointer(nome.trim_start_matches('#')).unwrap()["properties"];
+        assert!(campos.get(campo).is_some(), "{rota} sem {campo}");
+        assert!(campos.get(alheio).is_none(), "{rota} com {alheio}");
+    }
 }

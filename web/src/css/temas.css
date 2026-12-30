@@ -1,0 +1,61 @@
+/* As cores, num lugar só. Três papéis que não se misturam:
+     --marca   quem é: o selo e a seleção do menu lateral
+     --acento  o que se clica: botão, link, foco
+     ok, alerta e ruim  o estado de alguma coisa
+   Componente novo usa estas variáveis; cor escrita em componente reprova o teste. */
+:root,
+html[data-tema="escuro"] {
+  color-scheme: dark;
+  --fundo: #000000;
+  --fundo-tela: #0b0b0d;
+  --superficie: #101012;
+  --superficie-2: #1a1a1e;
+  --borda: rgb(255 255 255 / 10%);
+  --borda-campo: rgb(255 255 255 / 38%);
+  --texto: #f5f5f5;
+  --texto-fraco: #a3a3a7;
+  --marca: #f6821f;
+  --sobre-marca: #1d1206;
+  --acento: #0d6fdc;
+  --sobre-acento: #ffffff;
+  --acento-texto: #66a9f5;
+  --acento-fundo: rgb(13 116 231 / 16%);
+  --marca-texto: #ff9a4d;
+  --marca-fundo: rgb(246 130 31 / 14%);
+  --ok: #15803d;
+  --ok-texto: #4ade80;
+  --ok-fundo: rgb(34 197 94 / 13%);
+  --alerta-texto: #fbbf24;
+  --alerta-fundo: rgb(245 158 11 / 13%);
+  --ruim: #c62828;
+  --ruim-texto: #f87171;
+  --ruim-fundo: rgb(239 68 68 / 13%);
+}
+html[data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #ffffff;
+  --fundo-tela: #f7f7f8;
+  --superficie: #ffffff;
+  --superficie-2: #efeff1;
+  --borda: #e4e4e7;
+  --borda-campo: #85858b;
+  --texto: #1d1d1f;
+  --texto-fraco: #5f5f64;
+  --acento: #0b62c4;
+  --acento-texto: #0b62c4;
+  --acento-fundo: rgb(11 98 196 / 9%);
+  --marca-texto: #a84a00;
+  --marca-fundo: rgb(246 130 31 / 13%);
+  --ok-texto: #166534;
+  --ok-fundo: rgb(21 128 61 / 10%);
+  --alerta-texto: #92400e;
+  --alerta-fundo: rgb(180 83 9 / 10%);
+  --ruim: #b91c1c;
+  --ruim-texto: #b91c1c;
+  --ruim-fundo: rgb(185 28 28 / 9%);
+}
+:root {
+  --q-primary: var(--acento);
+  --q-negative: var(--ruim);
+  --q-positive: var(--ok);
+}

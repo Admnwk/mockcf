@@ -83,7 +83,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Entrada"
+                "$ref": "#/components/schemas/CategoriaEntrada"
               }
             }
           },
@@ -174,7 +174,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Entrada"
+                "$ref": "#/components/schemas/CategoriaEntrada"
               }
             }
           },
@@ -408,7 +408,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Entrada"
+                "$ref": "#/components/schemas/ContatoEntrada"
               }
             }
           },
@@ -499,7 +499,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Entrada"
+                "$ref": "#/components/schemas/ContatoEntrada"
               }
             }
           },
@@ -748,7 +748,8 @@
         "required": [
           "nome",
           "rotulo",
-          "singular",
+          "novo",
+          "vazio",
           "busca",
           "campo_ativo",
           "filtros",
@@ -779,11 +780,16 @@
           "nome": {
             "type": "string"
           },
+          "novo": {
+            "type": "string",
+            "description": "O rotulo da criacao, ja' no genero certo."
+          },
           "rotulo": {
             "type": "string"
           },
-          "singular": {
-            "type": "string"
+          "vazio": {
+            "type": "string",
+            "description": "O que dizer quando ainda nao ha' nenhum."
           }
         }
       },
@@ -875,6 +881,42 @@
             "description": "Quantos contatos usam a categoria."
           }
         }
+      },
+      "CategoriaEntrada": {
+        "type": "object",
+        "description": "O que se manda para criar ou alterar. Todo campo do cadastro e' obrigatorio: campo esquecido e' recusado, em vez de\napagar calado o que estava gravado.",
+        "required": [
+          "nome",
+          "cor",
+          "ativa"
+        ],
+        "properties": {
+          "ativa": {
+            "type": "boolean"
+          },
+          "chave": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado."
+          },
+          "cor": {
+            "$ref": "#/components/schemas/Cor"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "rev": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo."
+          }
+        },
+        "additionalProperties": false
       },
       "Cep": {
         "type": "object",
@@ -978,6 +1020,70 @@
           }
         }
       },
+      "ContatoEntrada": {
+        "type": "object",
+        "description": "O que se manda para criar ou alterar. Todo campo do cadastro e' obrigatorio (`categoria_id` aceita `null`): campo\nesquecido e' recusado, em vez de apagar calado o que estava gravado.",
+        "required": [
+          "nome",
+          "telefone",
+          "cep",
+          "logradouro",
+          "bairro",
+          "cidade",
+          "uf",
+          "categoria_id",
+          "ativo"
+        ],
+        "properties": {
+          "ativo": {
+            "type": "boolean"
+          },
+          "bairro": {
+            "type": "string"
+          },
+          "categoria_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "cep": {
+            "type": "string"
+          },
+          "chave": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado."
+          },
+          "cidade": {
+            "type": "string"
+          },
+          "logradouro": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "rev": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo."
+          },
+          "telefone": {
+            "type": "string"
+          },
+          "uf": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "Cor": {
         "type": "string",
         "description": "A cor da etiqueta. E' um papel, nao um valor: quem decide o tom e' o tema da tela.",
@@ -1017,42 +1123,6 @@
             "description": "Texto para a pessoa."
           }
         }
-      },
-      "Entrada": {
-        "type": "object",
-        "description": "O que se manda para criar ou alterar. Todo campo do cadastro e' obrigatorio: campo esquecido e' recusado, em vez de\napagar calado o que estava gravado.",
-        "required": [
-          "nome",
-          "cor",
-          "ativa"
-        ],
-        "properties": {
-          "ativa": {
-            "type": "boolean"
-          },
-          "chave": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado."
-          },
-          "cor": {
-            "$ref": "#/components/schemas/Cor"
-          },
-          "nome": {
-            "type": "string"
-          },
-          "rev": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo."
-          }
-        },
-        "additionalProperties": false
       },
       "Envelope": {
         "type": "object",

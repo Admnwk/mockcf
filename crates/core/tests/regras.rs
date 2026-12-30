@@ -4,6 +4,8 @@
 
 //! As regras puras contra `contrato/regras.json`, o mesmo arquivo que outra implementacao usa.
 
+#![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
+
 use mockcf_core::{Resultado, pagina, texto};
 use serde_json::{Value, json};
 

@@ -1,0 +1,75 @@
+// Regras puras da tela: sem rede e sem componente. Testadas em `testes/regras.test.ts`.
+import type { LocationQuery, LocationQueryRaw } from "vue-router";
+
+export function soDigitos(s: string): string {
+  return s.replace(/\D/g, "");
+}
+
+export function formatarTelefone(digitos: string): string {
+  const d = soDigitos(digitos);
+  if (d.length !== 10 && d.length !== 11) return digitos;
+  const meio = d.length - 4;
+  return `(${d.slice(0, 2)}) ${d.slice(2, meio)}-${d.slice(meio)}`;
+}
+
+export function formatarCep(digitos: string): string {
+  const d = soDigitos(digitos);
+  return d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : digitos;
+}
+
+export function semAcento(s: string): string {
+  return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+}
+
+/** O que a pessoa está vendo na lista. Mora no endereço: recarregar ou voltar não perde nada. */
+export interface Filtro {
+  q: string;
+  soAtivos: boolean;
+  /** Filtros do dicionário, como `categoria_id`. */
+  campos: Record<string, number>;
+}
+
+function numero(v: unknown): number | null {
+  const n = typeof v === "string" && /^\d{1,15}$/.test(v) ? Number(v) : 0;
+  return n > 0 ? n : null;
+}
+
+export function lerFiltro(query: LocationQuery, campos: readonly string[]): Filtro {
+  const f: Filtro = { q: typeof query.q === "string" ? query.q : "", soAtivos: query.so_ativos === "true", campos: {} };
+  for (const c of campos) {
+    const n = numero(query[c]);
+    if (n !== null) f.campos[c] = n;
+  }
+  return f;
+}
+
+export function lerNumero(query: LocationQuery, nome: string): number | null {
+  return numero(query[nome]);
+}
+
+export function filtroNaConsulta(f: Filtro): LocationQueryRaw {
+  const r: LocationQueryRaw = { ...f.campos };
+  if (f.q.trim()) r.q = f.q.trim();
+  if (f.soAtivos) r.so_ativos = "true";
+  return r;
+}
+
+/** A linha que fica escolhida ao andar `passo` linhas, sem sair da lista. `-1`: lista vazia. */
+export function andar(atual: number, passo: number, total: number): number {
+  return total === 0 ? -1 : Math.min(total - 1, Math.max(0, atual + passo));
+}
+
+/** A primeira linha cujo nome começa com o que foi digitado, sem ligar para acento. `-1`: nenhuma. */
+export function linhaQueComeca(nomes: readonly string[], digitado: string): number {
+  const alvo = semAcento(digitado);
+  return alvo ? nomes.findIndex((n) => semAcento(n).startsWith(alvo)) : -1;
+}
+
+export function faixa(pagina: number, porPagina: number, itens: number): { de: number; ate: number } {
+  return itens === 0 ? { de: 0, ate: 0 } : { de: (pagina - 1) * porPagina + 1, ate: (pagina - 1) * porPagina + itens };
+}
+
+/** O nome que acompanha o id de uma relação: `categoria_id` vem com `categoria_nome` e `categoria_cor`. */
+export function parDaRelacao(campo: string, sufixo: "nome" | "cor"): string {
+  return campo.replace(/_id$/, `_${sufixo}`);
+}

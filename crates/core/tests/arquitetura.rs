@@ -4,6 +4,8 @@
 
 //! O que o nucleo nao pode virar.
 
+#![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
+
 use std::path::{Path, PathBuf};
 
 fn arquivos_rs(pasta: &Path, saida: &mut Vec<PathBuf>) {

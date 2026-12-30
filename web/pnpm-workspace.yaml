@@ -1,0 +1,4 @@
+# Script de instalacao so' roda para quem esta' liberado aqui.
+allowBuilds:
+  esbuild: true
+  "@parcel/watcher": false
