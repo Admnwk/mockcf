@@ -79,7 +79,7 @@ it("classe usada por mais de uma tela mora em css/", () => {
     .filter((a) => a.endsWith(".vue"))
     .map((a) => {
       const [tela = "", estilo = ""] = readFileSync(new URL(a.replaceAll("\\", "/"), pasta), "utf8").split("<style>");
-      const usa = [...tela.matchAll(/class="([^"]+)"/g)].flatMap((m) => (m[1] ?? "").split(/\s+/));
+      const usa = [...tela.matchAll(/ class="([^"]+)"/g)].flatMap((m) => (m[1] ?? "").split(/\s+/));
       // só a classe que abre o seletor: é ela que a tela cria
       return { a, usa: new Set(usa), cria: [...estilo.matchAll(/^\.([a-z-]+)[^{]*\{/gm)].map((m) => m[1] ?? "") };
     });

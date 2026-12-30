@@ -1,0 +1,68 @@
+# mockcf
+
+Um cadastro pequeno e completo, feito para servir de **referência**: o mesmo CRUD, com o mesmo contrato, reescrito em
+cada tecnologia que se queira experimentar. A primeira implementação é em Rust, com a tela em Quasar.
+
+A ideia não é o que o programa faz (contatos, categorias e parâmetros), e sim o que ele **não erra**: dois cliques que
+criam um registro só, duas pessoas na mesma ficha sem uma apagar a outra, busca que acha com e sem acento, "Último" que
+vai mesmo ao último, erro que aparece na tela em português e não vaza o banco.
+
+![A lista de contatos](docs/fotos/lista.png)
+
+![A ficha de um contato, no tema claro](docs/fotos/ficha.png)
+
+> O menu lateral é inspirado no painel da Cloudflare. O projeto não tem vínculo com a Cloudflare nem usa a marca dela.
+> Todos os nomes, telefones e endereços de contato são inventados.
+
+## Rodar
+
+Precisa do Rust 1.94 ou mais novo, do Node 22 ou mais novo e do pnpm.
+
+```
+cd web
+pnpm install
+pnpm build
+cd ..
+cargo run --release -p mockcf
+```
+
+Abre uma janela própria, sem abas nem barra de endereço, usando o Edge, o Chrome ou o Brave instalado. Fechar a janela
+encerra o programa. O banco (SQLite) nasce na pasta `dados`, com 45 contatos de exemplo.
+
+| opção | para quê |
+|---|---|
+| `--sem-janela` | só o servidor; abra <http://127.0.0.1:8641/app/> no navegador |
+| `--porta 8641` | outra porta |
+| `--dados PASTA` | outra pasta para o banco |
+| `--https` | TLS 1.3 com troca de chaves híbrida pós-quântica (X25519MLKEM768) e certificado próprio |
+
+O servidor só atende o próprio computador (`127.0.0.1`) e **não tem login**: é uma bancada, não um sistema para pôr na
+rede. Veja [SECURITY.md](SECURITY.md).
+
+## Como está dividido
+
+| pasta | o que tem |
+|---|---|
+| `contrato/` | o que toda implementação cumpre: o OpenAPI, os casos em JSON e as regras puras |
+| `crates/core` | as regras e o banco, sem nada de HTTP |
+| `crates/server` | a API em `/api/v1`, a tela embutida em `/app` e a janela |
+| `crates/contrato` | o programa que roda os casos contra qualquer implementação |
+| `web/` | a tela, em Vue e Quasar |
+
+A tela não conhece os cadastros: monta a lista e a ficha a partir de `GET /api/v1/dicionario`. Campo novo no dicionário
+aparece sem escrever tela.
+
+## Escrever a sua implementação
+
+Faça um servidor, em qualquer linguagem, que atenda `/api/v1` como descrito em
+[contrato/LEIAME.md](contrato/LEIAME.md). Depois, com um banco novo:
+
+```
+cargo run -p mockcf-contrato -- http://127.0.0.1:PORTA
+```
+
+Passou em tudo, a tela funciona com ela.
+
+## Licença
+
+[MPL-2.0](LICENSE). Avisos de terceiros em [NOTICE](NOTICE).

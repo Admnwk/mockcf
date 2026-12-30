@@ -1,0 +1,11 @@
+mockcf
+Copyright (c) Os autores do mockcf. Licença: Mozilla Public License 2.0 (arquivo LICENSE).
+
+As bibliotecas Rust têm licenças próprias, conferidas pelo `cargo deny` (veja deny.toml).
+
+A tela embutida no executável leva:
+  - Vue e Vue Router, Copyright (c) Yuxi (Evan) You e colaboradores, licença MIT;
+  - Quasar Framework, Copyright (c) Razvan Stoenescu, licença MIT;
+  - ícones Material Icons, Copyright (c) Google LLC, licença Apache 2.0.
+
+Cloudflare é marca da Cloudflare, Inc. Este projeto não tem vínculo com ela.

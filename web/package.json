@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MPL-2.0",
+  "packageManager": "pnpm@11.6.0",
   "description": "A tela do mockcf: Quasar sobre /api/v1, embutida no executavel em /app.",
   "scripts": {
     "dev": "vite",
