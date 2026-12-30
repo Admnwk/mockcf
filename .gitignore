@@ -1,4 +1,5 @@
 /target
+/gpui/target
 /dados
 node_modules/
 /web/dist/

@@ -1,0 +1,18 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! A janela nativa do mockcf. Usa o nucleo direto, sem servidor e sem HTTP, no mesmo banco da versao web.
+//!
+//! * [`regras`]: como um valor se mostra e como se anda pela lista, sem janela;
+//! * [`servicos`]: a ponte com o nucleo;
+//! * [`preferencias`]: o tema e o menu fixo desta pessoa;
+//! * `telas`: a janela, so' no Windows.
+
+#![cfg_attr(test, allow(clippy::expect_used, clippy::panic, clippy::unwrap_used))]
+
+pub mod preferencias;
+pub mod regras;
+pub mod servicos;
+#[cfg(windows)]
+pub mod telas;

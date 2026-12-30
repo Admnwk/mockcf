@@ -36,6 +36,28 @@ jobs:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --no-deps
 
+  janela:
+    # workspace proprio, so' no Windows: nenhum outro job compila o GPUI
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: gpui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: gpui
+      - name: Formatação
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Testes (a janela, com clique e teclado)
+        run: cargo test --locked
+
   versao-minima:
     # o `rust-version` do Cargo.toml
     runs-on: ubuntu-latest
@@ -92,3 +114,9 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
+      - name: A janela em GPUI, com a lista de licenças dela
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          manifest-path: gpui/Cargo.toml
+          arguments: --all-features --target x86_64-pc-windows-msvc

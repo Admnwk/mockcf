@@ -8,6 +8,14 @@ updates:
       cargo:
         patterns: ["*"]
         update-types: [minor, patch]
+  - package-ecosystem: cargo
+    directory: /gpui
+    schedule:
+      interval: monthly
+    groups:
+      gpui:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /web
     schedule:

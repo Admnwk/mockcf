@@ -1,5 +1,9 @@
 # Mudanças
 
+## Ainda sem versão
+
+* Janela nativa em GPUI (`gpui/`), para Windows: menu, lista e ficha sobre o mesmo núcleo e o mesmo banco, sem servidor.
+
 ## 0.1.0
 
 A primeira versão, com executável para Windows.

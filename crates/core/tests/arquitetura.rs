@@ -32,12 +32,13 @@ fn o_nucleo_nao_conhece_transporte() {
 
 #[test]
 fn todo_fonte_tem_o_aviso_da_licenca() {
+    let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut fontes = Vec::new();
-    arquivos_rs(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join(".."),
-        &mut fontes,
-    );
-    assert!(fontes.len() > 10, "poucos arquivos: {}", fontes.len());
+    for pasta in ["crates", "gpui/src"] {
+        let antes = fontes.len();
+        arquivos_rs(&raiz.join(pasta), &mut fontes);
+        assert!(fontes.len() > antes + 5, "poucos arquivos em {pasta}");
+    }
     for f in fontes {
         let texto = std::fs::read_to_string(&f).expect("fonte legivel");
         assert!(

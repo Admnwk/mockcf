@@ -18,6 +18,12 @@ cargo run -p mockcf-contrato -- http://127.0.0.1:8641
 
 O executor fala HTTP simples, sem TLS.
 
+## Face sem servidor
+
+Uma tela que usa o núcleo direto não fala HTTP, e o executor não a alcança. Ela responde a cada cenário com um teste da
+própria tela, que clica e confere o banco, ou com o motivo de ele não se aplicar. A tabela `COBERTURA`, em
+`gpui/src/telas/testes.rs`, lista os cenários, e um teste reprova cenário novo sem resposta.
+
 ## Formato de um cenário
 
 ```json

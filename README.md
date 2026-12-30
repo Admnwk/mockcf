@@ -1,7 +1,8 @@
 # mockcf
 
 Um cadastro pequeno e completo, feito para servir de **referência**: o mesmo CRUD, com o mesmo contrato, reescrito em
-cada tecnologia que se queira experimentar. A primeira implementação é em Rust, com a tela em Quasar.
+cada tecnologia que se queira experimentar. A primeira implementação é em Rust, com a tela em Quasar; a segunda tela é uma
+janela nativa em GPUI, sem servidor nem navegador.
 
 A ideia não é o que o programa faz (contatos, categorias e parâmetros), e sim o que ele **não erra**: dois cliques que
 criam um registro só, duas pessoas na mesma ficha sem uma apagar a outra, busca que acha com e sem acento, "Último" que
@@ -43,6 +44,21 @@ encerra o programa. O banco (SQLite) nasce na pasta `dados`, com 45 contatos de 
 | `--dados PASTA` | outra pasta para o banco |
 | `--https` | TLS 1.3 com troca de chaves híbrida pós-quântica (X25519MLKEM768) e certificado próprio |
 
+### A janela em GPUI
+
+Só para Windows. É um programa à parte, que usa as mesmas regras e o mesmo banco sem passar por HTTP:
+
+```
+cd gpui
+cargo run --release
+```
+
+Tem o menu, a lista e a ficha; parâmetros e resumo, por enquanto, só na tela web. Aceita `--dados PASTA`, e pode ficar aberta
+junto com o servidor na mesma pasta: quem salva por cima de uma versão antiga é avisado, nas duas telas. A primeira
+compilação demora, porque o GPUI traz centenas de bibliotecas.
+
+![A lista na janela em GPUI](docs/fotos/gpui.png)
+
 O servidor só atende o próprio computador (`127.0.0.1`) e **não tem login**: é uma bancada, não um sistema para pôr na
 rede. Veja [SECURITY.md](SECURITY.md).
 
@@ -55,8 +71,9 @@ rede. Veja [SECURITY.md](SECURITY.md).
 | `crates/server` | a API em `/api/v1`, a tela embutida em `/app` e a janela |
 | `crates/contrato` | o programa que roda os casos contra qualquer implementação |
 | `web/` | a tela, em Vue e Quasar |
+| `gpui/` | a janela nativa, em GPUI, num workspace separado |
 
-A tela não conhece os cadastros: monta a lista e a ficha a partir de `GET /api/v1/dicionario`. Campo novo no dicionário
+Nenhuma das telas conhece os cadastros: as duas montam a lista e a ficha a partir do dicionário (na web, `GET /api/v1/dicionario`). Campo novo no dicionário
 aparece sem escrever tela.
 
 ## Escrever a sua implementação
