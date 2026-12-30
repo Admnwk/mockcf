@@ -16,7 +16,7 @@ use gpui_kit::{
 use mockcf_core::categoria::{Cor, NOME_MAXIMO};
 
 use super::ficha::{EscolhaCor, escolha_cor};
-use super::pecas::{campo, sortear_chave};
+use super::pecas::{campo, na_tela, sortear_chave};
 use super::relacao::Relacao;
 use crate::servicos::Servicos;
 
@@ -43,8 +43,7 @@ pub(super) fn abrir(
     window.dispatch_action(Box::new(Cancel), cx);
     window
         .spawn(cx, async move |cx| {
-            // erro aqui e' a janela ja' fechada
-            let _ = cx.update(|window, cx| mostrar(servicos, dona, nome, window, cx));
+            na_tela(cx.update(|window, cx| mostrar(servicos, dona, nome, window, cx)));
         })
         .detach();
 }
@@ -124,13 +123,12 @@ impl NovaCategoria {
         let pedido = self.servicos.criar_categoria(nome, cor, self.chave.clone());
         self.gravacao = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            // erro aqui e' a janela ja' fechada
-            let _ = this.update_in(cx, |this, window, cx| {
+            na_tela(this.update_in(cx, |this, window, cx| {
                 this.gravacao = None;
                 match r {
                     Ok(o) => {
                         window.close_dialog(cx);
-                        let _ = this.dona.update(cx, |d, cx| d.criada(o, window, cx));
+                        na_tela(this.dona.update(cx, |d, cx| d.criada(o, window, cx)));
                     }
                     Err(f) => {
                         // ja' avisada, a pessoa pode salvar de novo: vale como outro cadastro
@@ -142,7 +140,7 @@ impl NovaCategoria {
                     }
                 }
                 cx.notify();
-            });
+            }));
         }));
         cx.notify();
     }

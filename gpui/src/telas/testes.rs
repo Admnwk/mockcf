@@ -184,7 +184,7 @@ impl<'a> Prova<'a> {
     }
 
     fn valor(&mut self, id: &'static str) -> String {
-        self.com(|w, _| w.find(id).value().unwrap_or_default().to_owned())
+        self.com(|w, _| w.find(id).value().map_or_else(String::new, str::to_owned))
     }
 
     fn existe(&mut self, id: &'static str) -> bool {
@@ -222,7 +222,7 @@ impl<'a> Prova<'a> {
                 .filter_map(|i| w.try_find(("linha", i)))
                 .find(|l| l.selected() == Some(true))
                 .and_then(|l| l.label().map(str::to_owned))
-                .unwrap_or_default()
+                .expect("nenhuma linha escolhida")
         })
     }
 

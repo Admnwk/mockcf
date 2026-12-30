@@ -86,33 +86,53 @@ fn com_causa(e: &dyn std::error::Error) -> String {
     texto
 }
 
-/// Um registro como a API o mostra: o nome do campo e o valor.
+/// Um registro como a API o mostra: o nome do campo e o valor. Sem `id`, `rev` ou `nome` ele nem se forma: um zero no lugar
+/// alteraria ou excluiria a coisa errada.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Registro(Map<String, Value>);
+pub struct Registro {
+    id: i64,
+    rev: i64,
+    nome: String,
+    campos: Map<String, Value>,
+}
 
 impl Registro {
     fn de(v: impl Serialize) -> Result<Self, Falha> {
-        match serde_json::to_value(v) {
-            Ok(Value::Object(m)) => Ok(Self(m)),
-            Ok(_) => Err(Falha::interna("o registro nao e' um objeto")),
-            Err(e) => Err(Falha::interna(e)),
-        }
+        let Value::Object(campos) = serde_json::to_value(v).map_err(Falha::interna)? else {
+            return Err(Falha::interna("o registro nao e' um objeto"));
+        };
+        let numero = |campo: &str| {
+            campos
+                .get(campo)
+                .and_then(Value::as_i64)
+                .ok_or_else(|| Falha::interna(format!("registro sem {campo}")))
+        };
+        let nome = campos
+            .get("nome")
+            .and_then(Value::as_str)
+            .ok_or_else(|| Falha::interna("registro sem nome"))?;
+        Ok(Self {
+            id: numero("id")?,
+            rev: numero("rev")?,
+            nome: nome.to_owned(),
+            campos,
+        })
     }
 
     pub fn valor(&self, campo: &str) -> &Value {
-        self.0.get(campo).unwrap_or(&Value::Null)
+        self.campos.get(campo).unwrap_or(&Value::Null)
     }
 
     pub fn id(&self) -> i64 {
-        self.valor("id").as_i64().unwrap_or_default()
+        self.id
     }
 
     pub fn rev(&self) -> i64 {
-        self.valor("rev").as_i64().unwrap_or_default()
+        self.rev
     }
 
     pub fn nome(&self) -> &str {
-        self.valor("nome").as_str().unwrap_or_default()
+        &self.nome
     }
 }
 
@@ -407,4 +427,23 @@ async fn ajustes(banco: &Banco) -> Resultado<Ajustes> {
         }
     }
     Ok(a)
+}
+
+#[cfg(test)]
+mod testes {
+    use serde_json::json;
+
+    use super::Registro;
+
+    #[test]
+    fn registro_incompleto_nao_se_forma() {
+        let inteiro = json!({"id": 7, "rev": 3, "nome": "Zz"});
+        let r = Registro::de(&inteiro).unwrap();
+        assert_eq!((r.id(), r.rev(), r.nome()), (7, 3, "Zz"));
+        for campo in ["id", "rev", "nome"] {
+            let mut falta = inteiro.clone();
+            falta.as_object_mut().unwrap().remove(campo);
+            assert!(Registro::de(falta).is_err(), "aceitou sem {campo}");
+        }
+    }
 }

@@ -48,8 +48,7 @@ mod programa {
                 let exe = std::env::current_exe()?;
                 Ok(exe
                     .parent()
-                    .map(PathBuf::from)
-                    .unwrap_or_default()
+                    .ok_or("o programa nao tem pasta")?
                     .join("dados"))
             }
             (Some(a), Some(pasta), None) if a == "--dados" => Ok(pasta.into()),

@@ -119,6 +119,13 @@ pub(super) fn icone(nome: gpui_kit::assets::IconName) -> Icon {
     Icon::new(nome)
 }
 
+/// Entrega o resultado a' tela que o pediu. Se ela, ou a janela, ja' saiu, nao ha' a quem mostrar: fica no registro.
+pub(super) fn na_tela<T>(r: gpui_kit::Result<T>) {
+    if let Err(e) = r {
+        tracing::warn!("resposta sem tela: {e}");
+    }
+}
+
 /// O aviso passageiro. O texto vai como conteudo, e nao como `message`: assim o leitor de tela tambem o le.
 fn notificar(
     tipo: NotificationType,

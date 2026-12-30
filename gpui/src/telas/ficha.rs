@@ -28,7 +28,7 @@ use serde_json::{Map, Value, json};
 
 use super::pecas::{
     CORES, avisar_certo, aviso, campo, cartao, confirmar, em_texto, etiqueta, icone, ler_cor,
-    seminegrito, sortear_chave, texto,
+    na_tela, seminegrito, sortear_chave, texto,
 };
 use super::raiz::{Destino, Recado};
 use super::relacao::{Escolheu, Relacao};
@@ -60,15 +60,8 @@ pub(super) type EscolhaCor = SelectState<SearchableVec<ItemCor>>;
 
 pub(super) fn escolha_cor(cor: Cor, window: &mut Window, cx: &mut App) -> Entity<EscolhaCor> {
     let itens: Vec<_> = CORES.into_iter().map(|(c, r)| ItemCor(c, r)).collect();
-    let i = itens.iter().position(|i| i.0 == cor).unwrap_or(0);
-    cx.new(|cx| {
-        SelectState::new(
-            SearchableVec::new(itens),
-            Some(IndexPath::new(i)),
-            window,
-            cx,
-        )
-    })
+    let escolhida = itens.iter().position(|i| i.0 == cor).map(IndexPath::new);
+    cx.new(|cx| SelectState::new(SearchableVec::new(itens), escolhida, window, cx))
 }
 
 enum Controle {
@@ -250,8 +243,7 @@ impl Ficha {
                 Controle::Texto(i) => {
                     let valor = r
                         .as_ref()
-                        .map(|r| em_texto(c, r, &self.ajustes))
-                        .unwrap_or_default();
+                        .map_or_else(String::new, |r| em_texto(c, r, &self.ajustes));
                     i.update(cx, |i, cx| i.set_value(valor, window, cx));
                 }
                 Controle::Liga(b) => {
@@ -299,8 +291,7 @@ impl Ficha {
             .abrir_registro(self.qual, id, self.filtro.clone());
         self.leitura = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            // erro aqui e' a ficha que saiu da tela
-            let _ = this.update_in(cx, |this, window, cx| {
+            na_tela(this.update_in(cx, |this, window, cx| {
                 match r {
                     Ok(Aberto {
                         registro,
@@ -322,7 +313,7 @@ impl Ficha {
                     }
                 }
                 cx.notify();
-            });
+            }));
         }));
         cx.notify();
     }
@@ -332,13 +323,13 @@ impl Ficha {
         let pedido = self.servicos.vizinhos(self.qual, id, self.filtro.clone());
         self.leitura = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            let _ = this.update_in(cx, |this, _, cx| {
+            na_tela(this.update_in(cx, |this, _, cx| {
                 match r {
                     Ok(v) => this.vizinhos = Some(v),
                     Err(f) => this.falha = Some(f),
                 }
                 cx.notify();
-            });
+            }));
         }));
     }
 
@@ -378,7 +369,7 @@ impl Ficha {
         // solta: a ficha nao sai da tela enquanto grava, e a gravacao tem de contar como terminou
         cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            let _ = this.update_in(cx, |this, window, cx| {
+            na_tela(this.update_in(cx, |this, window, cx| {
                 this.travar(false, cx);
                 match r {
                     Ok(salvo) => {
@@ -390,7 +381,7 @@ impl Ficha {
                     }
                     Err(f) => this.recusou(f, window, cx),
                 }
-            });
+            }));
         })
         .detach();
     }
@@ -425,7 +416,7 @@ impl Ficha {
             window,
             cx,
             move |window, cx| {
-                let _ = ficha.update(cx, |f, cx| f.ler(window, cx));
+                na_tela(ficha.update(cx, |f, cx| f.ler(window, cx)));
             },
         );
     }
@@ -443,7 +434,7 @@ impl Ficha {
             window,
             cx,
             move |window, cx| {
-                let _ = ficha.update(cx, |f, cx| f.excluir_ja(window, cx));
+                na_tela(ficha.update(cx, |f, cx| f.excluir_ja(window, cx)));
             },
         );
     }
@@ -456,7 +447,7 @@ impl Ficha {
         self.travar(true, cx);
         cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            let _ = this.update_in(cx, |this, window, cx| {
+            na_tela(this.update_in(cx, |this, window, cx| {
                 this.travar(false, cx);
                 match r {
                     Ok(()) => {
@@ -468,7 +459,7 @@ impl Ficha {
                         cx.notify();
                     }
                 }
-            });
+            }));
         })
         .detach();
     }
@@ -542,7 +533,7 @@ impl Ficha {
         let pedido = self.servicos.cep(cep);
         self.busca_cep = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            let _ = this.update_in(cx, |this, window, cx| {
+            na_tela(this.update_in(cx, |this, window, cx| {
                 this.aviso_cep = Some(match r {
                     Ok(achado) => {
                         this.preencher_endereco(&achado, window, cx);
@@ -551,7 +542,7 @@ impl Ficha {
                     Err(f) => f.mensagem.into(),
                 });
                 cx.notify();
-            });
+            }));
         }));
     }
 

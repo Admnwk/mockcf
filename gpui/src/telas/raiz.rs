@@ -15,7 +15,7 @@ use gpui_kit::{
 
 use super::ficha::Ficha;
 use super::lista::Lista;
-use super::pecas::{avisar, avisar_erro, aviso, confirmar, texto};
+use super::pecas::{avisar, avisar_erro, aviso, confirmar, na_tela, texto};
 use super::tema::{aplicar, tema};
 use crate::preferencias::Preferencias;
 use crate::servicos::{Ajustes, Falha, Filtro, Qual, Servicos};
@@ -94,8 +94,7 @@ impl Raiz {
                 Ok((servicos, ajustes))
             }
             .await;
-            // erro aqui e' a janela ja' fechada: nao ha' a quem contar
-            let _ = this.update_in(cx, |this, window, cx| match pronto {
+            na_tela(this.update_in(cx, |this, window, cx| match pronto {
                 Ok((servicos, ajustes)) => {
                     this.servicos = Some(servicos);
                     this.ajustar(ajustes, window, cx);
@@ -105,7 +104,7 @@ impl Raiz {
                     this.tela = Tela::NaoAbriu(falha);
                     cx.notify();
                 }
-            });
+            }));
         });
         Self {
             servicos: None,
@@ -160,7 +159,7 @@ impl Raiz {
                 cx,
                 move |window, cx| {
                     let destino = destino.clone();
-                    let _ = raiz.update(cx, |r, cx| r.mostrar(destino, window, cx));
+                    na_tela(raiz.update(cx, |r, cx| r.mostrar(destino, window, cx)));
                 },
             );
         } else {

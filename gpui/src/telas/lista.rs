@@ -24,7 +24,7 @@ use mockcf_core::pagina;
 
 use super::pecas::{
     avisar_certo, avisar_erro, aviso, cartao, confirmar, cor_da_etiqueta, em_texto, etiqueta,
-    icone, seminegrito, texto,
+    icone, na_tela, seminegrito, texto,
 };
 use super::raiz::{Destino, Recado};
 use super::relacao::{Escolheu, Relacao};
@@ -162,8 +162,7 @@ impl Lista {
             .listar(self.qual, self.filtro.clone(), self.pagina);
         self.leitura = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            // erro aqui e' a lista que saiu da tela
-            let _ = this.update_in(cx, |this, _, cx| this.chegou(r, cx));
+            na_tela(this.update_in(cx, |this, _, cx| this.chegou(r, cx)));
         }));
         cx.notify();
     }
@@ -178,9 +177,7 @@ impl Lista {
                     .pedido
                     .take()
                     .and_then(|id| lista.itens.iter().position(|r| r.id() == id));
-                self.sel = pedida
-                    .or_else(|| regras::andar(self.sel, 0, lista.itens.len()))
-                    .unwrap_or(0);
+                self.sel = pedida.unwrap_or_else(|| regras::andar(self.sel, 0, lista.itens.len()));
                 self.lista = Some(lista);
                 self.rolagem.scroll_to_item(self.sel);
                 self.ajustes = ajustes.clone();
@@ -217,7 +214,7 @@ impl Lista {
             InputEvent::Change => {
                 self.espera = Some(cx.spawn_in(window, async move |this, cx| {
                     cx.background_executor().timer(ESPERA_BUSCA).await;
-                    let _ = this.update_in(cx, |this, window, cx| this.aplicar_busca(window, cx));
+                    na_tela(this.update_in(cx, |this, window, cx| this.aplicar_busca(window, cx)));
                 }));
             }
             InputEvent::PressEnter { .. } => {
@@ -248,14 +245,14 @@ impl Lista {
     }
 
     fn escolher(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
-        self.sel = regras::andar(i, 0, self.total_na_tela()).unwrap_or(0);
+        self.sel = regras::andar(i, 0, self.total_na_tela());
         self.rolagem.scroll_to_item(self.sel);
         self.foco.focus(window, cx);
         cx.notify();
     }
 
     fn mover(&mut self, passo: isize, window: &mut Window, cx: &mut Context<Self>) {
-        let i = regras::andar(self.sel, passo, self.total_na_tela()).unwrap_or(0);
+        let i = regras::andar(self.sel, passo, self.total_na_tela());
         self.escolher(i, window, cx);
     }
 
@@ -293,7 +290,7 @@ impl Lista {
             cx,
             move |window, cx| {
                 let r = r.clone();
-                let _ = lista.update(cx, |this, cx| this.excluir_ja(&r, window, cx));
+                na_tela(lista.update(cx, |this, cx| this.excluir_ja(&r, window, cx)));
             },
         );
     }
@@ -304,11 +301,11 @@ impl Lista {
         // solta: a exclusao termina e avisa mesmo se a pessoa for para outra tela
         cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            let _ = cx.update(|window, cx| match r {
+            na_tela(cx.update(|window, cx| match r {
                 Ok(()) => avisar_certo(format!("Excluído: {nome}."), window, cx),
                 Err(f) => avisar_erro(f.mensagem, window, cx),
-            });
-            let _ = this.update_in(cx, |this, window, cx| this.ler(window, cx));
+            }));
+            na_tela(this.update_in(cx, |this, window, cx| this.ler(window, cx)));
         })
         .detach();
     }
@@ -329,7 +326,7 @@ impl Lista {
         self.digitado.push_str(letra);
         self.relogio = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(ESPERA_LETRA).await;
-            let _ = this.update(cx, |this, _| this.digitado.clear());
+            na_tela(this.update(cx, |this, _| this.digitado.clear()));
         }));
         let achada = self.lista.as_ref().and_then(|l| {
             regras::linha_que_comeca(l.itens.iter().map(Registro::nome), &self.digitado)
@@ -426,14 +423,14 @@ impl Lista {
                 let (abre, exclui) = (lista.clone(), lista.clone());
                 let registro = registro.clone();
                 menu.item(PopupMenuItem::new("Abrir").on_click(move |_, _, cx| {
-                    let _ = abre.update(cx, |this, cx| this.abrir(id, cx));
+                    na_tela(abre.update(cx, |this, cx| this.abrir(id, cx)));
                 }))
                 .item(
                     PopupMenuItem::new("Excluir")
                         .danger()
                         .on_click(move |_, window, cx| {
                             let r = registro.clone();
-                            let _ = exclui.update(cx, |this, cx| this.excluir(r, window, cx));
+                            na_tela(exclui.update(cx, |this, cx| this.excluir(r, window, cx)));
                         }),
                 )
             });

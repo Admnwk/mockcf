@@ -16,7 +16,7 @@ use gpui_kit::{
 };
 
 use super::nova_categoria;
-use super::pecas::etiqueta;
+use super::pecas::{etiqueta, na_tela};
 use super::tema::tema;
 use crate::servicos::{Falha, Opcao, Servicos};
 
@@ -181,8 +181,7 @@ impl Relacao {
         let pedido = servicos.categorias(q.clone());
         window.spawn(cx, async move |cx| {
             let r = pedido.await;
-            // erro aqui e' o campo que saiu da tela
-            let _ = dona.update_in(cx, |this, window, cx| {
+            na_tela(dona.update_in(cx, |this, window, cx| {
                 this.procurado = q;
                 match r {
                     Ok((itens, total)) => {
@@ -198,7 +197,7 @@ impl Relacao {
                 }
                 this.trocar_itens(window, cx);
                 cx.notify();
-            });
+            }));
         })
     }
 

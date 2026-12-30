@@ -34,11 +34,12 @@ pub fn cep_inteiro(s: &str) -> Option<String> {
     texto::cep(s).ok().filter(|d| !d.is_empty())
 }
 
-/// A linha que fica escolhida ao andar `passo` linhas, sem sair da lista. `None`: lista vazia.
-pub fn andar(atual: usize, passo: isize, total: usize) -> Option<usize> {
-    total
-        .checked_sub(1)
-        .map(|ultima| atual.saturating_add_signed(passo).min(ultima))
+/// A linha que fica escolhida ao andar `passo` linhas, sem sair da lista. Na lista vazia, 0: nenhuma linha tem esse
+/// lugar, e nada fica escolhido.
+pub fn andar(atual: usize, passo: isize, total: usize) -> usize {
+    atual
+        .saturating_add_signed(passo)
+        .min(total.saturating_sub(1))
 }
 
 /// A primeira linha cujo nome comeca com o que foi digitado, sem ligar para acento.
@@ -100,12 +101,12 @@ mod testes {
 
     #[test]
     fn andar_nao_sai_da_lista() {
-        assert_eq!(andar(0, -1, 3), Some(0));
-        assert_eq!(andar(1, 1, 3), Some(2));
-        assert_eq!(andar(2, 1, 3), Some(2));
-        assert_eq!(andar(0, isize::MAX, 3), Some(2));
-        assert_eq!(andar(2, isize::MIN, 3), Some(0));
-        assert_eq!(andar(0, 0, 0), None);
+        assert_eq!(andar(0, -1, 3), 0);
+        assert_eq!(andar(1, 1, 3), 2);
+        assert_eq!(andar(2, 1, 3), 2);
+        assert_eq!(andar(0, isize::MAX, 3), 2);
+        assert_eq!(andar(2, isize::MIN, 3), 0);
+        assert_eq!(andar(4, 1, 0), 0);
     }
 
     #[test]
