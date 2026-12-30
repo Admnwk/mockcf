@@ -5,6 +5,7 @@
 //! Abre a tela numa janela propria do navegador, sem abas nem barra de endereco.
 
 use std::ffi::OsString;
+use std::fs::{File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -53,41 +54,67 @@ fn argumentos(url: &str, perfil: &Path, impressao: Option<&str>) -> Vec<OsString
     a
 }
 
-/// A pasta de perfil desta janela. O navegador com o perfil ja' aberto entrega a janela nova ao processo antigo e sai na
-/// hora; por isso a segunda janela do mesmo `dados` usa outro perfil.
-fn perfil_livre(dados: &Path, em_uso: impl Fn(&Path) -> bool) -> io::Result<PathBuf> {
-    (1..=9)
-        .map(|n| match n {
-            1 => dados.join("janela"),
-            _ => dados.join(format!("janela-{n}")),
-        })
-        .find(|p| !em_uso(p))
-        .ok_or_else(|| io::Error::other("ha' janelas demais abertas; feche uma"))
+/// Um perfil que so' esta janela usa. O navegador com o perfil ja' aberto entrega a janela nova ao processo antigo e sai na
+/// hora; por isso a segunda janela do mesmo `dados` usa outro perfil. A trava vale enquanto o arquivo devolvido existir.
+fn reservar_perfil(dados: &Path) -> io::Result<(PathBuf, File)> {
+    for n in 1..=9 {
+        let nome = match n {
+            1 => "janela".to_owned(),
+            _ => format!("janela-{n}"),
+        };
+        let trava = File::create(dados.join(format!("{nome}.trava")))?;
+        match trava.try_lock() {
+            Ok(()) => {}
+            Err(TryLockError::WouldBlock) => continue,
+            Err(TryLockError::Error(e)) => return Err(e),
+        }
+        let perfil = dados.join(nome);
+        if !navegador_usa(&perfil) {
+            return Ok((perfil, trava));
+        }
+    }
+    Err(io::Error::other("ha' janelas demais abertas; feche uma"))
 }
 
-/// O navegador segura `lockfile` enquanto usa o perfil. O que sobrou de uma queda de energia se deixa apagar.
-fn em_uso(perfil: &Path) -> bool {
+/// A janela pode ter ficado aberta depois de o programa parar. O navegador segura `lockfile` enquanto usa o perfil; o que
+/// sobrou de uma queda de energia se deixa apagar.
+fn navegador_usa(perfil: &Path) -> bool {
     match std::fs::remove_file(perfil.join("lockfile")) {
         Ok(()) => false,
         Err(e) => e.kind() != io::ErrorKind::NotFound,
     }
 }
 
-/// Abre a janela com um perfil proprio, dentro de `dados`, separado do navegador do dia a dia. O processo devolvido
-/// termina quando a pessoa fecha a janela. `None`: nenhum navegador com janela de aplicativo neste computador.
-pub fn abrir(url: &str, dados: &Path, impressao: Option<&str>) -> io::Result<Option<Child>> {
+/// A janela aberta, com o perfil reservado para ela.
+pub struct Janela {
+    processo: Child,
+    _reserva: File,
+}
+
+impl Janela {
+    /// Espera a pessoa fechar a janela.
+    pub async fn fechar(&mut self) -> io::Result<()> {
+        self.processo.wait().await.map(drop)
+    }
+}
+
+/// Abre a janela com um perfil proprio, dentro de `dados`, separado do navegador do dia a dia. `None`: nenhum navegador com janela de aplicativo neste computador.
+pub fn abrir(url: &str, dados: &Path, impressao: Option<&str>) -> io::Result<Option<Janela>> {
     let Some(programa) = navegador(|v| std::env::var_os(v), Path::is_file) else {
         return Ok(None);
     };
     // o navegador nao roda na mesma pasta que este programa
-    let perfil = perfil_livre(&std::path::absolute(dados)?, em_uso)?;
-    Command::new(programa)
+    let (perfil, reserva) = reservar_perfil(&std::path::absolute(dados)?)?;
+    let processo = Command::new(programa)
         .args(argumentos(url, &perfil, impressao))
         // o registro interno do navegador nao interessa a quem abriu este programa
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .spawn()
-        .map(Some)
+        .spawn()?;
+    Ok(Some(Janela {
+        processo,
+        _reserva: reserva,
+    }))
 }
 
 #[cfg(test)]
@@ -106,14 +133,18 @@ mod testes {
 
     #[test]
     fn a_segunda_janela_usa_outro_perfil() {
-        let dados = Path::new("d");
-        let livre = |ocupados: &[&str]| {
-            let ocupados: Vec<_> = ocupados.iter().map(|o| dados.join(o)).collect();
-            perfil_livre(dados, |p| ocupados.iter().any(|o| o == p))
-        };
-        assert_eq!(livre(&[]).unwrap(), dados.join("janela"));
-        assert_eq!(livre(&["janela"]).unwrap(), dados.join("janela-2"));
-        assert!(perfil_livre(dados, |_| true).is_err());
+        let pasta = tempfile::tempdir().unwrap();
+        let reservar = || reservar_perfil(pasta.path()).unwrap();
+        let (um, trava) = reservar();
+        let (dois, _trava2) = reservar();
+        assert_eq!(um, pasta.path().join("janela"));
+        assert_eq!(dois, pasta.path().join("janela-2"));
+        drop(trava);
+        assert_eq!(reservar().0, um);
+        // o que sobrou de uma queda de energia nao prende o perfil
+        std::fs::create_dir(&um).unwrap();
+        std::fs::write(um.join("lockfile"), "").unwrap();
+        assert_eq!(reservar().0, um);
     }
 
     #[test]

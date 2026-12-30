@@ -16,6 +16,7 @@
     <div v-if="falha" class="aviso" role="alert">
       {{ falha.texto }}
       <q-btn v-if="falha.codigo === 'rev_antiga'" flat dense label="Ver a versão atual" @click="verAtual" />
+      <q-btn v-else-if="falha.codigo === 'chave_usada'" flat dense label="Salvar como outro cadastro" @click="salvarComoOutro" />
       <q-btn v-else-if="falha.codigo === 'nao_encontrado'" flat dense label="Voltar à lista" @click="sairSemPerguntar" />
       <q-btn v-else-if="!pronta" flat dense label="Tentar de novo" @click="ler" />
     </div>
@@ -87,7 +88,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import { ErroApi, foiCancelado, pedir, textoDoErro, type Campo, type Cep, type Registro, type Vizinhos } from "@/api/cliente";
 import CampoRelacao from "@/componentes/CampoRelacao.vue";
-import { algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
+import { aindaSalvando, algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
 import { CORES, emTexto } from "@/componentes/valores";
 import { cadastro, porPagina } from "@/estado";
 import { cepInteiro, filtroNaConsulta, lerFiltro, telefoneInteiro } from "@/regras";
@@ -184,6 +185,12 @@ function lerVizinhos(id: number, sinal?: AbortSignal): Promise<Vizinhos> {
   });
 }
 
+/** A resposta do primeiro envio se perdeu e a pessoa mudou os dados: só ela sabe se quer mesmo dois cadastros. */
+async function salvarComoOutro(): Promise<void> {
+  chave = crypto.randomUUID();
+  await salvar();
+}
+
 async function verAtual(): Promise<void> {
   if (sujo.value && !(await confirmar("Descartar as alterações?", "O que você digitou some, e a ficha volta como está gravada agora.", "Descartar"))) return;
   await ler();
@@ -205,10 +212,11 @@ async function salvar(): Promise<void> {
     if (!aqui) return;
     encher(salvo);
     if (criando) {
+      liberado = true;
       await roteador.replace({ name: "ficha", params: { cadastro: props.cadastro, id: salvo.id }, query: rota.query });
     } else {
-      // o nome pode ter mudado de lugar na ordem
-      vizinhos.value = await lerVizinhos(salvo.id);
+      // o nome pode ter mudado de lugar na ordem; se esta leitura falhar, o registro já está salvo
+      await lerVizinhos(salvo.id).then((v) => (vizinhos.value = v), falhou);
     }
   } catch (e) {
     if (!aqui) {
@@ -315,7 +323,9 @@ async function buscarCep(campo: string): Promise<void> {
 }
 
 async function podeSair(): Promise<boolean> {
-  if (liberado || !sujo.value) return true;
+  if (liberado) return true;
+  if (gravando.value) return aindaSalvando();
+  if (!sujo.value) return true;
   return confirmar("Descartar as alterações?", "O que você mudou nesta ficha ainda não foi salvo.", "Descartar");
 }
 onBeforeRouteLeave(podeSair);

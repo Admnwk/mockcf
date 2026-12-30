@@ -127,6 +127,7 @@ import { andar, faixa, filtroNaConsulta, lerFiltro, lerNumero, linhaQueComeca, t
 
 const props = defineProps<{ cadastro: string }>();
 const rota = useRoute();
+const meuCadastro = props.cadastro;
 const roteador = useRouter();
 
 const cad = computed(() => cadastro(props.cadastro));
@@ -210,9 +211,13 @@ watch(
   { immediate: true },
 );
 
+function nestaLista(): boolean {
+  return rota.name === "lista" && rota.params.cadastro === meuCadastro;
+}
+
 function filtrar(muda: Partial<Filtro>): void {
-  // a busca espera a pessoa parar de digitar: a resposta dela pode vir depois de sair daqui
-  if (rota.name !== "lista") return;
+  // a busca espera a pessoa parar de digitar, e pode avisar depois de ela já ter saído daqui
+  if (!nestaLista()) return;
   const f = { ...filtro.value, ...muda };
   sel.value = 0;
   void roteador.replace({ query: filtroNaConsulta(f) });
@@ -242,7 +247,7 @@ function paraFicha(r: Registro): RouteLocationRaw {
 }
 
 async function abrir(r: Registro): Promise<void> {
-  if (rota.name !== "lista") return;
+  if (!nestaLista()) return;
   // deixa a linha no endereço da lista: o "voltar" do navegador cai nela
   await roteador.replace({ query: { ...rota.query, sel: r.id } });
   await roteador.push(paraFicha(r));

@@ -5,12 +5,14 @@
     ["Érico", "Érico"],
     ["Cli\u200bente\ufeff", "Cliente"],
     ["\u202eAna", "Ana"],
+    ["\u2764\ufe0f \ud83d\udc68\u200d\ud83d\udc67", "\u2764\ufe0f \ud83d\udc68\u200d\ud83d\udc67"],
     ["", ""]
   ],
   "chave_busca": [
     ["Úrsula Araucária", "ursula araucaria"],
     ["  ÇÃO  ", "cao"],
     ["Pau-Ferro", "pau-ferro"],
+    ["Cli\u200dente\ufe0f", "cliente"],
     ["100%", "100%"]
   ],
   "busca_numerica": [
@@ -48,6 +50,7 @@
     ["É", {"erro": "nome_curto"}],
     ["   ", {"erro": "nome_curto"}],
     ["\u200b\u200b", {"erro": "nome_curto"}],
+    ["A\u200d", {"erro": "nome_curto"}],
     ["\u0301\u0301", {"erro": "nome_curto"}]
   ],
   "recortar": [

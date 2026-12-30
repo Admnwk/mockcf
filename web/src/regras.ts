@@ -25,7 +25,8 @@ export function telefoneInteiro(s: string): string | null {
 
 /** Os 8 dígitos, se o texto é um CEP inteiro e nada mais. */
 export function cepInteiro(s: string): string | null {
-  return /^\s*\d{5}[-\s.]?\d{3}\s*$/.test(s) ? soDigitos(s) : null;
+  const d = soDigitos(s);
+  return /^[\d\s.-]+$/.test(s) && d.length === 8 ? d : null;
 }
 
 export function semAcento(s: string): string {

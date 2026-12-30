@@ -65,7 +65,7 @@ import { Notify, type QInput } from "quasar";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { ErroApi, pedir, textoDoErro, type Mudanca, type Parametro } from "@/api/cliente";
-import { confirmar, haDialogo } from "@/componentes/confirmar";
+import { aindaSalvando, confirmar, haDialogo } from "@/componentes/confirmar";
 import { parametros, trocarParametros } from "@/estado";
 import { semAcento } from "@/regras";
 
@@ -132,11 +132,11 @@ async function reler(): Promise<void> {
   }
 }
 
-onBeforeRouteLeave(
-  () =>
-    !mudancas.value.length ||
-    confirmar("Descartar as mudanças?", "Há parâmetros alterados que ainda não foram salvos.", "Descartar"),
-);
+onBeforeRouteLeave(() => {
+  if (gravando.value) return aindaSalvando();
+  if (!mudancas.value.length) return true;
+  return confirmar("Descartar as mudanças?", "Há parâmetros alterados que ainda não foram salvos.", "Descartar");
+});
 
 function aoTeclar(e: KeyboardEvent): void {
   if (!(e.ctrlKey || e.metaKey) || haDialogo()) return;

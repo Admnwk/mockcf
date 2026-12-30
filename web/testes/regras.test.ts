@@ -28,6 +28,7 @@ describe("textos", () => {
     expect(telefoneInteiro("11 9999-9999 ramal 2")).toBeNull();
     expect(telefoneInteiro("9999-9999")).toBeNull();
     expect(cepInteiro("13015-000")).toBe("13015000");
+    expect(cepInteiro("13.015-000")).toBe("13015000");
     expect(cepInteiro("13015-000a")).toBeNull();
   });
 

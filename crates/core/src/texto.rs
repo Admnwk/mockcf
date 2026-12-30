@@ -18,12 +18,19 @@ const UFS: [&str; 27] = [
 /// Com ele, dois nomes iguais na tela seriam diferentes no banco.
 fn invisivel(c: char) -> bool {
     matches!(c,
-        '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{180e}' | '\u{200b}'..='\u{200f}'
-        | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{2800}' | '\u{3164}' | '\u{fe00}'..='\u{fe0f}'
-        | '\u{feff}' | '\u{ffa0}' | '\u{fff9}'..='\u{fffb}' | '\u{e0000}'..='\u{e0fff}')
+        '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{180e}' | '\u{200b}' | '\u{200e}' | '\u{200f}'
+        | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{2800}' | '\u{3164}'
+        | '\u{feff}' | '\u{ffa0}' | '\u{fff9}'..='\u{fffb}')
 }
 
-/// Tira o que e' invisivel e o espaco das pontas, junta espacos repetidos e troca caractere de controle (quebra de linha, tabulacao) por espaco.
+/// Invisivel sozinho, mas que muda o desenho do vizinho: junta emoji (a familia, o coracao colorido) e separa letras em
+/// outras escritas. Fica no texto e some na comparacao.
+fn juncao(c: char) -> bool {
+    matches!(c, '\u{200c}' | '\u{200d}' | '\u{fe00}'..='\u{fe0f}' | '\u{e0000}'..='\u{e0fff}')
+}
+
+/// Tira o que e' invisivel e o espaco das pontas, junta espacos repetidos e troca caractere de controle (quebra de linha,
+/// tabulacao) por espaco.
 /// A saida fica na forma composta do Unicode, para `é` ser sempre a mesma letra.
 pub fn limpar(s: &str) -> String {
     let sem_controle: String = s
@@ -42,7 +49,7 @@ pub fn limpar(s: &str) -> String {
 pub fn chave_busca(s: &str) -> String {
     limpar(s)
         .nfd()
-        .filter(|c| !is_combining_mark(*c))
+        .filter(|c| !is_combining_mark(*c) && !juncao(*c))
         .flat_map(char::to_lowercase)
         .collect()
 }
@@ -64,7 +71,11 @@ pub fn nome(s: &str, maximo: usize) -> Resultado<String> {
     let s = limpar(s);
     let letras = s.chars().count();
     // acento solto nao conta como letra
-    if s.chars().filter(|c| !is_combining_mark(*c)).count() < 2 {
+    if s.chars()
+        .filter(|c| !is_combining_mark(*c) && !juncao(*c))
+        .count()
+        < 2
+    {
         return Err(Erro::invalido(
             "nome",
             "nome_curto",

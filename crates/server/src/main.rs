@@ -101,7 +101,7 @@ async fn rodar(o: Opcoes) -> Result<(), Box<dyn Error>> {
             Some(mut j) => {
                 let abriu = Instant::now();
                 tokio::select! {
-                    fim = j.wait() => {
+                    fim = j.fechar() => {
                         fim?;
                         if abriu.elapsed() < JANELA_MINIMA {
                             return Err("a janela fechou assim que abriu. Tente de novo, ou use --sem-janela e abra o \
