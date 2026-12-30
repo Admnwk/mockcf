@@ -9,9 +9,10 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Icon, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnimationExt as _, AnyElement, Context, Div, ElementId, FontWeight, InteractiveElement as _,
-    IntoElement, ParentElement as _, Role, SharedString, SpringAnimation, SpringConfig, Stateful,
-    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div, px,
+    AnimationExt as _, AnyElement, App, Context, Div, ElementId, FontWeight,
+    InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Role,
+    SharedString, SpringAnimation, SpringConfig, Stateful, StatefulInteractiveElement as _,
+    Styled as _, TestSupportExt as _, Window, div, px,
 };
 
 use super::pecas::texto;
@@ -23,6 +24,12 @@ const ESTREITO: f32 = 56.;
 const INTEIRO: f32 = 240.;
 /// Amortecimento critico: chega sem passar do ponto, em cerca de 0,2 s.
 const MOLA: SpringConfig = SpringConfig::new(900., 60., 1.);
+
+/// O clique no menu nao tira o foco da lista nem da ficha: os atalhos delas (Ctrl+S, F5, setas) seguem valendo. Pelo Tab, o
+/// foco chega aqui do mesmo jeito.
+fn sem_tomar_o_foco(_: &MouseDownEvent, window: &mut Window, _: &mut App) {
+    window.prevent_default();
+}
 
 impl Raiz {
     fn item(
@@ -41,6 +48,7 @@ impl Raiz {
             .aria_label(rotulo.clone())
             .focusable()
             .tab_index(0)
+            .on_mouse_down(MouseButton::Left, sem_tomar_o_foco)
             .flex()
             .items_center()
             .flex_none()
@@ -84,6 +92,7 @@ impl Raiz {
                 .test_support()
                 .focusable()
                 .tab_index(0)
+                .on_mouse_down(MouseButton::Left, sem_tomar_o_foco)
                 .flex()
                 .flex_none()
                 .items_center()
@@ -214,6 +223,7 @@ impl Raiz {
             .aria_expanded(aberto)
             .test_support()
             .track_focus(&self.foco_menu)
+            .on_mouse_down(MouseButton::Left, sem_tomar_o_foco)
             .flex_none()
             .h_full()
             .overflow_hidden()

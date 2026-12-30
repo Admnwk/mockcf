@@ -471,8 +471,12 @@ fn dado_invalido_e_recusado_no_campo(cx: &mut TestAppContext) {
         ("uf", "XX", "UF é a sigla de um estado"),
     ] {
         p.digitar(campo, ruim);
+        // o cursor esta' em outro campo: a recusa e' que leva a pessoa ao errado
+        p.clicar("cidade");
         p.tecla("ctrl-s");
-        p.ate("a recusa", |w, _| w.find("salvar").disabled() != Some(true));
+        p.ate("o foco no campo recusado", |w, _| {
+            w.find(campo).focused() == Some(true)
+        });
         let inicio = Instant::now();
         while !p.textos().contains(recado) {
             assert!(
@@ -568,8 +572,24 @@ fn os_parametros_mudam_a_janela(cx: &mut TestAppContext) {
     // quem ja' escolheu o tema fica com o proprio
     p.clicar("tema");
     assert!(p.com(|_, cx| tema(cx).escuro));
+    // o parametro segue "claro", e chega de novo com o nome trocado
+    let nome = Mudanca {
+        chave: "empresa_nome".to_owned(),
+        valor: "Zz Outra".to_owned(),
+        rev: 2,
+    };
+    tokio()
+        .block_on(parametro::gravar(&p.banco, &[nome]))
+        .unwrap();
     p.tecla("f5");
-    p.cx.run_until_parked();
+    let inicio = Instant::now();
+    while !p.textos().contains("Zz Outra") {
+        assert!(
+            inicio.elapsed() < Duration::from_secs(10),
+            "o nome novo nao chegou"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
     assert!(p.com(|_, cx| tema(cx).escuro));
 }
 
@@ -692,6 +712,23 @@ fn o_menu_abre_com_o_mouse_e_o_pino_fixa(cx: &mut TestAppContext) {
     p.clicar("tema");
     let guardado = std::fs::read_to_string(p.pasta.path().join("janela.json")).unwrap();
     assert!(guardado.contains("\"tema_escuro\": false"), "{guardado}");
+}
+
+#[gpui_kit::test]
+fn clicar_no_menu_nao_tira_o_teclado_da_tela(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    p.digitar("cidade", "Santos");
+    for id in ["tema", "pino", "grupo-cadastro", "menu"] {
+        p.clicar(id);
+        assert!(
+            p.com(|w, _| w.find("cidade").focused() == Some(true)),
+            "{id}"
+        );
+    }
+    p.tecla("ctrl-s");
+    p.ate_salvo();
+    assert_eq!(p.procurar("")[0].cidade, "Santos");
 }
 
 #[gpui_kit::test]
