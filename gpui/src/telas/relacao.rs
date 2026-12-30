@@ -4,6 +4,9 @@
 
 //! O campo que escolhe um registro de outro cadastro, procurando enquanto se digita.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::combobox::{Combobox, ComboboxEvent, ComboboxState};
@@ -45,6 +48,7 @@ struct Opcoes {
     escolhida: Option<Opcao>,
     servicos: Servicos,
     dona: WeakEntity<Relacao>,
+    vez: Rc<Cell<u64>>,
 }
 
 impl SearchableListDelegate for Opcoes {
@@ -75,7 +79,15 @@ impl SearchableListDelegate for Opcoes {
     }
 
     fn perform_search(&mut self, q: &str, window: &mut Window, cx: &mut App) -> Task<()> {
-        Relacao::procurar(&self.servicos, self.dona.clone(), q.to_owned(), window, cx)
+        let vez = self.vez.clone();
+        Relacao::procurar(
+            &self.servicos,
+            self.dona.clone(),
+            vez,
+            q.to_owned(),
+            window,
+            cx,
+        )
     }
 }
 
@@ -88,7 +100,9 @@ pub(super) struct Relacao {
     escolhida: Option<Opcao>,
     itens: Vec<Opcao>,
     total: i64,
-    procurado: String,
+    pub(super) procurado: String,
+    /// O numero da ultima busca pedida: a resposta de outra mais antiga se larga.
+    vez: Rc<Cell<u64>>,
     falha: Option<Falha>,
     rotulo: &'static str,
     /// Oferece criar o que nao achou.
@@ -109,16 +123,25 @@ impl Relacao {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let vez = Rc::new(Cell::new(0));
         let opcoes = Opcoes {
             itens: Vec::new(),
             escolhida: escolhida.clone(),
             servicos: servicos.clone(),
             dona: cx.weak_entity(),
+            vez: vez.clone(),
         };
         let inicial = opcoes.escolhida.iter().map(|_| IndexPath::new(0)).collect();
         let estado = cx.new(|cx| ComboboxState::new(opcoes, inicial, window, cx).searchable(true));
         let assinatura = cx.subscribe_in(&estado, window, Self::ouvir);
-        let carga = Self::procurar(&servicos, cx.weak_entity(), String::new(), window, cx);
+        let carga = Self::procurar(
+            &servicos,
+            cx.weak_entity(),
+            vez.clone(),
+            String::new(),
+            window,
+            cx,
+        );
         Self {
             servicos,
             estado,
@@ -126,6 +149,7 @@ impl Relacao {
             itens: Vec::new(),
             total: 0,
             procurado: String::new(),
+            vez,
             falha: None,
             rotulo,
             cria,
@@ -165,40 +189,57 @@ impl Relacao {
             escolhida: self.escolhida.clone(),
             servicos: self.servicos.clone(),
             dona: cx.weak_entity(),
+            vez: self.vez.clone(),
         };
         self.estado
             .update(cx, |e, cx| e.set_items(opcoes, window, cx));
     }
 
-    /// A lista guarda a tarefa: procurar de novo cancela a espera da busca anterior.
     fn procurar(
         servicos: &Servicos,
         dona: WeakEntity<Self>,
+        contador: Rc<Cell<u64>>,
         q: String,
         window: &mut Window,
         cx: &mut App,
     ) -> Task<()> {
+        let vez = contador.get() + 1;
+        contador.set(vez);
         let pedido = servicos.categorias(q.clone());
         window.spawn(cx, async move |cx| {
             let r = pedido.await;
             na_tela(dona.update_in(cx, |this, window, cx| {
-                this.procurado = q;
-                match r {
-                    Ok((itens, total)) => {
-                        this.itens = itens;
-                        this.total = total;
-                        this.falha = None;
-                    }
-                    Err(f) => {
-                        this.itens.clear();
-                        this.total = 0;
-                        this.falha = Some(f);
-                    }
-                }
-                this.trocar_itens(window, cx);
-                cx.notify();
+                this.chegou(vez, q, r, window, cx);
             }));
         })
+    }
+
+    pub(super) fn chegou(
+        &mut self,
+        vez: u64,
+        q: String,
+        r: Result<(Vec<Opcao>, i64), Falha>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if vez != self.vez.get() {
+            return;
+        }
+        self.procurado = q;
+        match r {
+            Ok((itens, total)) => {
+                self.itens = itens;
+                self.total = total;
+                self.falha = None;
+            }
+            Err(f) => {
+                self.itens.clear();
+                self.total = 0;
+                self.falha = Some(f);
+            }
+        }
+        self.trocar_itens(window, cx);
+        cx.notify();
     }
 
     fn ouvir(

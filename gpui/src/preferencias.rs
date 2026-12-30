@@ -24,22 +24,26 @@ pub struct Preferencias {
     guardado: Guardado,
 }
 
+/// `None`: o arquivo falta ou nao se entende. O motivo vai para o registro.
+fn ler_arquivo(arquivo: &Path) -> Option<Guardado> {
+    match std::fs::read_to_string(arquivo) {
+        Ok(texto) => serde_json::from_str(&texto)
+            .inspect_err(|e| tracing::warn!("janela.json ilegivel, volto ao padrao: {e}"))
+            .ok(),
+        Err(e) => {
+            if e.kind() != io::ErrorKind::NotFound {
+                tracing::warn!("nao li o janela.json: {e}");
+            }
+            None
+        }
+    }
+}
+
 impl Preferencias {
-    /// Arquivo que falta ou que nao se entende vale como nenhuma escolha: o motivo vai para o registro.
+    /// Arquivo que falta ou que nao se entende vale como nenhuma escolha.
     pub fn ler(pasta: &Path) -> Self {
         let arquivo = pasta.join("janela.json");
-        let guardado = match std::fs::read_to_string(&arquivo) {
-            Ok(texto) => serde_json::from_str(&texto).unwrap_or_else(|e| {
-                tracing::warn!("janela.json ilegivel, volto ao padrao: {e}");
-                Guardado::default()
-            }),
-            Err(e) => {
-                if e.kind() != io::ErrorKind::NotFound {
-                    tracing::warn!("nao li o janela.json: {e}");
-                }
-                Guardado::default()
-            }
-        };
+        let guardado = ler_arquivo(&arquivo).unwrap_or_default();
         Self { arquivo, guardado }
     }
 
@@ -53,16 +57,19 @@ impl Preferencias {
 
     pub fn guardar_tema(&mut self, escuro: bool) -> io::Result<()> {
         self.guardado.tema_escuro = Some(escuro);
-        self.gravar()
+        self.gravar(|g| g.tema_escuro = Some(escuro))
     }
 
     pub fn guardar_menu(&mut self, fixo: bool) -> io::Result<()> {
         self.guardado.menu_fixo = fixo;
-        self.gravar()
+        self.gravar(|g| g.menu_fixo = fixo)
     }
 
-    fn gravar(&self) -> io::Result<()> {
-        std::fs::write(&self.arquivo, serde_json::to_string_pretty(&self.guardado)?)
+    /// Muda so' a escolha de agora: outra janela aberta pode ter gravado a outra.
+    fn gravar(&self, mudar: impl FnOnce(&mut Guardado)) -> io::Result<()> {
+        let mut g = ler_arquivo(&self.arquivo).unwrap_or_else(|| self.guardado.clone());
+        mudar(&mut g);
+        std::fs::write(&self.arquivo, serde_json::to_string_pretty(&g)?)
     }
 }
 
@@ -77,6 +84,17 @@ mod testes {
         assert_eq!((p.tema_escuro(), p.menu_fixo()), (None, false));
         p.guardar_tema(false).unwrap();
         p.guardar_menu(true).unwrap();
+        let p = Preferencias::ler(pasta.path());
+        assert_eq!((p.tema_escuro(), p.menu_fixo()), (Some(false), true));
+    }
+
+    #[test]
+    fn duas_janelas_nao_apagam_a_escolha_uma_da_outra() {
+        let pasta = tempfile::tempdir().unwrap();
+        let mut uma = Preferencias::ler(pasta.path());
+        let mut outra = Preferencias::ler(pasta.path());
+        uma.guardar_tema(false).unwrap();
+        outra.guardar_menu(true).unwrap();
         let p = Preferencias::ler(pasta.path());
         assert_eq!((p.tema_escuro(), p.menu_fixo()), (Some(false), true));
     }

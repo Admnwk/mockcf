@@ -71,6 +71,8 @@ pub struct Raiz {
     pub(super) sobre_menu: bool,
     pub(super) grupo_aberto: bool,
     pub(super) foco_menu: FocusHandle,
+    /// Ha' `janela.log` para onde mandar a pessoa.
+    com_registro: bool,
     _abertura: Task<()>,
     _tela: Option<Subscription>,
 }
@@ -78,6 +80,7 @@ pub struct Raiz {
 impl Raiz {
     pub(super) fn new<F>(
         pasta: &Path,
+        com_registro: bool,
         abertura: F,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -115,6 +118,7 @@ impl Raiz {
             sobre_menu: false,
             grupo_aberto: true,
             foco_menu: cx.focus_handle(),
+            com_registro,
             _abertura: abertura,
             _tela: None,
         }
@@ -278,10 +282,16 @@ impl Raiz {
                 .p_8()
                 .gap_2()
                 .child(aviso(falha, None, cx))
-                .child(texto(
-                    "O motivo está no arquivo janela.log, na pasta de dados do programa.",
-                    t.texto_fraco,
-                ))
+                .when(falha.codigo == "erro_interno", |d| {
+                    d.child(texto(
+                        if self.com_registro {
+                            "O motivo está no arquivo janela.log, na pasta de dados do programa."
+                        } else {
+                            "O motivo não pôde ser anotado: confira se dá para gravar na pasta de dados do programa."
+                        },
+                        t.texto_fraco,
+                    ))
+                })
                 .into_any_element(),
             Tela::Lista(l) => l.clone().into_any_element(),
             Tela::Ficha(f) => f.clone().into_any_element(),

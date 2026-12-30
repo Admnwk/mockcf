@@ -54,7 +54,7 @@ pub(super) struct Lista {
     falha: Option<Falha>,
     pub(super) sel: usize,
     busca: Entity<InputState>,
-    categoria: Option<Entity<Relacao>>,
+    pub(super) categoria: Option<Entity<Relacao>>,
     foco: FocusHandle,
     rolagem: ScrollHandle,
     leitura: Option<Task<()>>,
@@ -167,7 +167,7 @@ impl Lista {
         cx.notify();
     }
 
-    fn chegou(&mut self, r: Result<Pagina, Falha>, cx: &mut Context<Self>) {
+    pub(super) fn chegou(&mut self, r: Result<Pagina, Falha>, cx: &mut Context<Self>) {
         self.leitura = None;
         match r {
             Ok(Pagina { lista, ajustes }) => {
@@ -183,7 +183,13 @@ impl Lista {
                 self.ajustes = ajustes.clone();
                 cx.emit(Recado::Ajustes(ajustes));
             }
-            Err(f) => self.falha = Some(f),
+            Err(f) => {
+                self.falha = Some(f);
+                // a que esta' na tela continua a valer: a proxima e a anterior se contam dela
+                if let Some(l) = &self.lista {
+                    self.pagina = l.pagina;
+                }
+            }
         }
         cx.notify();
     }
@@ -256,7 +262,7 @@ impl Lista {
         self.escolher(i, window, cx);
     }
 
-    fn ir_para(&mut self, pagina: i64, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn ir_para(&mut self, pagina: i64, window: &mut Window, cx: &mut Context<Self>) {
         let Some(l) = &self.lista else { return };
         if pagina >= 1 && pagina <= l.paginas && pagina != l.pagina {
             self.pagina = pagina;
@@ -480,7 +486,13 @@ impl Lista {
             .campos
             .iter()
             .filter(|c| c.na_lista)
-            .map(|c| celula(c).child(texto(c.rotulo, t.texto_fraco).truncate()))
+            .map(|c| {
+                celula(c).child(
+                    texto(c.rotulo, t.texto_fraco)
+                        .id(SharedString::from(format!("coluna-{}", c.nome)))
+                        .truncate(),
+                )
+            })
             .collect();
         let linhas: Vec<_> = l
             .itens

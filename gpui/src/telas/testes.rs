@@ -21,10 +21,11 @@ use mockcf_core::{Banco, categoria, contato};
 use tempfile::TempDir;
 use tokio::runtime::Runtime;
 
+use super::lista::Lista;
 use super::raiz::Tela;
 use super::tema::tema;
 use super::{Raiz, abrir_janela, iniciar};
-use crate::servicos::{Qual, Servicos};
+use crate::servicos::{Falha, Qual, Registro, Servicos};
 
 /// Cenario do contrato e o teste que o prova nesta janela, ou por que ele nao se aplica.
 const COBERTURA: [(&str, &str); 11] = [
@@ -107,8 +108,8 @@ impl<'a> Prova<'a> {
             ..Default::default()
         };
         let dados = pasta.path().to_path_buf();
-        let pedido =
-            cx.update(|cx| abrir_janela(dados, async { abertura.await.unwrap() }, opcoes, cx));
+        let pedido = cx
+            .update(|cx| abrir_janela(dados, true, async { abertura.await.unwrap() }, opcoes, cx));
         cx.run_until_parked();
         let (janela, raiz) = {
             let mut pedido = std::pin::pin!(pedido);
@@ -144,6 +145,24 @@ impl<'a> Prova<'a> {
             .unwrap();
         self.cx.run_until_parked();
         r
+    }
+
+    /// Como `com`, mas sem dar tempo a nenhuma resposta.
+    fn sem_esperar(&mut self, f: impl FnOnce(&mut Window, &mut App)) {
+        self.cx
+            .update_window(self.janela, |_, window, cx| {
+                window.render_frame(cx);
+                f(window, cx);
+            })
+            .unwrap();
+    }
+
+    fn lista(&mut self) -> Entity<Lista> {
+        let raiz = self.raiz.clone();
+        self.com(|_, cx| match &raiz.read(cx).tela {
+            Tela::Lista(l) => l.clone(),
+            _ => panic!("nao esta' na lista"),
+        })
     }
 
     /// Espera de verdade: o banco roda em outra thread, fora do relogio do teste.
@@ -626,18 +645,17 @@ fn a_ficha_tem_todo_campo_do_dicionario(cx: &mut TestAppContext) {
         let cadastro = qual.descricao().unwrap();
         p.pelo_menu(qual);
         p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
-        let textos = p.textos();
         for c in cadastro.campos.iter().filter(|c| c.na_lista) {
-            assert!(textos.contains(c.rotulo), "sem a coluna {}", c.rotulo);
-        }
-        p.abrir_linha(0);
-        let textos = p.textos();
-        for c in cadastro.campos.iter().filter(|c| c.na_ficha) {
+            let id = gpui_kit::SharedString::from(format!("coluna-{}", c.nome));
             assert!(
-                p.existe(c.nome) || textos.contains(c.rotulo),
-                "sem o campo {}",
+                p.com(|w, _| w.try_find(id).is_some()),
+                "sem a coluna {}",
                 c.nome
             );
+        }
+        p.abrir_linha(0);
+        for c in cadastro.campos.iter().filter(|c| c.na_ficha) {
+            assert!(p.existe(c.nome), "sem o campo {}", c.nome);
         }
         assert!(!p.textos().contains("categoria_"), "nome de coluna na tela");
         // o que so' existe na lista nao aparece para editar
@@ -645,6 +663,82 @@ fn a_ficha_tem_todo_campo_do_dicionario(cx: &mut TestAppContext) {
             assert!(!p.existe(c.nome));
         }
     }
+}
+
+#[gpui_kit::test]
+fn criado_agora_volta_para_a_pagina_dele(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.tecla("insert");
+    p.ate("a ficha", |w, _| w.try_find("nome").is_some());
+    p.digitar("nome", "Ivo Zz");
+    p.tecla("ctrl-s");
+    p.ate_salvo();
+    p.tecla("escape");
+    p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
+    p.ate_rotulo("faixa", "21–40 de 46");
+    assert_eq!(p.escolhida(), "Ivo Zz");
+}
+
+#[gpui_kit::test]
+fn salvar_espera_o_endereco_do_cep(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.tecla("insert");
+    p.ate("a ficha", |w, _| w.try_find("cep").is_some());
+    p.digitar("nome", "Zz Do Cep");
+    // as duas teclas seguidas, sem tempo de a resposta chegar
+    p.sem_esperar(|w, cx| {
+        w.click("cep", cx);
+        w.input("13015000", cx);
+    });
+    p.sem_esperar(|w, cx| w.press("ctrl-s", cx));
+    p.ate_salvo();
+    assert_eq!(p.procurar("zz do cep")[0].cidade, "Campinas");
+    assert_eq!(p.valor("cidade"), "Campinas");
+}
+
+#[gpui_kit::test]
+fn pagina_que_nao_veio_nao_conta(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let lista = p.lista();
+    p.com(|w, cx| {
+        lista.update(cx, |l, cx| {
+            l.ir_para(2, w, cx);
+            l.chegou(Err(Falha::interna("provocada")), cx);
+        });
+    });
+    assert_eq!(p.nomes().len(), 20);
+    p.tecla("pagedown");
+    p.ate_rotulo("faixa", "21–40 de 45");
+}
+
+#[gpui_kit::test]
+fn resposta_velha_da_relacao_se_larga(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let lista = p.lista();
+    p.com(|w, cx| {
+        let relacao = lista.read(cx).categoria.clone().unwrap();
+        relacao.update(cx, |r, cx| {
+            r.chegou(0, "velha".to_owned(), Ok((Vec::new(), 0)), w, cx);
+            assert_eq!(r.procurado, "");
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn valor_que_a_ficha_nao_entende_nao_vira_outro(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    let raiz = p.raiz.clone();
+    let sem_ativo = Registro::de(serde_json::json!({"id": 1, "rev": 1, "nome": "Zz"})).unwrap();
+    p.com(|w, cx| {
+        let Tela::Ficha(f) = &raiz.read(cx).tela else {
+            panic!("nao esta' na ficha")
+        };
+        f.clone()
+            .update(cx, |f, cx| f.encher(Some(sem_ativo), w, cx));
+    });
+    assert!(p.existe("tentar"));
+    assert!(!p.existe("salvar"));
 }
 
 #[gpui_kit::test]
@@ -744,6 +838,7 @@ fn banco_que_nao_abre_mostra_o_recado(cx: &mut TestAppContext) {
     let pedido = cx.update(|cx| {
         abrir_janela(
             dados,
+            true,
             async { abertura.await.unwrap() },
             WindowOptions::default(),
             cx,

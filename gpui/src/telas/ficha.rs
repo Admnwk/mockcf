@@ -35,7 +35,9 @@ use super::relacao::{Escolheu, Relacao};
 use super::tema::tema;
 use super::{Anterior, Salvar, Seguinte, Voltar};
 use crate::regras;
-use crate::servicos::{Aberto, Ajustes, Falha, Filtro, Opcao, Qual, Registro, Servicos};
+use crate::servicos::{
+    Aberto, Ajustes, Falha, Filtro, Lugar, Opcao, Qual, Registro, Salvo, Servicos,
+};
 
 #[derive(Clone)]
 pub(super) struct ItemCor(Cor, &'static str);
@@ -78,9 +80,8 @@ pub(super) struct Ficha {
     ajustes: Ajustes,
     id: Option<i64>,
     filtro: Filtro,
-    por_pagina: i64,
     registro: Option<Registro>,
-    vizinhos: Option<Vizinhos>,
+    lugar: Option<Lugar>,
     campos: Vec<(Campo, Controle)>,
     original: Map<String, Value>,
     erros: BTreeMap<&'static str, String>,
@@ -93,6 +94,8 @@ pub(super) struct Ficha {
     foco: FocusHandle,
     leitura: Option<Task<()>>,
     busca_cep: Option<Task<()>>,
+    /// Pediram para salvar com o CEP ainda em busca: salva quando o endereco chegar.
+    salvar_depois: bool,
     _assinaturas: Vec<Subscription>,
 }
 
@@ -129,9 +132,8 @@ impl Ficha {
             ajustes,
             id,
             filtro,
-            por_pagina: 0,
             registro: None,
-            vizinhos: None,
+            lugar: None,
             campos,
             original: Map::new(),
             erros: BTreeMap::new(),
@@ -143,6 +145,7 @@ impl Ficha {
             foco,
             leitura: None,
             busca_cep: None,
+            salvar_depois: false,
             _assinaturas: assinaturas,
         };
         nova.ler(window, cx);
@@ -237,7 +240,30 @@ impl Ficha {
             .collect()
     }
 
-    fn encher(&mut self, r: Option<Registro>, window: &mut Window, cx: &mut Context<Self>) {
+    /// O campo que a ficha nao sabe mostrar. Um valor de reserva pareceria certo, e o proximo "Salvar" o gravaria.
+    fn ilegivel(&self, r: &Registro) -> Option<&'static str> {
+        self.campos.iter().map(|(c, _)| c).find_map(|c| {
+            let v = r.valor(c.nome);
+            let serve = match c.tipo {
+                TipoCampo::Liga => v.is_boolean(),
+                TipoCampo::Cor => ler_cor(v).is_some(),
+                TipoCampo::Relacao => v.is_null() || v.is_i64(),
+                _ => v.is_string() || v.is_null(),
+            };
+            (!serve).then_some(c.nome)
+        })
+    }
+
+    pub(super) fn encher(
+        &mut self,
+        r: Option<Registro>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(campo) = r.as_ref().and_then(|r| self.ilegivel(r)) {
+            self.nao_leu(Falha::interna(format!("nao sei mostrar o campo {campo}")));
+            return;
+        }
         for (c, controle) in &mut self.campos {
             match controle {
                 Controle::Texto(i) => {
@@ -247,17 +273,18 @@ impl Ficha {
                     i.update(cx, |i, cx| i.set_value(valor, window, cx));
                 }
                 Controle::Liga(b) => {
+                    // o novo nasce ligado
                     *b = r
                         .as_ref()
-                        .and_then(|r| r.valor(c.nome).as_bool())
-                        .unwrap_or(true);
+                        .is_none_or(|r| r.valor(c.nome).as_bool() == Some(true));
                 }
                 Controle::Cor(s) => {
                     let cor = r
                         .as_ref()
-                        .and_then(|r| ler_cor(r.valor(c.nome)))
-                        .unwrap_or(Cor::Acento);
-                    s.update(cx, |s, cx| s.set_selected_value(&cor, window, cx));
+                        .map_or(Some(Cor::Acento), |r| ler_cor(r.valor(c.nome)));
+                    if let Some(cor) = cor {
+                        s.update(cx, |s, cx| s.set_selected_value(&cor, window, cx));
+                    }
                 }
                 Controle::Relacao(rel) => {
                     let opcao = r.as_ref().and_then(|r| {
@@ -275,8 +302,16 @@ impl Ficha {
         self.erros.clear();
         self.aviso_cep = None;
         self.busca_cep = None;
+        self.salvar_depois = false;
         self.pronta = true;
         self.original = self.modelo(cx);
+    }
+
+    fn nao_leu(&mut self, f: Falha) {
+        self.pronta = false;
+        self.registro = None;
+        self.lugar = None;
+        self.falha = Some(f);
     }
 
     fn ler(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -295,42 +330,20 @@ impl Ficha {
                 match r {
                     Ok(Aberto {
                         registro,
-                        vizinhos,
-                        por_pagina,
+                        lugar,
                         ajustes,
                     }) => {
                         this.ajustes = ajustes.clone();
-                        this.por_pagina = por_pagina;
-                        this.vizinhos = Some(vizinhos);
+                        this.lugar = Some(lugar);
                         this.encher(Some(registro), window, cx);
                         cx.emit(Recado::Ajustes(ajustes));
                     }
-                    Err(f) => {
-                        this.pronta = false;
-                        this.registro = None;
-                        this.vizinhos = None;
-                        this.falha = Some(f);
-                    }
+                    Err(f) => this.nao_leu(f),
                 }
                 cx.notify();
             }));
         }));
         cx.notify();
-    }
-
-    /// O nome pode ter mudado de lugar na ordem.
-    fn atualizar_posicao(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
-        let pedido = self.servicos.vizinhos(self.qual, id, self.filtro.clone());
-        self.leitura = Some(cx.spawn_in(window, async move |this, cx| {
-            let r = pedido.await;
-            na_tela(this.update_in(cx, |this, _, cx| {
-                match r {
-                    Ok(v) => this.vizinhos = Some(v),
-                    Err(f) => this.falha = Some(f),
-                }
-                cx.notify();
-            }));
-        }));
     }
 
     fn focar(&self, nome: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -357,6 +370,10 @@ impl Ficha {
         if self.gravando || !self.pronta || (self.id.is_some() && !self.sujo(cx)) {
             return;
         }
+        if self.busca_cep.is_some() {
+            self.salvar_depois = true;
+            return;
+        }
         self.falha = None;
         self.erros.clear();
         let mut corpo = self.modelo(cx);
@@ -364,7 +381,9 @@ impl Ficha {
             Some(r) => corpo.insert("rev".to_owned(), json!(r.rev())),
             None => corpo.insert("chave".to_owned(), json!(self.chave)),
         };
-        let pedido = self.servicos.salvar(self.qual, self.id, corpo);
+        let pedido = self
+            .servicos
+            .salvar(self.qual, self.id, corpo, self.filtro.clone());
         self.travar(true, cx);
         // solta: a ficha nao sai da tela enquanto grava, e a gravacao tem de contar como terminou
         cx.spawn_in(window, async move |this, cx| {
@@ -372,12 +391,14 @@ impl Ficha {
             na_tela(this.update_in(cx, |this, window, cx| {
                 this.travar(false, cx);
                 match r {
-                    Ok(salvo) => {
+                    Ok(Salvo { registro, lugar }) => {
                         avisar_certo("Salvo.", window, cx);
-                        let id = salvo.id();
-                        this.id = Some(id);
-                        this.encher(Some(salvo), window, cx);
-                        this.atualizar_posicao(id, window, cx);
+                        this.id = Some(registro.id());
+                        match lugar {
+                            Ok(l) => this.lugar = Some(l),
+                            Err(f) => this.falha = Some(f),
+                        }
+                        this.encher(Some(registro), window, cx);
                     }
                     Err(f) => this.recusou(f, window, cx),
                 }
@@ -466,11 +487,14 @@ impl Ficha {
 
     /// A pagina da lista onde este registro esta', com ele escolhido.
     fn lista_de_volta(&self) -> Destino {
-        let posicao = self.vizinhos.as_ref().and_then(|v| v.posicao);
+        let pagina = self.lugar.as_ref().and_then(|l| {
+            let posicao = l.vizinhos.posicao?;
+            Some(regras::pagina_da_posicao(posicao, l.por_pagina))
+        });
         Destino::Lista {
             qual: self.qual,
             filtro: self.filtro.clone(),
-            pagina: posicao.map_or(1, |p| regras::pagina_da_posicao(p, self.por_pagina)),
+            pagina: pagina.unwrap_or(1),
             escolhido: self.id,
         }
     }
@@ -490,7 +514,7 @@ impl Ficha {
     }
 
     fn vizinho(&self, qual: impl Fn(&Vizinhos) -> Option<i64>) -> Option<i64> {
-        self.vizinhos.as_ref().and_then(qual)
+        self.lugar.as_ref().and_then(|l| qual(&l.vizinhos))
     }
 
     /// Poe a mascara ao sair do campo, se o que foi digitado esta' completo.
@@ -527,6 +551,7 @@ impl Ficha {
     ) {
         self.aviso_cep = None;
         self.busca_cep = None;
+        self.salvar_depois = false;
         let Some(cep) = regras::cep_inteiro(&estado.read(cx).value()) else {
             return;
         };
@@ -541,6 +566,10 @@ impl Ficha {
                     }
                     Err(f) => f.mensagem.into(),
                 });
+                this.busca_cep = None;
+                if std::mem::take(&mut this.salvar_depois) {
+                    this.salvar(window, cx);
+                }
                 cx.notify();
             }));
         }));
@@ -586,7 +615,7 @@ impl Ficha {
                     .tooltip("Esc")
                     .on_click(cx.listener(|this, _, _, cx| this.voltar(cx))),
             )
-            .when_some(self.vizinhos.as_ref(), |d, v| {
+            .when_some(self.lugar.as_ref().map(|l| &l.vizinhos), |d, v| {
                 let posicao = v.posicao.map_or_else(
                     || "fora do filtro".to_owned(),
                     |p| format!("{p} / {}", v.total),

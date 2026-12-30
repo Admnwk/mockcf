@@ -250,7 +250,11 @@ mod testes {
             .lines()
             .filter_map(|l| {
                 let (nome, valor) = l.trim().strip_prefix("--")?.split_once(": ")?;
-                Some((nome.to_owned(), ler_cor(valor.trim_end_matches(';'))?))
+                let cor = ler_cor(valor.trim_end_matches(';'));
+                Some((
+                    nome.to_owned(),
+                    cor.unwrap_or_else(|| panic!("cor que nao entendo: {l}")),
+                ))
             })
             .collect()
     }
@@ -273,12 +277,29 @@ mod testes {
                 continue;
             }
             let texto = std::fs::read_to_string(&caminho).unwrap();
-            for proibido in ["rgb(", "rgba(", "hsla("] {
-                assert!(
-                    !texto.contains(proibido),
-                    "{proibido} em {}",
-                    caminho.display()
-                );
+            for proibido in [
+                "rgb(",
+                "rgba(",
+                "hsl(",
+                "hsla(",
+                "Hsla {",
+                "Hsla::",
+                "Rgba",
+                "black(",
+                "white(",
+                "red(",
+                "green(",
+                "blue(",
+                "yellow(",
+                "opaque_grey(",
+                "gradient(",
+                "colors::",
+            ] {
+                // so' a palavra inteira: `centered(` nao e' `red(`, e `transparent_black()` nao e' cor
+                let usa = texto
+                    .match_indices(proibido)
+                    .any(|(i, _)| !texto[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_'));
+                assert!(!usa, "{proibido} em {}", caminho.display());
             }
         }
     }

@@ -51,6 +51,15 @@ pub struct Falha {
 }
 
 impl Falha {
+    /// O programa foi chamado com uma opcao que nao existe.
+    pub fn uso() -> Self {
+        Self {
+            codigo: "uso",
+            campo: None,
+            mensagem: "Opção desconhecida. O uso é: mockcf-gpui --dados PASTA".to_owned(),
+        }
+    }
+
     /// Algo que nao devia acontecer. A causa vai para o registro; a pessoa le uma frase neutra.
     pub fn interna(causa: impl Display) -> Self {
         tracing::error!("falha interna: {causa}");
@@ -97,7 +106,7 @@ pub struct Registro {
 }
 
 impl Registro {
-    fn de(v: impl Serialize) -> Result<Self, Falha> {
+    pub(crate) fn de(v: impl Serialize) -> Result<Self, Falha> {
         let Value::Object(campos) = serde_json::to_value(v).map_err(Falha::interna)? else {
             return Err(Falha::interna("o registro nao e' um objeto"));
         };
@@ -207,11 +216,24 @@ pub struct Pagina {
     pub ajustes: Ajustes,
 }
 
+/// Onde o registro esta' na lista filtrada, e o tamanho da pagina dela.
+#[derive(Debug, Clone)]
+pub struct Lugar {
+    pub vizinhos: Vizinhos,
+    pub por_pagina: i64,
+}
+
+/// O que se gravou. O lugar pode falhar sem desfazer a gravacao.
+#[derive(Debug, Clone)]
+pub struct Salvo {
+    pub registro: Registro,
+    pub lugar: Result<Lugar, Falha>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Aberto {
     pub registro: Registro,
-    pub vizinhos: Vizinhos,
-    pub por_pagina: i64,
+    pub lugar: Lugar,
     pub ajustes: Ajustes,
 }
 
@@ -292,33 +314,24 @@ impl Servicos {
             }?;
             Ok(Aberto {
                 registro,
-                vizinhos: vizinhos(&banco, qual, id, &filtro).await?,
-                por_pagina: parametro::por_pagina(&banco).await?,
+                lugar: lugar(&banco, qual, id, &filtro).await?,
                 ajustes: ajustes(&banco).await?,
             })
         })
     }
 
-    pub fn vizinhos(
-        &self,
-        qual: Qual,
-        id: i64,
-        filtro: Filtro,
-    ) -> impl Future<Output = Result<Vizinhos, Falha>> + use<> {
-        let banco = self.banco.clone();
-        self.rodar(async move { Ok(vizinhos(&banco, qual, id, &filtro).await?) })
-    }
-
-    /// Cria (`id` vazio, `corpo` com a `chave` do pedido) ou altera (`corpo` com a `rev` que a pessoa estava vendo).
+    /// Cria (`id` vazio, `corpo` com a `chave` do pedido) ou altera (`corpo` com a `rev` que a pessoa estava vendo). O nome
+    /// novo pode mudar o registro de lugar: o lugar em `filtro` volta junto.
     pub fn salvar(
         &self,
         qual: Qual,
         id: Option<i64>,
         corpo: Map<String, Value>,
-    ) -> impl Future<Output = Result<Registro, Falha>> + use<> {
+        filtro: Filtro,
+    ) -> impl Future<Output = Result<Salvo, Falha>> + use<> {
         let banco = self.banco.clone();
         self.rodar(async move {
-            match qual {
+            let registro = match qual {
                 Qual::Contatos => {
                     let e: contato::Entrada = entrada(corpo)?;
                     Registro::de(match id {
@@ -333,7 +346,11 @@ impl Servicos {
                         None => categoria::criar(&banco, &e).await?.0,
                     })
                 }
-            }
+            }?;
+            let lugar = lugar(&banco, qual, registro.id(), &filtro)
+                .await
+                .map_err(Falha::from);
+            Ok(Salvo { registro, lugar })
         })
     }
 
@@ -409,11 +426,14 @@ fn em_registros<T: Serialize>(l: Lista<T>) -> Result<Lista<Registro>, Falha> {
     })
 }
 
-async fn vizinhos(banco: &Banco, qual: Qual, id: i64, f: &Filtro) -> Resultado<Vizinhos> {
-    match qual {
-        Qual::Contatos => contato::vizinhos(banco, id, &f.contatos()).await,
-        Qual::Categorias => categoria::vizinhos(banco, id, &f.categorias()).await,
-    }
+async fn lugar(banco: &Banco, qual: Qual, id: i64, f: &Filtro) -> Resultado<Lugar> {
+    Ok(Lugar {
+        vizinhos: match qual {
+            Qual::Contatos => contato::vizinhos(banco, id, &f.contatos()).await?,
+            Qual::Categorias => categoria::vizinhos(banco, id, &f.categorias()).await?,
+        },
+        por_pagina: parametro::por_pagina(banco).await?,
+    })
 }
 
 async fn ajustes(banco: &Banco) -> Resultado<Ajustes> {

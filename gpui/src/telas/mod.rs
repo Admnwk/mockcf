@@ -15,7 +15,9 @@ mod tema;
 #[cfg(test)]
 mod testes;
 
+use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use gpui_kit::component::{TitleBar, set_locale};
 use gpui_kit::{
@@ -96,6 +98,7 @@ fn opcoes(cx: &App) -> WindowOptions {
 /// Abre a janela. O banco chega depois, por `abertura`: a pessoa ve a janela na hora, e o motivo se ele nao abrir.
 fn abrir_janela<F>(
     pasta: PathBuf,
+    com_registro: bool,
     abertura: F,
     opcoes: WindowOptions,
     cx: &mut App,
@@ -104,7 +107,7 @@ where
     F: Future<Output = Result<Servicos, Falha>> + 'static,
 {
     gpui_kit::open_window(opcoes, cx, move |window, cx| {
-        let raiz = cx.new(|cx| Raiz::new(&pasta, abertura, window, cx));
+        let raiz = cx.new(|cx| Raiz::new(&pasta, com_registro, abertura, window, cx));
         let fraca = raiz.downgrade();
         window.on_window_should_close(cx, move |window, cx| {
             fraca
@@ -115,11 +118,14 @@ where
     })
 }
 
-/// Abre a janela e volta quando ela se fecha.
-pub fn executar<F>(pasta: PathBuf, abertura: F)
+/// Abre a janela e volta quando ela se fecha. `false`: ela nem abriu. `com_registro` diz se ha' `janela.log`.
+#[must_use]
+pub fn executar<F>(pasta: PathBuf, com_registro: bool, abertura: F) -> bool
 where
     F: Future<Output = Result<Servicos, Falha>> + 'static,
 {
+    let abriu = Rc::new(Cell::new(false));
+    let conta = abriu.clone();
     gpui_kit::application()
         .with_assets(gpui_kit::assets::AllAssets)
         .run(move |cx| {
@@ -131,9 +137,12 @@ where
             })
             .detach();
             let opcoes = opcoes(cx);
-            let janela = abrir_janela(pasta, abertura, opcoes, cx);
+            let janela = abrir_janela(pasta, com_registro, abertura, opcoes, cx);
             cx.spawn(async move |cx| match janela.await {
-                Ok(_) => cx.update(|cx| cx.activate(true)),
+                Ok(_) => {
+                    conta.set(true);
+                    cx.update(|cx| cx.activate(true));
+                }
                 Err(e) => {
                     tracing::error!("a janela nao abriu: {e:#}");
                     cx.update(|cx| cx.quit());
@@ -141,4 +150,5 @@ where
             })
             .detach();
         });
+    abriu.get()
 }
