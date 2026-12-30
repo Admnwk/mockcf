@@ -24,7 +24,7 @@ fn invisivel(c: char) -> bool {
 }
 
 /// Invisivel sozinho, mas que muda o desenho do vizinho: junta emoji (a familia, o coracao colorido) e separa letras em
-/// outras escritas. Fica no texto e some na comparacao.
+/// outras escritas. Fica no texto, colada a uma letra, e some na comparacao.
 fn juncao(c: char) -> bool {
     matches!(c, '\u{200c}' | '\u{200d}' | '\u{fe00}'..='\u{fe0f}' | '\u{e0000}'..='\u{e0fff}')
 }
@@ -33,16 +33,15 @@ fn juncao(c: char) -> bool {
 /// tabulacao) por espaco.
 /// A saida fica na forma composta do Unicode, para `é` ser sempre a mesma letra.
 pub fn limpar(s: &str) -> String {
-    let sem_controle: String = s
-        .chars()
-        .filter(|c| !invisivel(*c))
-        .nfc()
-        .map(|c| if c.is_control() { ' ' } else { c })
-        .collect();
-    sem_controle
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut limpo = String::with_capacity(s.len());
+    for c in s.chars().filter(|c| !invisivel(*c)).nfc() {
+        let c = if c.is_control() { ' ' } else { c };
+        // juncao sem letra antes nao junta nada: seria um texto que parece vazio, ou um espaco dobrado
+        if !juncao(c) || limpo.ends_with(|antes: char| !antes.is_whitespace()) {
+            limpo.push(c);
+        }
+    }
+    limpo.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// O texto usado para procurar, ordenar e comparar: limpo, sem acento e em minusculas.
@@ -54,16 +53,22 @@ pub fn chave_busca(s: &str) -> String {
         .collect()
 }
 
+/// Telefone, CEP e UF, muitas vezes colados de outro lugar: aqui nenhum invisivel tem uso.
+fn sem_juncao(s: &str) -> String {
+    limpar(s).chars().filter(|c| !juncao(*c)).collect()
+}
+
 pub fn so_digitos(s: &str) -> String {
     s.chars().filter(char::is_ascii_digit).collect()
 }
 
 /// Os digitos da busca quando ela so' tem numero e pontuacao de telefone ou CEP; `None` quando e' texto.
 pub fn busca_numerica(s: &str) -> Option<String> {
+    let s = sem_juncao(s);
     let so_numero = s
         .chars()
         .all(|c| c.is_ascii_digit() || " ()-.+/".contains(c));
-    let d = so_digitos(s);
+    let d = so_digitos(&s);
     (so_numero && !d.is_empty()).then_some(d)
 }
 
@@ -107,7 +112,7 @@ pub fn livre(campo: &'static str, s: &str, maximo: usize) -> Resultado<String> {
 
 /// O telefone e' guardado so' com os digitos (DDD e numero). Quem poe parenteses e hifen e' a tela.
 pub fn telefone(s: &str) -> Resultado<String> {
-    let s = limpar(s);
+    let s = sem_juncao(s);
     if s.is_empty() {
         return Ok(s);
     }
@@ -122,7 +127,7 @@ pub fn telefone(s: &str) -> Resultado<String> {
 }
 
 pub fn cep(s: &str) -> Resultado<String> {
-    let s = limpar(s);
+    let s = sem_juncao(s);
     if s.is_empty() {
         return Ok(s);
     }
@@ -137,7 +142,7 @@ pub fn cep(s: &str) -> Resultado<String> {
 }
 
 pub fn uf(s: &str) -> Resultado<String> {
-    let s = limpar(s).to_uppercase();
+    let s = sem_juncao(s).to_uppercase();
     if s.is_empty() || UFS.contains(&s.as_str()) {
         Ok(s)
     } else {

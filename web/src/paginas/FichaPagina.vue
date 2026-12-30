@@ -185,6 +185,19 @@ function lerVizinhos(id: number, sinal?: AbortSignal): Promise<Vizinhos> {
   });
 }
 
+/** O nome pode ter mudado de lugar na ordem. Vale só a leitura mais nova. */
+async function atualizarPosicao(id: number): Promise<void> {
+  controle?.abort();
+  const meu = new AbortController();
+  controle = meu;
+  try {
+    const v = await lerVizinhos(id, meu.signal);
+    if (controle === meu) vizinhos.value = v;
+  } catch (e) {
+    if (!foiCancelado(e) && controle === meu) falhou(e);
+  }
+}
+
 /** A resposta do primeiro envio se perdeu e a pessoa mudou os dados: só ela sabe se quer mesmo dois cadastros. */
 async function salvarComoOutro(): Promise<void> {
   chave = crypto.randomUUID();
@@ -215,9 +228,8 @@ async function salvar(): Promise<void> {
       liberado = true;
       await roteador.replace({ name: "ficha", params: { cadastro: props.cadastro, id: salvo.id }, query: rota.query });
     } else {
-      // salvo: a pessoa já pode sair. O nome pode ter mudado de lugar na ordem
-      gravando.value = false;
-      await lerVizinhos(salvo.id).then((v) => (vizinhos.value = v), falhou);
+      // sem esperar: já está salvo, e a pessoa pode sair ou salvar de novo
+      void atualizarPosicao(salvo.id);
     }
   } catch (e) {
     if (!aqui) {
