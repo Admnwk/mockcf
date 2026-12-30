@@ -1,0 +1,76 @@
+{
+  "nome": "a busca nao liga para acento nem pontuacao",
+  "passos": [
+    {
+      "faz": "sem acento acha com acento",
+      "pede": "GET /contatos?q=ursula",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/nome": "Úrsula Araucária"
+      }
+    },
+    {
+      "faz": "maiuscula e acento tambem",
+      "pede": "GET /contatos?q=%C3%9ARSULA",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      }
+    },
+    {
+      "faz": "CEP com hifen",
+      "pede": "GET /contatos?q=13015-000",
+      "status": 200,
+      "confere": {
+        "/total": {
+          "$minimo": 1
+        },
+        "/itens/0/cep": "13015000"
+      }
+    },
+    {
+      "faz": "telefone com parenteses",
+      "pede": "GET /contatos?q=%2811%29%2090000-0002",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/telefone": "11900000002"
+      }
+    },
+    {
+      "faz": "cidade",
+      "pede": "GET /contatos?q=florianopolis&por_pagina=10",
+      "status": 200,
+      "confere": {
+        "/itens/0/cidade": "Florianópolis"
+      }
+    },
+    {
+      "faz": "porcento e' letra comum",
+      "pede": "GET /contatos?q=%25",
+      "status": 200,
+      "confere": {
+        "/total": 0
+      }
+    },
+    {
+      "faz": "sublinhado e' letra comum",
+      "pede": "GET /contatos?q=_",
+      "status": 200,
+      "confere": {
+        "/total": 0
+      }
+    },
+    {
+      "faz": "so' espacos nao filtra",
+      "pede": "GET /contatos?q=%20%20",
+      "status": 200,
+      "confere": {
+        "/total": {
+          "$minimo": 45
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! O que o nucleo nao pode virar.
+
+use std::path::{Path, PathBuf};
+
+fn arquivos_rs(pasta: &Path, saida: &mut Vec<PathBuf>) {
+    for item in std::fs::read_dir(pasta).expect("pasta legivel") {
+        let caminho = item.expect("item legivel").path();
+        if caminho.is_dir() {
+            arquivos_rs(&caminho, saida);
+        } else if caminho.extension().is_some_and(|e| e == "rs") {
+            saida.push(caminho);
+        }
+    }
+}
+
+#[test]
+fn o_nucleo_nao_conhece_transporte() {
+    let manifesto = include_str!("../Cargo.toml");
+    for proibido in ["axum", "hyper", "reqwest", "tower", "clap"] {
+        assert!(
+            !manifesto.contains(proibido),
+            "o nucleo depende de {proibido}"
+        );
+    }
+}
+
+#[test]
+fn todo_fonte_tem_o_aviso_da_licenca() {
+    let mut fontes = Vec::new();
+    arquivos_rs(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join(".."),
+        &mut fontes,
+    );
+    assert!(fontes.len() > 10, "poucos arquivos: {}", fontes.len());
+    for f in fontes {
+        let texto = std::fs::read_to_string(&f).expect("fonte legivel");
+        assert!(
+            texto.starts_with(
+                "// This Source Code Form is subject to the terms of the Mozilla Public"
+            ),
+            "sem aviso da licenca: {}",
+            f.display()
+        );
+    }
+}

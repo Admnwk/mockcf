@@ -1,0 +1,137 @@
+{
+  "nome": "parametros gravam juntos ou nao gravam",
+  "passos": [
+    {
+      "faz": "le",
+      "pede": "GET /parametros",
+      "status": 200,
+      "confere": {
+        "/0/chave": "empresa_nome",
+        "/1/chave": "por_pagina",
+        "/3/chave": "tema_padrao"
+      },
+      "guarda": {
+        "r0": "/0/rev",
+        "r1": "/1/rev",
+        "r3": "/3/rev"
+      }
+    },
+    {
+      "faz": "grava dois",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "empresa_nome",
+          "valor": " Zz  Empresa ",
+          "rev": "$r0"
+        },
+        {
+          "chave": "por_pagina",
+          "valor": "10",
+          "rev": "$r1"
+        }
+      ],
+      "status": 200,
+      "confere": {
+        "/0/valor": "Zz Empresa",
+        "/1/valor": "10"
+      },
+      "guarda": {
+        "n0": "/0/rev",
+        "n1": "/1/rev"
+      }
+    },
+    {
+      "faz": "a lista passa a usar",
+      "pede": "GET /contatos",
+      "status": 200,
+      "confere": {
+        "/por_pagina": 10,
+        "/itens": {
+          "$tamanho": 10
+        }
+      }
+    },
+    {
+      "faz": "um valor ruim desfaz o outro",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "empresa_nome",
+          "valor": "Nao Grava",
+          "rev": "$n0"
+        },
+        {
+          "chave": "tema_padrao",
+          "valor": "azul",
+          "rev": "$r3"
+        }
+      ],
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "valor_invalido",
+        "/erro/campo": "tema_padrao"
+      }
+    },
+    {
+      "faz": "nada mudou",
+      "pede": "GET /parametros",
+      "status": 200,
+      "confere": {
+        "/0/valor": "Zz Empresa",
+        "/3/valor": "escuro"
+      }
+    },
+    {
+      "faz": "versao antiga e' recusada",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "por_pagina",
+          "valor": "50",
+          "rev": "$r1"
+        }
+      ],
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "parametro que nao existe",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "inventado",
+          "valor": "1",
+          "rev": 1
+        }
+      ],
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "parametro_desconhecido"
+      }
+    },
+    {
+      "faz": "nome vazio volta ao de fabrica",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "empresa_nome",
+          "valor": "  ",
+          "rev": "$n0"
+        },
+        {
+          "chave": "por_pagina",
+          "valor": "20",
+          "rev": "$n1"
+        }
+      ],
+      "status": 200,
+      "confere": {
+        "/0/valor": "Mock CF",
+        "/1/valor": "20"
+      }
+    }
+  ]
+}

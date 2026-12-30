@@ -1,0 +1,163 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! A descricao dos cadastros. A tela monta a lista e a ficha a partir daqui: campo novo aparece sem escrever tela.
+
+use serde::Serialize;
+
+use crate::{categoria, contato};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum TipoCampo {
+    Texto,
+    Telefone,
+    /// Ao completar 8 digitos, a tela busca o endereco e preenche os campos de mesmo nome.
+    Cep,
+    Uf,
+    Liga,
+    Cor,
+    /// O id de um registro de outro cadastro (`relacao`).
+    Relacao,
+    /// Calculado pelo servidor: aparece na lista e nao se edita.
+    Numero,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Campo {
+    pub nome: &'static str,
+    pub rotulo: &'static str,
+    pub grupo: &'static str,
+    pub tipo: TipoCampo,
+    pub na_lista: bool,
+    pub na_ficha: bool,
+    pub obrigatorio: bool,
+    pub maximo: Option<usize>,
+    pub ajuda: Option<&'static str>,
+    pub relacao: Option<&'static str>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Cadastro {
+    pub nome: &'static str,
+    pub rotulo: &'static str,
+    pub singular: &'static str,
+    /// O que a busca procura, para a tela dizer.
+    pub busca: &'static str,
+    /// O campo de liga e desliga que o filtro "so' ativos" usa.
+    pub campo_ativo: &'static str,
+    /// Os campos que filtram a lista, alem da busca.
+    pub filtros: Vec<&'static str>,
+    pub campos: Vec<Campo>,
+}
+
+const fn campo(
+    nome: &'static str,
+    rotulo: &'static str,
+    grupo: &'static str,
+    tipo: TipoCampo,
+) -> Campo {
+    Campo {
+        nome,
+        rotulo,
+        grupo,
+        tipo,
+        na_lista: false,
+        na_ficha: true,
+        obrigatorio: false,
+        maximo: None,
+        ajuda: None,
+        relacao: None,
+    }
+}
+
+pub fn cadastros() -> Vec<Cadastro> {
+    let texto = Some(contato::TEXTO_MAXIMO);
+    vec![
+        Cadastro {
+            nome: "contatos",
+            rotulo: "Contatos",
+            singular: "contato",
+            busca: "nome, cidade, telefone ou CEP",
+            campo_ativo: "ativo",
+            filtros: vec!["categoria_id"],
+            campos: vec![
+                Campo {
+                    na_lista: true,
+                    obrigatorio: true,
+                    maximo: Some(contato::NOME_MAXIMO),
+                    ..campo("nome", "Nome", "Identificação", TipoCampo::Texto)
+                },
+                Campo {
+                    na_lista: true,
+                    ajuda: Some("DDD e número."),
+                    ..campo("telefone", "Telefone", "Identificação", TipoCampo::Telefone)
+                },
+                Campo {
+                    na_lista: true,
+                    relacao: Some("categorias"),
+                    ajuda: Some("Digite para procurar ou criar uma nova."),
+                    ..campo(
+                        "categoria_id",
+                        "Categoria",
+                        "Identificação",
+                        TipoCampo::Relacao,
+                    )
+                },
+                campo("ativo", "Ativo", "Identificação", TipoCampo::Liga),
+                Campo {
+                    ajuda: Some("Preenche o endereço. Experimente 13015-000."),
+                    ..campo("cep", "CEP", "Endereço", TipoCampo::Cep)
+                },
+                Campo {
+                    maximo: texto,
+                    ..campo("logradouro", "Logradouro", "Endereço", TipoCampo::Texto)
+                },
+                Campo {
+                    maximo: texto,
+                    ..campo("bairro", "Bairro", "Endereço", TipoCampo::Texto)
+                },
+                Campo {
+                    na_lista: true,
+                    maximo: texto,
+                    ..campo("cidade", "Cidade", "Endereço", TipoCampo::Texto)
+                },
+                Campo {
+                    na_lista: true,
+                    maximo: Some(2),
+                    ..campo("uf", "UF", "Endereço", TipoCampo::Uf)
+                },
+            ],
+        },
+        Cadastro {
+            nome: "categorias",
+            rotulo: "Categorias",
+            singular: "categoria",
+            busca: "nome",
+            campo_ativo: "ativa",
+            filtros: vec![],
+            campos: vec![
+                Campo {
+                    na_lista: true,
+                    obrigatorio: true,
+                    maximo: Some(categoria::NOME_MAXIMO),
+                    ..campo("nome", "Nome", "Identificação", TipoCampo::Texto)
+                },
+                Campo {
+                    na_lista: true,
+                    ..campo("cor", "Cor da etiqueta", "Identificação", TipoCampo::Cor)
+                },
+                campo("ativa", "Ativa", "Identificação", TipoCampo::Liga),
+                Campo {
+                    na_lista: true,
+                    na_ficha: false,
+                    ..campo("uso", "Contatos", "Identificação", TipoCampo::Numero)
+                },
+            ],
+        },
+    ]
+}

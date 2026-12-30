@@ -1,0 +1,94 @@
+{
+  "nome": "a lista anda pagina por pagina, sem repetir nem pular",
+  "passos": [
+    {
+      "faz": "primeira pagina",
+      "pede": "GET /contatos?por_pagina=20",
+      "status": 200,
+      "confere": {
+        "/itens": {
+          "$tamanho": 20
+        },
+        "/pagina": 1,
+        "/por_pagina": 20,
+        "/total": {
+          "$minimo": 45
+        },
+        "/paginas": {
+          "$minimo": 3
+        },
+        "/itens/0/nome": "Abel Jatobá",
+        "/itens/1/nome": "Ágata Quartzo"
+      }
+    },
+    {
+      "faz": "segunda pagina e' outra",
+      "pede": "GET /contatos?por_pagina=20&pagina=2",
+      "status": 200,
+      "confere": {
+        "/pagina": 2,
+        "/itens/0/nome": "Ivo Mogno",
+        "/itens": {
+          "$tamanho": 20
+        }
+      }
+    },
+    {
+      "faz": "com filtro, so' o que casa",
+      "pede": "GET /contatos?q=ipe&por_pagina=10",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/paginas": 1,
+        "/itens/0/nome": "Bento Ipê"
+      }
+    },
+    {
+      "faz": "depois do fim vira a ultima",
+      "pede": "GET /contatos?q=ipe&por_pagina=10&pagina=99",
+      "status": 200,
+      "confere": {
+        "/pagina": 1,
+        "/itens": {
+          "$tamanho": 1
+        }
+      }
+    },
+    {
+      "faz": "lista vazia tem uma pagina",
+      "pede": "GET /contatos?q=naoexiste",
+      "status": 200,
+      "confere": {
+        "/total": 0,
+        "/pagina": 1,
+        "/paginas": 1,
+        "/itens": []
+      }
+    },
+    {
+      "faz": "tamanho fora da lista e' recusado",
+      "pede": "GET /contatos?por_pagina=10000",
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "por_pagina_invalido",
+        "/erro/campo": "por_pagina"
+      }
+    },
+    {
+      "faz": "pagina zero e' recusada",
+      "pede": "GET /contatos?pagina=0",
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pagina_invalida"
+      }
+    },
+    {
+      "faz": "parametro com nome errado e' recusado, nao ignorado",
+      "pede": "GET /contatos??pagina=2",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    }
+  ]
+}

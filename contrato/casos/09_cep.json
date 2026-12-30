@@ -1,0 +1,38 @@
+{
+  "nome": "o CEP sai da tabela de exemplo",
+  "passos": [
+    {
+      "faz": "acha",
+      "pede": "GET /ceps/13015000",
+      "status": 200,
+      "confere": {
+        "/cidade": "Campinas",
+        "/uf": "SP"
+      }
+    },
+    {
+      "faz": "com hifen",
+      "pede": "GET /ceps/13015-000",
+      "status": 200,
+      "confere": {
+        "/cep": "13015000"
+      }
+    },
+    {
+      "faz": "nao inventa endereco",
+      "pede": "GET /ceps/99999999",
+      "status": 404,
+      "confere": {
+        "/erro/codigo": "cep_nao_encontrado"
+      }
+    },
+    {
+      "faz": "malformado",
+      "pede": "GET /ceps/123",
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "cep_invalido"
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[package]
+name = "mockcf-core"
+description = "Nucleo do mockcf: regras e banco, sem HTTP e sem tela."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Descricao dos tipos para o OpenAPI. Desligada, o nucleo nao conhece o utoipa.
+openapi = ["dep:utoipa"]
+
+[dependencies]
+serde.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+unicode-normalization.workspace = true
+utoipa = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true

@@ -1,0 +1,282 @@
+{
+  "nome": "dado invalido e' recusado, com o campo e sem detalhe interno",
+  "passos": [
+    {
+      "faz": "nome de uma letra",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "É",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "nome so' com espaco",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "   ",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "nome comprido demais",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_longo",
+        "/erro/campo": "nome",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "telefone curto",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "123",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "telefone_invalido",
+        "/erro/campo": "telefone",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "CEP curto",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "1301",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "cep_invalido",
+        "/erro/campo": "cep",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "UF que nao existe",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "9!",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "uf_invalida",
+        "/erro/campo": "uf",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "cidade comprida demais",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "texto_longo",
+        "/erro/campo": "cidade",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "categoria que nao existe",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": 999999,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "categoria_inexistente",
+        "/erro/campo": "categoria_id",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "campo faltando nao apaga nada calado",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "categoria faltando tambem",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "campo que nao existe",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "apelido": "z"
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "JSON quebrado",
+      "pede": "POST /contatos",
+      "corpo": "{\"nome\": ",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "corpo que nao e' JSON",
+      "pede": "POST /contatos",
+      "cabecalhos": {
+        "content-type": "application/x-www-form-urlencoded"
+      },
+      "corpo": "nome=Zz",
+      "status": 415,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "id que nao e' numero",
+      "pede": "GET /contatos/abc",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "nada foi gravado",
+      "pede": "GET /contatos?q=zz%20um",
+      "status": 200,
+      "confere": {
+        "/total": 0
+      }
+    }
+  ]
+}

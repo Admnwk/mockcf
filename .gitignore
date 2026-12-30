@@ -1,0 +1,10 @@
+/target
+/dados
+node_modules/
+/web/dist/
+*.db
+*.db-*
+*.pem
+*.key
+*.pfx
+.env

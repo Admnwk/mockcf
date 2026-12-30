@@ -1,0 +1,37 @@
+[package]
+name = "mockcf"
+description = "Servidor do mockcf: a API /api/v1 e a tela, embutidas num executavel."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aws-lc-rs.workspace = true
+axum.workspace = true
+axum-server.workspace = true
+base64.workspace = true
+clap.workspace = true
+mockcf-core = { workspace = true, features = ["openapi"] }
+rcgen.workspace = true
+rust-embed.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+utoipa.workspace = true
+utoipa-axum.workspace = true
+
+[dev-dependencies]
+mockcf-contrato.workspace = true
+tempfile.workspace = true

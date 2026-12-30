@@ -1,0 +1,200 @@
+{
+  "nome": "categoria nao repete, nao some em uso e pode ser desativada",
+  "passos": [
+    {
+      "faz": "cria",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Vip",
+        "cor": "marca",
+        "ativa": true
+      },
+      "status": 201,
+      "confere": {
+        "/nome": "Zz Vip",
+        "/cor": "marca",
+        "/uso": 0,
+        "/rev": 1
+      },
+      "guarda": {
+        "id": "/id"
+      }
+    },
+    {
+      "faz": "mesmo nome, outra caixa",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "zz VIP",
+        "cor": "acento",
+        "ativa": true
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "categoria_repetida",
+        "/erro/campo": "nome"
+      }
+    },
+    {
+      "faz": "mesmo nome com acento",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Víp",
+        "cor": "acento",
+        "ativa": true
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "categoria_repetida"
+      }
+    },
+    {
+      "faz": "cor que nao existe",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Outra",
+        "cor": "rosa",
+        "ativa": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "um contato passa a usar",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Usa Vip",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": "$id",
+        "ativo": true
+      },
+      "status": 201,
+      "confere": {
+        "/categoria_nome": "Zz Vip",
+        "/categoria_cor": "marca"
+      },
+      "guarda": {
+        "c": "/id"
+      }
+    },
+    {
+      "faz": "em uso nao exclui",
+      "pede": "DELETE /categorias/{id}?rev=1",
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "categoria_em_uso",
+        "/erro/mensagem": {
+          "$contem": "1 contato"
+        }
+      }
+    },
+    {
+      "faz": "desativa",
+      "pede": "PUT /categorias/{id}",
+      "corpo": {
+        "nome": "Zz Vip",
+        "cor": "marca",
+        "ativa": false,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/ativa": false,
+        "/uso": 1,
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "some do filtro das ativas",
+      "pede": "GET /categorias?q=zz%20vip&so_ativos=true",
+      "status": 200,
+      "confere": {
+        "/total": 0
+      }
+    },
+    {
+      "faz": "contato novo nao pode usar a desativada",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Outro",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": "$id",
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "categoria_inativa"
+      }
+    },
+    {
+      "faz": "quem ja' usava continua podendo salvar",
+      "pede": "PUT /contatos/{c}",
+      "corpo": {
+        "nome": "Zz Usa Vip",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": "$id",
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/categoria_id": "$id",
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "renomear para um nome que existe",
+      "pede": "PUT /categorias/{id}",
+      "corpo": {
+        "nome": "cliente",
+        "cor": "acento",
+        "ativa": true,
+        "rev": 2
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "categoria_repetida"
+      }
+    },
+    {
+      "faz": "solta o contato",
+      "pede": "DELETE /contatos/{c}?rev=2",
+      "status": 204
+    },
+    {
+      "faz": "agora exclui",
+      "pede": "DELETE /categorias/{id}?rev=2",
+      "status": 204
+    },
+    {
+      "faz": "alterar a que nao existe avisa",
+      "pede": "PUT /categorias/{id}",
+      "corpo": {
+        "nome": "Zz Vip",
+        "cor": "acento",
+        "ativa": true,
+        "rev": 2
+      },
+      "status": 404,
+      "confere": {
+        "/erro/codigo": "nao_encontrado"
+      }
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "nome": "o mesmo pedido de criacao duas vezes grava uma vez so'",
+  "passos": [
+    {
+      "faz": "primeira vez",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Duplo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": "clique-duplo-0001"
+      },
+      "status": 201,
+      "guarda": {
+        "id": "/id"
+      }
+    },
+    {
+      "faz": "de novo devolve o mesmo",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Duplo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": "clique-duplo-0001"
+      },
+      "status": 200,
+      "confere": {
+        "/id": "$id"
+      }
+    },
+    {
+      "faz": "so' existe um",
+      "pede": "GET /contatos?q=zz%20clique",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      }
+    },
+    {
+      "faz": "chave malformada",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Duplo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": "x"
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "chave_invalida"
+      }
+    },
+    {
+      "faz": "limpa",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "status": 204
+    },
+    {
+      "faz": "categoria: primeira vez",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Clique",
+        "cor": "acento",
+        "ativa": true,
+        "chave": "clique-duplo-0002"
+      },
+      "status": 201,
+      "guarda": {
+        "g": "/id"
+      }
+    },
+    {
+      "faz": "categoria: de novo devolve a mesma",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Clique",
+        "cor": "acento",
+        "ativa": true,
+        "chave": "clique-duplo-0002"
+      },
+      "status": 200,
+      "confere": {
+        "/id": "$g"
+      }
+    },
+    {
+      "faz": "limpa a categoria",
+      "pede": "DELETE /categorias/{g}?rev=1",
+      "status": 204
+    }
+  ]
+}

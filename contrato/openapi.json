@@ -1,0 +1,1439 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "mockcf",
+    "description": "Contrato do CRUD de referencia. O arquivo `contrato/openapi.json` e' gerado daqui.",
+    "contact": {
+      "name": "Os autores do mockcf"
+    },
+    "license": {
+      "name": "MPL-2.0",
+      "identifier": "MPL-2.0"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/categorias": {
+      "get": {
+        "summary": "Lista de categorias",
+        "operationId": "categorias_listar",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "so_ativos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "por_pagina",
+            "in": "query",
+            "description": "10, 20 ou 50. Sem ele, vale o parametro `por_pagina`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "Depois do fim vira a ultima.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lista_Categoria"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Cria uma categoria. Repetir a mesma `chave` devolve a que ja' foi criada, com 200",
+        "operationId": "categoria_criar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Entrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Categoria"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Categoria"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/categorias/{id}": {
+      "get": {
+        "summary": "Uma categoria",
+        "operationId": "categoria_abrir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Categoria"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Altera uma categoria. `rev` antiga e' recusada com 409",
+        "operationId": "categoria_alterar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Entrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Categoria"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Exclui uma categoria. Em uso por algum contato, e' recusada com 409",
+        "operationId": "categoria_excluir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "rev",
+            "in": "query",
+            "description": "A versao que a pessoa estava vendo.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/categorias/{id}/vizinhos": {
+      "get": {
+        "summary": "Primeira, anterior, proxima e ultima dentro do mesmo filtro da lista",
+        "operationId": "categoria_vizinhos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "so_ativos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vizinhos"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ceps/{cep}": {
+      "get": {
+        "summary": "Endereco de um CEP, pela tabela local de exemplo",
+        "operationId": "cep_buscar",
+        "parameters": [
+          {
+            "name": "cep",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cep"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contatos": {
+      "get": {
+        "summary": "Lista de contatos",
+        "operationId": "contatos_listar",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "So' numero e pontuacao procura em telefone e CEP; o resto, em nome e cidade, sem ligar para acento.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoria_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "so_ativos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "por_pagina",
+            "in": "query",
+            "description": "10, 20 ou 50. Sem ele, vale o parametro `por_pagina`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "Depois do fim vira a ultima.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lista_Contato"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Cria um contato. Repetir a mesma `chave` devolve o que ja' foi criado, com 200",
+        "operationId": "contato_criar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Entrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contato"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contato"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contatos/{id}": {
+      "get": {
+        "summary": "Um contato",
+        "operationId": "contato_abrir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contato"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Altera um contato. `rev` antiga e' recusada com 409",
+        "operationId": "contato_alterar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Entrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contato"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Exclui um contato",
+        "operationId": "contato_excluir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "rev",
+            "in": "query",
+            "description": "A versao que a pessoa estava vendo.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contatos/{id}/vizinhos": {
+      "get": {
+        "summary": "Primeiro, anterior, proximo e ultimo dentro do mesmo filtro da lista",
+        "operationId": "contato_vizinhos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoria_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "so_ativos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vizinhos"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dicionario": {
+      "get": {
+        "summary": "A descricao dos cadastros, para a tela se montar",
+        "operationId": "dicionario_ler",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Cadastro"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parametros": {
+      "get": {
+        "summary": "Os parametros, com a explicacao de cada um",
+        "operationId": "parametros_ler",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Parametro"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Grava os parametros que mudaram: todos ou nenhum",
+        "operationId": "parametros_gravar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Mudanca"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Parametro"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resumo": {
+      "get": {
+        "summary": "Os numeros da tela inicial",
+        "operationId": "resumo_ler",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resumo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/saude": {
+      "get": {
+        "summary": "Quem respondeu e como a conexao esta' cifrada",
+        "operationId": "saude",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Cadastro": {
+        "type": "object",
+        "required": [
+          "nome",
+          "rotulo",
+          "singular",
+          "busca",
+          "campo_ativo",
+          "filtros",
+          "campos"
+        ],
+        "properties": {
+          "busca": {
+            "type": "string",
+            "description": "O que a busca procura, para a tela dizer."
+          },
+          "campo_ativo": {
+            "type": "string",
+            "description": "O campo de liga e desliga que o filtro \"so' ativos\" usa."
+          },
+          "campos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Campo"
+            }
+          },
+          "filtros": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Os campos que filtram a lista, alem da busca."
+          },
+          "nome": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "singular": {
+            "type": "string"
+          }
+        }
+      },
+      "Campo": {
+        "type": "object",
+        "required": [
+          "nome",
+          "rotulo",
+          "grupo",
+          "tipo",
+          "na_lista",
+          "na_ficha",
+          "obrigatorio"
+        ],
+        "properties": {
+          "ajuda": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "grupo": {
+            "type": "string"
+          },
+          "maximo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "na_ficha": {
+            "type": "boolean"
+          },
+          "na_lista": {
+            "type": "boolean"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "obrigatorio": {
+            "type": "boolean"
+          },
+          "relacao": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoCampo"
+          }
+        }
+      },
+      "Categoria": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "cor",
+          "ativa",
+          "uso",
+          "rev"
+        ],
+        "properties": {
+          "ativa": {
+            "type": "boolean"
+          },
+          "cor": {
+            "$ref": "#/components/schemas/Cor"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uso": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Quantos contatos usam a categoria."
+          }
+        }
+      },
+      "Cep": {
+        "type": "object",
+        "description": "Endereco da tabela local. Sao dados de exemplo: nenhum pedido sai da maquina.",
+        "required": [
+          "cep",
+          "logradouro",
+          "bairro",
+          "cidade",
+          "uf"
+        ],
+        "properties": {
+          "bairro": {
+            "type": "string"
+          },
+          "cep": {
+            "type": "string"
+          },
+          "cidade": {
+            "type": "string"
+          },
+          "logradouro": {
+            "type": "string"
+          },
+          "uf": {
+            "type": "string"
+          }
+        }
+      },
+      "Contato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "telefone",
+          "cep",
+          "logradouro",
+          "bairro",
+          "cidade",
+          "uf",
+          "ativo",
+          "rev"
+        ],
+        "properties": {
+          "ativo": {
+            "type": "boolean"
+          },
+          "bairro": {
+            "type": "string"
+          },
+          "categoria_cor": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Cor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoria_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "categoria_nome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cep": {
+            "type": "string",
+            "description": "So' digitos."
+          },
+          "cidade": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "logradouro": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "telefone": {
+            "type": "string",
+            "description": "So' digitos: DDD e numero."
+          },
+          "uf": {
+            "type": "string"
+          }
+        }
+      },
+      "Cor": {
+        "type": "string",
+        "description": "A cor da etiqueta. E' um papel, nao um valor: quem decide o tom e' o tema da tela.",
+        "enum": [
+          "acento",
+          "marca",
+          "ok",
+          "alerta",
+          "ruim"
+        ]
+      },
+      "Detalhe": {
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensagem",
+          "id"
+        ],
+        "properties": {
+          "campo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O campo do cadastro que causou o erro, quando ha' um."
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Codigo estavel, para programa conferir."
+          },
+          "id": {
+            "type": "string",
+            "description": "Numero do pedido, igual ao cabecalho `x-request-id`: acha o detalhe no registro do servidor."
+          },
+          "mensagem": {
+            "type": "string",
+            "description": "Texto para a pessoa."
+          }
+        }
+      },
+      "Entrada": {
+        "type": "object",
+        "description": "O que se manda para criar ou alterar. Todo campo do cadastro e' obrigatorio: campo esquecido e' recusado, em vez de\napagar calado o que estava gravado.",
+        "required": [
+          "nome",
+          "cor",
+          "ativa"
+        ],
+        "properties": {
+          "ativa": {
+            "type": "boolean"
+          },
+          "chave": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado."
+          },
+          "cor": {
+            "$ref": "#/components/schemas/Cor"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "rev": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Envelope": {
+        "type": "object",
+        "description": "O corpo de toda resposta de erro.",
+        "required": [
+          "erro"
+        ],
+        "properties": {
+          "erro": {
+            "$ref": "#/components/schemas/Detalhe"
+          }
+        }
+      },
+      "Lista_Categoria": {
+        "type": "object",
+        "required": [
+          "itens",
+          "total",
+          "pagina",
+          "por_pagina",
+          "paginas"
+        ],
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nome",
+                "cor",
+                "ativa",
+                "uso",
+                "rev"
+              ],
+              "properties": {
+                "ativa": {
+                  "type": "boolean"
+                },
+                "cor": {
+                  "$ref": "#/components/schemas/Cor"
+                },
+                "id": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "nome": {
+                  "type": "string"
+                },
+                "rev": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "uso": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Quantos contatos usam a categoria."
+                }
+              }
+            }
+          },
+          "pagina": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paginas": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "por_pagina": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Lista_Contato": {
+        "type": "object",
+        "required": [
+          "itens",
+          "total",
+          "pagina",
+          "por_pagina",
+          "paginas"
+        ],
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nome",
+                "telefone",
+                "cep",
+                "logradouro",
+                "bairro",
+                "cidade",
+                "uf",
+                "ativo",
+                "rev"
+              ],
+              "properties": {
+                "ativo": {
+                  "type": "boolean"
+                },
+                "bairro": {
+                  "type": "string"
+                },
+                "categoria_cor": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Cor"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "categoria_id": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64"
+                },
+                "categoria_nome": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "cep": {
+                  "type": "string",
+                  "description": "So' digitos."
+                },
+                "cidade": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "logradouro": {
+                  "type": "string"
+                },
+                "nome": {
+                  "type": "string"
+                },
+                "rev": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "telefone": {
+                  "type": "string",
+                  "description": "So' digitos: DDD e numero."
+                },
+                "uf": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "pagina": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paginas": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "por_pagina": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Mudanca": {
+        "type": "object",
+        "required": [
+          "chave",
+          "valor",
+          "rev"
+        ],
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "valor": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Opcao": {
+        "type": "object",
+        "required": [
+          "valor",
+          "rotulo"
+        ],
+        "properties": {
+          "rotulo": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "string"
+          }
+        }
+      },
+      "Parametro": {
+        "type": "object",
+        "required": [
+          "chave",
+          "guia",
+          "titulo",
+          "explicacao",
+          "tipo",
+          "opcoes",
+          "padrao",
+          "valor",
+          "rev"
+        ],
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "explicacao": {
+            "type": "string"
+          },
+          "guia": {
+            "type": "string"
+          },
+          "opcoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Opcao"
+            }
+          },
+          "padrao": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/Tipo"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "string"
+          }
+        }
+      },
+      "Resumo": {
+        "type": "object",
+        "required": [
+          "contatos",
+          "ativos",
+          "categorias"
+        ],
+        "properties": {
+          "ativos": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "categorias": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "contatos": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Saude": {
+        "type": "object",
+        "required": [
+          "implementacao",
+          "versao"
+        ],
+        "properties": {
+          "implementacao": {
+            "type": "string",
+            "description": "Nome da implementacao que respondeu."
+          },
+          "troca_de_chaves": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O grupo da troca de chaves da conexao cifrada; vazio quando a conexao e' HTTP."
+          },
+          "versao": {
+            "type": "string"
+          }
+        }
+      },
+      "Tipo": {
+        "type": "string",
+        "enum": [
+          "texto",
+          "opcao",
+          "liga"
+        ]
+      },
+      "TipoCampo": {
+        "type": "string",
+        "enum": [
+          "texto",
+          "telefone",
+          "cep",
+          "uf",
+          "liga",
+          "cor",
+          "relacao",
+          "numero"
+        ]
+      },
+      "Vizinhos": {
+        "type": "object",
+        "description": "Onde um registro esta' dentro do filtro e da ordem da lista. `posicao` vazia: o registro nao faz parte do filtro.",
+        "required": [
+          "total"
+        ],
+        "properties": {
+          "anterior": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "posicao": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "primeiro": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "proximo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ultimo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      }
+    }
+  }
+}

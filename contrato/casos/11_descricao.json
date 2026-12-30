@@ -1,0 +1,45 @@
+{
+  "nome": "a tela se monta pelo que o servidor descreve",
+  "passos": [
+    {
+      "faz": "dicionario",
+      "pede": "GET /dicionario",
+      "status": 200,
+      "confere": {
+        "/0/nome": "contatos",
+        "/1/nome": "categorias",
+        "/0/campos/0/nome": "nome",
+        "/0/campos/0/obrigatorio": true
+      }
+    },
+    {
+      "faz": "resumo",
+      "pede": "GET /resumo",
+      "status": 200,
+      "confere": {
+        "/contatos": {
+          "$minimo": 45
+        },
+        "/ativos": {
+          "$minimo": 41
+        },
+        "/categorias": {
+          "$minimo": 6
+        }
+      }
+    },
+    {
+      "faz": "saude",
+      "pede": "GET /saude",
+      "status": 200,
+      "confere": {
+        "/implementacao": {
+          "$existe": true
+        },
+        "/versao": {
+          "$existe": true
+        }
+      }
+    }
+  ]
+}

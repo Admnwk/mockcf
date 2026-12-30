@@ -1,0 +1,47 @@
+# O contrato
+
+Tudo o que uma implementação precisa cumprir está nesta pasta. Ela pode ser escrita em qualquer linguagem.
+
+| Arquivo | O que é |
+|---|---|
+| `openapi.json` | As rotas, os campos e as respostas. Gerado do servidor em Rust e conferido por teste |
+| `casos/*.json` | Cenários por HTTP: o que se pede e o que tem de voltar |
+| `regras.json` | Regras puras (limpar texto, validar telefone, contar páginas): entrada e saída, sem servidor nem banco |
+
+## Conferir uma implementação
+
+Suba o servidor com um banco novo (os dados de exemplo entram sozinhos) e rode:
+
+```sh
+cargo run -p mockcf-contrato -- http://127.0.0.1:8641
+```
+
+O executor fala HTTP simples, sem TLS.
+
+## Formato de um cenário
+
+```json
+{
+  "nome": "o que o cenario prova",
+  "passos": [
+    {
+      "faz": "cria",
+      "pede": "POST /categorias",
+      "corpo": {"nome": "Vip", "cor": "marca", "ativa": true},
+      "status": 201,
+      "confere": {"/nome": "Vip", "/uso": 0},
+      "guarda": {"id": "/id"}
+    },
+    {"faz": "abre de novo", "pede": "GET /categorias/{id}", "status": 200, "confere": {"/id": "$id"}}
+  ]
+}
+```
+
+- `pede`: método e caminho, sem o `/api/v1`. `{nome}` vira o valor guardado.
+- `corpo`: um texto em vez de um objeto vai como está, para mandar um JSON quebrado.
+- `confere` e `guarda`: a chave ou o valor é um ponteiro JSON (RFC 6901).
+- `"$nome"` num valor vira o valor guardado, com o tipo dele.
+- Regras no lugar do valor: `{"$contem": "texto"}`, `{"$tamanho": 3}`, `{"$minimo": 1}` e `{"$existe": false}`.
+
+Cada cenário funciona sozinho num banco novo e também depois dos outros: ele cria o que altera e só conta com os dados de
+exemplo que nenhum outro muda.

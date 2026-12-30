@@ -1,0 +1,96 @@
+{
+  "nome": "outro site nao le nem grava",
+  "passos": [
+    {
+      "faz": "cria o alvo",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Alvo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "guarda": {
+        "id": "/id"
+      }
+    },
+    {
+      "faz": "outra origem nao exclui",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "cabecalhos": {
+        "origin": "http://site.example"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nem marcada pelo navegador como de fora",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "cabecalhos": {
+        "sec-fetch-site": "cross-site"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nome de fora apontado para ca' nao le",
+      "pede": "GET /contatos",
+      "cabecalhos": {
+        "host": "site.example"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "host_recusado"
+      }
+    },
+    {
+      "faz": "o alvo continua la'",
+      "pede": "GET /contatos/{id}",
+      "status": 200,
+      "confere_cabecalhos": {
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+        "content-security-policy": {
+          "$contem": "frame-ancestors 'none'"
+        },
+        "x-request-id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "limpa",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "status": 204
+    },
+    {
+      "faz": "rota que nao existe responde no mesmo formato",
+      "pede": "GET /nada",
+      "status": 404,
+      "confere": {
+        "/erro/codigo": "rota_desconhecida",
+        "/erro/id": {
+          "$existe": true
+        }
+      }
+    },
+    {
+      "faz": "metodo que nao existe tambem",
+      "pede": "DELETE /resumo",
+      "status": 405,
+      "confere": {
+        "/erro/codigo": "metodo_recusado"
+      }
+    }
+  ]
+}

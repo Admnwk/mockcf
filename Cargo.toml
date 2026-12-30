@@ -1,0 +1,60 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/contrato", "crates/server"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "MPL-2.0"
+authors = ["Os autores do mockcf"]
+repository = "https://github.com/Admnwk/mockcf"
+publish = false
+
+# Versoes num lugar so'. O `rust-version` acima e' o minimo que o sqlx 0.9 pede.
+[workspace.dependencies]
+mockcf-core = { path = "crates/core" }
+mockcf-contrato = { path = "crates/contrato" }
+
+aws-lc-rs = { version = "1", default-features = false }
+axum = { version = "0.8.9", features = ["macros"] }
+axum-server = { version = "0.8.0", features = ["tls-rustls-no-provider"] }
+base64 = "0.23.1"
+clap = { version = "4.6", features = ["derive"] }
+rcgen = { version = "0.14.12", default-features = false, features = ["crypto", "aws_lc_rs", "pem"] }
+rust-embed = { version = "8.14", features = ["mime-guess"] }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "logging"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "migrate", "macros"] }
+tempfile = "3"
+thiserror = "2.0.21"
+tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "net", "process", "signal", "time"] }
+tower-http = { version = "0.7.1", features = ["catch-panic", "set-header"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+unicode-normalization = "0.1.26"
+ureq = { version = "3.6", default-features = false, features = ["json"] }
+utoipa = "6.0.0"
+utoipa-axum = "0.3.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
+[profile.dev.package."*"]
+debug = false
+
+# Conta de inteiro que estoura vira erro tambem na versao de entrega, em vez de dar a volta calada.
+[profile.release]
+overflow-checks = true
+lto = "thin"
+strip = true

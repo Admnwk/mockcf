@@ -1,0 +1,94 @@
+{
+  "nome": "primeiro, anterior, proximo e ultimo respeitam o filtro",
+  "passos": [
+    {
+      "faz": "acha a categoria",
+      "pede": "GET /categorias?q=colaborador",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      },
+      "guarda": {
+        "cat": "/itens/0/id"
+      }
+    },
+    {
+      "faz": "a lista filtrada",
+      "pede": "GET /contatos?categoria_id={cat}&por_pagina=10",
+      "status": 200,
+      "confere": {
+        "/total": 8,
+        "/itens": {
+          "$tamanho": 8
+        }
+      },
+      "guarda": {
+        "a": "/itens/0/id",
+        "b": "/itens/1/id",
+        "z": "/itens/7/id"
+      }
+    },
+    {
+      "faz": "no comeco",
+      "pede": "GET /contatos/{a}/vizinhos?categoria_id={cat}",
+      "status": 200,
+      "confere": {
+        "/posicao": 1,
+        "/total": 8,
+        "/primeiro": "$a",
+        "/anterior": null,
+        "/proximo": "$b",
+        "/ultimo": "$z"
+      }
+    },
+    {
+      "faz": "no fim",
+      "pede": "GET /contatos/{z}/vizinhos?categoria_id={cat}",
+      "status": 200,
+      "confere": {
+        "/posicao": 8,
+        "/proximo": null,
+        "/ultimo": "$z"
+      }
+    },
+    {
+      "faz": "acha o ultimo de todos",
+      "pede": "GET /contatos?q=zeca",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      },
+      "guarda": {
+        "fim": "/itens/0/id"
+      }
+    },
+    {
+      "faz": "sem filtro, o ultimo e' o ultimo de todos, nao o da pagina",
+      "pede": "GET /contatos/{a}/vizinhos",
+      "status": 200,
+      "confere": {
+        "/ultimo": "$fim",
+        "/total": 45
+      }
+    },
+    {
+      "faz": "fora do filtro nao tem posicao",
+      "pede": "GET /contatos/{a}/vizinhos?q=ursula",
+      "status": 200,
+      "confere": {
+        "/posicao": null,
+        "/anterior": null,
+        "/proximo": null,
+        "/total": 1
+      }
+    },
+    {
+      "faz": "registro que nao existe",
+      "pede": "GET /contatos/999999/vizinhos",
+      "status": 404,
+      "confere": {
+        "/erro/codigo": "nao_encontrado"
+      }
+    }
+  ]
+}

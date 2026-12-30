@@ -1,0 +1,26 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+use serde::Serialize;
+use sqlx::FromRow;
+
+use crate::{Banco, Resultado};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Resumo {
+    pub contatos: i64,
+    pub ativos: i64,
+    pub categorias: i64,
+}
+
+pub async fn ler(banco: &Banco) -> Resultado<Resumo> {
+    Ok(sqlx::query_as(
+        "SELECT (SELECT COUNT(*) FROM contatos) AS contatos,
+                (SELECT COUNT(*) FROM contatos WHERE ativo = 1) AS ativos,
+                (SELECT COUNT(*) FROM categorias) AS categorias",
+    )
+    .fetch_one(banco.pool())
+    .await?)
+}
