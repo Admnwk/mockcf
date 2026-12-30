@@ -21,6 +21,7 @@ use mockcf_core::{Banco, categoria, contato};
 use tempfile::TempDir;
 use tokio::runtime::Runtime;
 
+use super::ficha::Ficha;
 use super::lista::Lista;
 use super::raiz::Tela;
 use super::tema::tema;
@@ -162,6 +163,14 @@ impl<'a> Prova<'a> {
         self.com(|_, cx| match &raiz.read(cx).tela {
             Tela::Lista(l) => l.clone(),
             _ => panic!("nao esta' na lista"),
+        })
+    }
+
+    fn ficha(&mut self) -> Entity<Ficha> {
+        let raiz = self.raiz.clone();
+        self.com(|_, cx| match &raiz.read(cx).tela {
+            Tela::Ficha(f) => f.clone(),
+            _ => panic!("nao esta' na ficha"),
         })
     }
 
@@ -718,6 +727,45 @@ fn sem_o_endereco_do_cep_nao_salva_calado(cx: &mut TestAppContext) {
     p.tecla("ctrl-s");
     p.ate_salvo();
     assert_eq!(p.procurar("").remove(0).cep, "99999999");
+}
+
+#[gpui_kit::test]
+fn ficha_a_espera_do_cep_nunca_fica_presa(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    let ficha = p.ficha();
+    let mandar_salvar = |p: &mut Prova, cep: &str| {
+        p.sem_esperar(|w, cx| {
+            w.click("cep", cx);
+            w.press("ctrl-a", cx);
+            w.input(cep, cx);
+        });
+        p.sem_esperar(|w, cx| w.press("ctrl-s", cx));
+        p.sem_esperar(|_, cx| assert!(ficha.read(cx).gravando()));
+    };
+    // travada, nao rele: o que foi digitado chega ao banco
+    mandar_salvar(&mut p, "01310100");
+    p.sem_esperar(|w, cx| ficha.update(cx, |f, cx| f.ler(w, cx)));
+    p.ate_salvo();
+    let c = p.procurar("").remove(0);
+    assert_eq!((c.cidade.as_str(), c.rev), ("São Paulo", 2));
+    // e se os campos forem trocados assim mesmo, ela se solta
+    mandar_salvar(&mut p, "13015000");
+    p.sem_esperar(|w, cx| {
+        let gravado = Registro::de(&c).unwrap();
+        ficha.update(cx, |f, cx| f.encher(Some(gravado), w, cx));
+        assert!(!ficha.read(cx).gravando());
+    });
+    p.com(|w, _| assert_ne!(w.find("excluir").disabled(), Some(true)));
+    // relendo, nao salva: a leitura que chega trocaria os campos no meio
+    p.digitar("cidade", "Olinda");
+    p.sem_esperar(|w, cx| {
+        ficha.update(cx, |f, cx| f.ler(w, cx));
+        w.press("ctrl-s", cx);
+        assert!(!ficha.read(cx).gravando());
+    });
+    p.ate("a releitura", |_, cx| !ficha.read(cx).sujo(cx));
+    assert_eq!(p.procurar("")[0].rev, 2);
 }
 
 #[gpui_kit::test]

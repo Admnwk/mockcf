@@ -302,6 +302,9 @@ impl Ficha {
         self.erros.clear();
         self.aviso_cep = None;
         self.busca_cep = None;
+        if std::mem::take(&mut self.salvar_depois) {
+            self.travar(false, cx);
+        }
         self.pronta = true;
         self.original = self.modelo(cx);
     }
@@ -313,7 +316,11 @@ impl Ficha {
         self.falha = Some(f);
     }
 
-    fn ler(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn ler(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // a releitura trocaria os campos debaixo do que se grava
+        if self.gravando {
+            return;
+        }
         self.falha = None;
         let Some(id) = self.id else {
             self.encher(None, window, cx);
@@ -326,6 +333,7 @@ impl Ficha {
         self.leitura = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
             na_tela(this.update_in(cx, |this, window, cx| {
+                this.leitura = None;
                 match r {
                     Ok(Aberto {
                         registro,
@@ -366,7 +374,11 @@ impl Ficha {
     }
 
     fn salvar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.gravando || !self.pronta || (self.id.is_some() && !self.sujo(cx)) {
+        if self.gravando
+            || self.leitura.is_some()
+            || !self.pronta
+            || (self.id.is_some() && !self.sujo(cx))
+        {
             return;
         }
         if self.busca_cep.is_some() {
