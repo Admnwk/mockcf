@@ -52,7 +52,7 @@ async fn main() -> ExitCode {
     match rodar(opcoes).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("mockcf: {e}");
+            eprintln!("mockcf: {}", com_causa(&*e));
             // aberto com dois cliques, o console se fecha junto com o programa e levaria o motivo
             if cfg!(windows) && com_janela && io::stdin().is_terminal() {
                 eprintln!("Aperte Enter para fechar.");
@@ -63,6 +63,21 @@ async fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// O erro com o que esta' por tras dele. O texto do nucleo serve para a tela e nao conta o motivo; aqui quem le' e' a pessoa
+/// que abriu o programa, e e' o motivo que diz o que fazer.
+fn com_causa(e: &dyn Error) -> String {
+    let mut texto = e.to_string();
+    let mut causa = e.source();
+    while let Some(c) = causa {
+        let parte = c.to_string();
+        if !texto.contains(&parte) {
+            texto = format!("{texto} ({parte})");
+        }
+        causa = c.source();
+    }
+    texto
 }
 
 /// Sem porta pedida, quem abre a janela nao precisa saber que a de sempre esta' ocupada: servem as seguintes, em ordem, para
@@ -164,5 +179,17 @@ mod testes {
         assert_ne!(outra.local_addr().unwrap().port(), n);
         assert!(escolher_porta(Some(n), n, true).is_err());
         assert!(escolher_porta(None, n, false).is_err());
+    }
+
+    #[tokio::test]
+    async fn o_banco_que_nao_abre_diz_por_que() {
+        let pasta = tempfile::tempdir().unwrap();
+        // uma pasta no lugar do arquivo de trava
+        std::fs::create_dir(pasta.path().join("t.trava")).unwrap();
+        let e = Banco::abrir(&pasta.path().join("t.db")).await.unwrap_err();
+        let motivo = std::fs::File::create(pasta.path().join("t.trava")).unwrap_err();
+        let texto = com_causa(&e);
+        assert!(!e.to_string().contains(&motivo.to_string()));
+        assert!(texto.contains(&motivo.to_string()), "{texto}");
     }
 }
