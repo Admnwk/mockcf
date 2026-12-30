@@ -90,11 +90,14 @@ mod programa {
         };
         // se a pasta nao der para criar, o banco tambem nao abre, e a janela diz
         let sem_pasta = std::fs::create_dir_all(&pasta).err();
-        let arquivo = registro(&pasta).ok();
-        let com_registro = arquivo.is_some();
-        if let Some(a) = arquivo {
-            anotar_em(a);
-        }
+        // sem registro o programa segue; se algo falhar, a janela diz que o motivo nao foi anotado
+        let com_registro = match registro(&pasta) {
+            Ok(a) => {
+                anotar_em(a);
+                true
+            }
+            Err(_) => false,
+        };
         if let Some(e) = sem_pasta {
             tracing::error!("nao criei a pasta de dados: {e}");
         }
