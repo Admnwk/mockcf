@@ -11,7 +11,6 @@ vai mesmo ao último, erro que aparece na tela em português e não vaza o banco
 
 ![A ficha de um contato, no tema claro](docs/fotos/ficha.png)
 
-> O menu lateral é inspirado no painel da Cloudflare. O projeto não tem vínculo com a Cloudflare nem usa a marca dela.
 > Todos os nomes, telefones e endereços de contato são inventados.
 
 ## Rodar
