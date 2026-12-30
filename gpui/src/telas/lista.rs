@@ -47,6 +47,8 @@ pub(super) struct Lista {
     cadastro: Cadastro,
     ajustes: Ajustes,
     filtro: Filtro,
+    /// O filtro da lista que esta' na tela.
+    filtro_lido: Option<Filtro>,
     pagina: i64,
     /// O registro que deve ficar escolhido quando a leitura chegar.
     pedido: Option<i64>,
@@ -136,6 +138,7 @@ impl Lista {
             cadastro,
             ajustes,
             filtro,
+            filtro_lido: None,
             pagina,
             pedido,
             lista: None,
@@ -172,6 +175,7 @@ impl Lista {
         match r {
             Ok(Pagina { lista, ajustes }) => {
                 self.falha = None;
+                self.filtro_lido = Some(self.filtro.clone());
                 self.pagina = lista.pagina;
                 let pedida = self
                     .pedido
@@ -186,7 +190,9 @@ impl Lista {
             Err(f) => {
                 self.falha = Some(f);
                 // a que esta' na tela continua a valer: a proxima e a anterior se contam dela
-                if let Some(l) = &self.lista {
+                if let Some(l) = &self.lista
+                    && self.filtro_lido.as_ref() == Some(&self.filtro)
+                {
                     self.pagina = l.pagina;
                 }
             }
@@ -201,7 +207,7 @@ impl Lista {
         self.ler(window, cx);
     }
 
-    fn aplicar_busca(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn aplicar_busca(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let q = self.busca.read(cx).value().trim().to_owned();
         if q != self.filtro.q {
             self.filtro.q = q;
@@ -264,6 +270,11 @@ impl Lista {
 
     pub(super) fn ir_para(&mut self, pagina: i64, window: &mut Window, cx: &mut Context<Self>) {
         let Some(l) = &self.lista else { return };
+        if self.filtro_lido.as_ref() != Some(&self.filtro) {
+            // a lista na tela ainda e' a do filtro anterior: antes de andar, le a do novo
+            self.refiltrar(window, cx);
+            return;
+        }
         if pagina >= 1 && pagina <= l.paginas && pagina != l.pagina {
             self.pagina = pagina;
             self.ler(window, cx);

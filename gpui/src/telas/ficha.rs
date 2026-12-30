@@ -27,8 +27,8 @@ use mockcf_core::pagina::Vizinhos;
 use serde_json::{Map, Value, json};
 
 use super::pecas::{
-    CORES, avisar_certo, aviso, campo, cartao, confirmar, em_texto, etiqueta, icone, ler_cor,
-    na_tela, seminegrito, sortear_chave, texto,
+    CORES, avisar_certo, avisar_erro, aviso, campo, cartao, confirmar, em_texto, etiqueta, icone,
+    ler_cor, na_tela, seminegrito, sortear_chave, texto,
 };
 use super::raiz::{Destino, Recado};
 use super::relacao::{Escolheu, Relacao};
@@ -94,7 +94,7 @@ pub(super) struct Ficha {
     foco: FocusHandle,
     leitura: Option<Task<()>>,
     busca_cep: Option<Task<()>>,
-    /// Pediram para salvar com o CEP ainda em busca: salva quando o endereco chegar.
+    /// Pediram para salvar com o CEP ainda em busca: a ficha espera travada, e salva quando o endereco chegar.
     salvar_depois: bool,
     _assinaturas: Vec<Subscription>,
 }
@@ -302,7 +302,6 @@ impl Ficha {
         self.erros.clear();
         self.aviso_cep = None;
         self.busca_cep = None;
-        self.salvar_depois = false;
         self.pronta = true;
         self.original = self.modelo(cx);
     }
@@ -372,6 +371,7 @@ impl Ficha {
         }
         if self.busca_cep.is_some() {
             self.salvar_depois = true;
+            self.travar(true, cx);
             return;
         }
         self.falha = None;
@@ -551,7 +551,6 @@ impl Ficha {
     ) {
         self.aviso_cep = None;
         self.busca_cep = None;
-        self.salvar_depois = false;
         let Some(cep) = regras::cep_inteiro(&estado.read(cx).value()) else {
             return;
         };
@@ -559,16 +558,30 @@ impl Ficha {
         self.busca_cep = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
             na_tela(this.update_in(cx, |this, window, cx| {
-                this.aviso_cep = Some(match r {
+                this.busca_cep = None;
+                let depois = std::mem::take(&mut this.salvar_depois);
+                if depois {
+                    this.travar(false, cx);
+                }
+                match r {
                     Ok(achado) => {
                         this.preencher_endereco(&achado, window, cx);
-                        "Endereço preenchido pela tabela de exemplo.".into()
+                        this.aviso_cep = Some("Endereço preenchido pela tabela de exemplo.".into());
+                        if depois {
+                            this.salvar(window, cx);
+                        }
                     }
-                    Err(f) => f.mensagem.into(),
-                });
-                this.busca_cep = None;
-                if std::mem::take(&mut this.salvar_depois) {
-                    this.salvar(window, cx);
+                    Err(f) => {
+                        this.aviso_cep = Some(f.mensagem.into());
+                        // o endereco na tela pode ser o do CEP anterior: quem decide e' a pessoa
+                        if depois {
+                            avisar_erro(
+                                "Ainda não salvei: o endereço não veio pelo CEP. Confira e salve de novo.",
+                                window,
+                                cx,
+                            );
+                        }
+                    }
                 }
                 cx.notify();
             }));

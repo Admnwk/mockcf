@@ -697,6 +697,58 @@ fn salvar_espera_o_endereco_do_cep(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn sem_o_endereco_do_cep_nao_salva_calado(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    let antes = p.procurar("").remove(0);
+    p.sem_esperar(|w, cx| {
+        w.click("cep", cx);
+        w.press("ctrl-a", cx);
+        w.input("99999999", cx);
+    });
+    p.sem_esperar(|w, cx| w.press("ctrl-s", cx));
+    // esperando o endereco, a ficha fica travada: nem excluir, nem sair
+    p.sem_esperar(|w, _| assert_eq!(w.find("excluir").disabled(), Some(true)));
+    p.ate("o aviso", |w, cx| w.notifications(cx).len() == 1);
+    assert!(p.textos().contains("Ainda não salvei"), "{}", p.textos());
+    assert_eq!(p.procurar("").remove(0), antes);
+    p.com(|w, cx| w.clear_notifications(cx));
+    p.cx.executor().advance_clock(Duration::from_secs(2));
+    // avisada, a pessoa manda salvar assim mesmo
+    p.tecla("ctrl-s");
+    p.ate_salvo();
+    assert_eq!(p.procurar("").remove(0).cep, "99999999");
+}
+
+#[gpui_kit::test]
+fn filtro_novo_que_falhou_comeca_da_primeira_pagina(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let casam = p.procurar("a").len();
+    assert!(casam > 20, "poucos exemplos: {casam}");
+    p.clicar("pag-ultima");
+    p.ate_rotulo("faixa", "41–45 de 45");
+    p.digitar("busca", "a");
+    let lista = p.lista();
+    let falhar = |p: &mut Prova| {
+        p.com(|w, cx| {
+            lista.update(cx, |l, cx| {
+                l.aplicar_busca(w, cx);
+                l.chegou(Err(Falha::interna("provocada")), cx);
+            });
+        });
+    };
+    falhar(&mut p);
+    p.tecla("f5");
+    p.ate_rotulo("faixa", &format!("1–20 de {casam}"));
+    // andar de pagina antes de ler o filtro novo tambem comeca da primeira
+    p.digitar("busca", "e");
+    falhar(&mut p);
+    p.com(|w, cx| lista.update(cx, |l, cx| l.ir_para(2, w, cx)));
+    let casam = p.procurar("e").len();
+    p.ate_rotulo("faixa", &format!("1–{} de {casam}", casam.min(20)));
+}
+
+#[gpui_kit::test]
 fn pagina_que_nao_veio_nao_conta(cx: &mut TestAppContext) {
     let mut p = Prova::nova(cx);
     let lista = p.lista();

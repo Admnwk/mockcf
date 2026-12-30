@@ -63,13 +63,22 @@ mod programa {
         OpenOptions::new().create(true).append(true).open(arquivo)
     }
 
-    fn anotar_em(arquivo: File) {
+    /// O `janela.log`, depois que a pasta de dados e' conhecida.
+    static REGISTRO: OnceLock<File> = OnceLock::new();
+
+    /// Anota no `janela.log`; antes dele, ou sem ele, na saida de erro.
+    fn anotar() {
         let filtro = Targets::new()
             .with_default(tracing::Level::ERROR)
             .with_target("mockcf_gpui", tracing::Level::WARN)
             .with_target("mockcf_core", tracing::Level::WARN);
         let saida = tracing_subscriber::fmt::layer()
-            .with_writer(Arc::new(arquivo))
+            .with_writer(|| -> Box<dyn io::Write> {
+                match REGISTRO.get() {
+                    Some(a) => Box::new(a),
+                    None => Box::new(io::stderr()),
+                }
+            })
             .with_ansi(false);
         tracing_subscriber::registry()
             .with(saida.with_filter(filtro))
@@ -78,12 +87,14 @@ mod programa {
 
     /// Sem console para escrever, o que impede de comecar tambem se le numa janela.
     fn so_o_recado(f: Falha, com_registro: bool) -> bool {
+        tracing::error!("nao comecei: {}", f.mensagem);
         let _abriu = telas::executar(PathBuf::from("dados"), com_registro, async { Err(f) });
         false
     }
 
     /// `false`: o programa nao chegou a funcionar.
     pub(super) fn rodar() -> bool {
+        anotar();
         let pasta = match pasta_dos_dados(std::env::args_os().skip(1)) {
             Ok(p) => p,
             Err(f) => return so_o_recado(f, false),
@@ -92,11 +103,11 @@ mod programa {
         let sem_pasta = std::fs::create_dir_all(&pasta).err();
         // sem registro o programa segue; se algo falhar, a janela diz que o motivo nao foi anotado
         let com_registro = match registro(&pasta) {
-            Ok(a) => {
-                anotar_em(a);
-                true
+            Ok(a) => REGISTRO.set(a).is_ok(),
+            Err(e) => {
+                tracing::error!("nao abri o janela.log: {e}");
+                false
             }
-            Err(_) => false,
         };
         if let Some(e) = sem_pasta {
             tracing::error!("nao criei a pasta de dados: {e}");
@@ -125,7 +136,7 @@ mod programa {
         if let Some(s) = aberto.get() {
             tokio.block_on(s.fechar());
         }
-        abriu
+        abriu && aberto.get().is_some()
     }
 
     #[cfg(test)]
