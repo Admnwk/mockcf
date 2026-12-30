@@ -2,6 +2,8 @@ name: ci
 
 on:
   push:
+    # a proposta do dependabot ja' roda como pull request
+    branches-ignore: ["dependabot/**"]
   pull_request:
 
 permissions:
