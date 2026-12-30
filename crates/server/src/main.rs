@@ -54,7 +54,9 @@ async fn main() -> ExitCode {
             // aberto com dois cliques, o console se fecha junto com o programa e levaria o motivo
             if cfg!(windows) && com_janela && io::stdin().is_terminal() {
                 eprintln!("Aperte Enter para fechar.");
-                let _ = io::stdin().read_line(&mut String::new());
+                if let Err(e) = io::stdin().read_line(&mut String::new()) {
+                    eprintln!("mockcf: {e}");
+                }
             }
             ExitCode::FAILURE
         }
