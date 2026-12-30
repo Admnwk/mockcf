@@ -1,0 +1,38 @@
+# Como contribuir
+
+## O caminho
+
+1. Faça uma cópia do repositório e um ramo para a mudança.
+2. Rode os testes antes de mexer, para saber que o ponto de partida está verde.
+3. Mudança de comportamento começa no contrato: escreva o caso em `contrato/casos/`, veja falhar, e só então implemente.
+4. Mudança grande (cadastro novo, tecnologia nova): abra uma issue antes.
+
+## Os testes
+
+```
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cd web
+pnpm conferir:api
+pnpm test
+pnpm build
+```
+
+* Mudou a API? Atualize o arquivo com `ATUALIZAR_OPENAPI=1 cargo test -p mockcf --test contrato` e os tipos da tela com
+  `pnpm gerar:api`. O CI reprova os dois se ficarem para trás.
+* Para mexer na tela com recarga automática: um terminal com `cargo run -p mockcf -- --sem-janela`, outro com
+  `pnpm dev`, e abra <http://127.0.0.1:9641/app/>.
+
+## O que uma mudança precisa respeitar
+
+* **Nada falha calado.** Erro vira mensagem em português na tela e detalhe no registro do servidor, nunca o contrário.
+* **Conferir e gravar na mesma transação.** Toda alteração leva `rev`; toda criação aceita `chave`.
+* **Sem `unwrap`, `expect` nem `panic!`** fora de teste, e sem `unsafe`: o clippy reprova.
+* **O `core` não conhece HTTP**, e um teste confere.
+* **Cor só em `web/src/css/temas.css`**, e outro teste confere.
+* **Só dado inventado** em exemplo, teste, foto e relato. Nunca nome, telefone ou documento de alguém.
+
+## Licença
+
+Ao contribuir, você concorda em licenciar a contribuição sob a [MPL-2.0](LICENSE).

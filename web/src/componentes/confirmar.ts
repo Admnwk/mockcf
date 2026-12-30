@@ -1,4 +1,4 @@
-import { Dialog } from "quasar";
+import { Dialog, Notify } from "quasar";
 
 /** Pergunta antes do que não tem volta. O foco nasce em "Cancelar". */
 export function confirmar(titulo: string, mensagem: string, acao: string): Promise<boolean> {
@@ -13,6 +13,12 @@ export function confirmar(titulo: string, mensagem: string, acao: string): Promi
       .onOk(() => resolver(true))
       .onCancel(() => resolver(false));
   });
+}
+
+/** Sair no meio de uma gravação deixaria a pessoa sem saber se salvou. */
+export function aindaSalvando(): false {
+  Notify.create({ message: "Ainda salvando. Espere terminar para sair." });
+  return false;
 }
 
 /** Salvar só espera um diálogo: a lista de opções ainda se fechando não pode engolir o Ctrl+S. */

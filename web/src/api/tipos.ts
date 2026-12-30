@@ -249,7 +249,10 @@ export interface components {
          */
         CategoriaEntrada: {
             ativa: boolean;
-            /** @description So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado. */
+            /**
+             * @description So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'
+             *     criado; com outros dados, o pedido e' recusado.
+             */
             chave?: string | null;
             cor: components["schemas"]["Cor"];
             nome: string;
@@ -297,7 +300,10 @@ export interface components {
             /** Format: int64 */
             categoria_id: number | null;
             cep: string;
-            /** @description So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado. */
+            /**
+             * @description So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'
+             *     criado; com outros dados, o pedido e' recusado.
+             */
             chave?: string | null;
             cidade: string;
             logradouro: string;

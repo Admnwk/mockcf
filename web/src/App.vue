@@ -13,9 +13,9 @@
             <q-btn flat dense label="Tentar de novo" @click="iniciar" />
           </div>
         </div>
-        <!-- cada cadastro tem a própria tela; dentro dele, andar entre as fichas aproveita a mesma -->
+        <!-- cada registro tem a própria tela: resposta atrasada de um nunca cai na ficha de outro -->
         <router-view v-else-if="pronto" v-slot="{ Component, route }">
-          <component :is="Component" :key="String(route.params.cadastro ?? route.name)" />
+          <component :is="Component" :key="chaveDaTela(route)" />
         </router-view>
         <div v-else class="pagina fraco">Carregando…</div>
       </main>
@@ -26,6 +26,7 @@
 <script setup lang="ts">
 import { matMenu } from "@quasar/extras/material-icons";
 import { onMounted, ref, watch } from "vue";
+import type { RouteLocationNormalizedLoaded } from "vue-router";
 import { textoDoErro } from "@/api/cliente";
 import MenuLateral from "@/componentes/MenuLateral.vue";
 import { carregar, empresa } from "@/estado";
@@ -33,6 +34,10 @@ import { carregar, empresa } from "@/estado";
 const pronto = ref(false);
 const falha = ref("");
 const menuAberto = ref(false);
+
+function chaveDaTela(r: RouteLocationNormalizedLoaded): string {
+  return [r.name, r.params.cadastro, r.params.id].map(String).join("/");
+}
 
 async function iniciar(): Promise<void> {
   falha.value = "";

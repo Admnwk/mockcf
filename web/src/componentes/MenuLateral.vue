@@ -1,10 +1,10 @@
 <template>
   <div v-if="aberto" class="menu-fundo" @click="emit('update:aberto', false)" />
-  <!-- o trilho reserva o lugar; o menu cresce por cima da tela, que não anda -->
-  <div class="menu-trilho" :class="{ fixo }">
+  <!-- o menu abre sozinho e empurra a tela; ao sair, encolhe para o trilho e a tela volta -->
+  <div class="menu-trilho" :class="{ largo: expandido }">
     <nav
       class="menu"
-      :class="{ largo: expandido, solto: expandido && !fixo, aberto }"
+      :class="{ largo: expandido, aberto }"
       aria-label="Menu principal"
       @mouseenter="sobre = true"
       @mouseleave="sobre = false"
@@ -161,8 +161,9 @@ function alternarFixo(): void {
   flex: none;
   width: var(--estreito);
   z-index: 40;
+  transition: width 0.15s ease-out;
 }
-.menu-trilho.fixo {
+.menu-trilho.largo {
   width: var(--inteiro);
 }
 .menu {
@@ -178,9 +179,6 @@ function alternarFixo(): void {
 }
 .menu.largo {
   width: var(--inteiro);
-}
-.menu.solto {
-  box-shadow: 8px 0 24px rgb(0 0 0 / 30%);
 }
 .menu-marca {
   display: flex;
@@ -327,7 +325,7 @@ function alternarFixo(): void {
 }
 @media (max-width: 700px) {
   .menu-trilho,
-  .menu-trilho.fixo {
+  .menu-trilho.largo {
     width: 0;
   }
   .menu,

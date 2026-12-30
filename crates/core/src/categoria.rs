@@ -44,7 +44,8 @@ pub struct Entrada {
     pub nome: String,
     pub cor: Cor,
     pub ativa: bool,
-    /// So' ao criar: identificador sorteado por quem chama; repetir o pedido devolve o registro ja' criado.
+    /// So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'
+    /// criado; com outros dados, o pedido e' recusado.
     pub chave: Option<String>,
     /// So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo.
     pub rev: Option<i64>,
@@ -157,7 +158,13 @@ pub async fn criar(banco: &Banco, e: &Entrada) -> Resultado<(Categoria, bool)> {
             .fetch_optional(&mut *tx)
             .await?;
         if let Some(id) = ja {
-            return Ok((ler(&mut tx, id).await?, false));
+            let c = ler(&mut tx, id).await?;
+            // so' o mesmo pedido pode ouvir que deu certo
+            return if c.nome == nome && c.cor == e.cor && c.ativa == e.ativa {
+                Ok((c, false))
+            } else {
+                Err(Erro::ChaveUsada)
+            };
         }
     }
     nome_livre(&mut tx, &busca, 0).await?;

@@ -3,18 +3,27 @@
     ["  Ana   Exemplo ", "Ana Exemplo"],
     ["Ana\tExemplo\n", "Ana Exemplo"],
     ["Érico", "Érico"],
+    ["Cli\u200bente\ufeff", "Cliente"],
+    ["\u202eAna", "Ana"],
+    ["\u200d", ""],
+    ["Ana \u200d Silva", "Ana Silva"],
+    ["\u2764\ufe0f \ud83d\udc68\u200d\ud83d\udc67", "\u2764\ufe0f \ud83d\udc68\u200d\ud83d\udc67"],
     ["", ""]
   ],
   "chave_busca": [
     ["Úrsula Araucária", "ursula araucaria"],
     ["  ÇÃO  ", "cao"],
     ["Pau-Ferro", "pau-ferro"],
+    ["Cli\u200dente\ufe0f", "cliente"],
+    ["Ana \u200d Silva", "ana silva"],
+    ["Casa \ufe0f", "casa"],
     ["100%", "100%"]
   ],
   "busca_numerica": [
     ["13015-000", "13015000"],
     ["(19) 90000", "1990000"],
     ["19", "19"],
+    ["\u200e1990000\u200c", "1990000"],
     ["rua 13", null],
     ["--", null],
     ["", null]
@@ -22,6 +31,7 @@
   "telefone": [
     ["", ""],
     ["(11) 90000-0001", "11900000001"],
+    ["11900000001\u200c", "11900000001"],
     ["1132510001", "1132510001"],
     ["123", {"erro": "telefone_invalido"}],
     ["011900000001", {"erro": "telefone_invalido"}],
@@ -44,7 +54,11 @@
     ["  Ana  ", "Ana"],
     ["Éa", "Éa"],
     ["É", {"erro": "nome_curto"}],
-    ["   ", {"erro": "nome_curto"}]
+    ["   ", {"erro": "nome_curto"}],
+    ["\u200b\u200b", {"erro": "nome_curto"}],
+    ["A\u200d", {"erro": "nome_curto"}],
+    ["a \u200d", {"erro": "nome_curto"}],
+    ["\u0301\u0301", {"erro": "nome_curto"}]
   ],
   "recortar": [
     [{"total": 0, "por_pagina": 20, "pagina": 1}, {"pagina": 1, "paginas": 1, "pular": 0}],

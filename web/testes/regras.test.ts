@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   andar,
+  cepInteiro,
   faixa,
   filtroNaConsulta,
   formatarCep,
@@ -10,6 +11,7 @@ import {
   linhaQueComeca,
   parDaRelacao,
   semAcento,
+  telefoneInteiro,
 } from "../src/regras";
 
 describe("textos", () => {
@@ -19,6 +21,15 @@ describe("textos", () => {
     expect(formatarTelefone("119")).toBe("119");
     expect(formatarCep("13015000")).toBe("13015-000");
     expect(formatarCep("130")).toBe("130");
+  });
+
+  it("não adivinha telefone nem CEP no meio de outro texto", () => {
+    expect(telefoneInteiro("(11) 90000-0001")).toBe("11900000001");
+    expect(telefoneInteiro("11 9999-9999 ramal 2")).toBeNull();
+    expect(telefoneInteiro("9999-9999")).toBeNull();
+    expect(cepInteiro("13015-000")).toBe("13015000");
+    expect(cepInteiro("13.015-000")).toBe("13015000");
+    expect(cepInteiro("13015-000a")).toBeNull();
   });
 
   it("procura sem ligar para acento", () => {
@@ -79,7 +90,7 @@ it("classe usada por mais de uma tela mora em css/", () => {
     .filter((a) => a.endsWith(".vue"))
     .map((a) => {
       const [tela = "", estilo = ""] = readFileSync(new URL(a.replaceAll("\\", "/"), pasta), "utf8").split("<style>");
-      const usa = [...tela.matchAll(/class="([^"]+)"/g)].flatMap((m) => (m[1] ?? "").split(/\s+/));
+      const usa = [...tela.matchAll(/ class="([^"]+)"/g)].flatMap((m) => (m[1] ?? "").split(/\s+/));
       // só a classe que abre o seletor: é ela que a tela cria
       return { a, usa: new Set(usa), cria: [...estilo.matchAll(/^\.([a-z-]+)[^{]*\{/gm)].map((m) => m[1] ?? "") };
     });

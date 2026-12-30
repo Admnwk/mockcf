@@ -6,11 +6,15 @@ use std::error::Error;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::{Duration, Instant};
 
 use axum_server::Handle;
 use clap::Parser;
 use mockcf::{Estado, janela, parar, reservar, rotas, servir, tls};
 use mockcf_core::Banco;
+
+/// Janela que dura menos que isto nao foi fechada por uma pessoa: o navegador nao chegou a mostra-la.
+const JANELA_MINIMA: Duration = Duration::from_secs(2);
 
 /// CRUD de referencia: contatos, categorias e parametros. So' ouve neste computador.
 #[derive(Debug, Parser)]
@@ -93,10 +97,17 @@ async fn rodar(o: Opcoes) -> Result<(), Box<dyn Error>> {
     if o.sem_janela {
         tokio::signal::ctrl_c().await?;
     } else {
-        match janela::abrir(&url, &dados.join("janela"), impressao.as_deref())? {
+        match janela::abrir(&url, &dados, impressao.as_deref())? {
             Some(mut j) => {
+                let abriu = Instant::now();
                 tokio::select! {
-                    fim = j.wait() => { fim?; }
+                    fim = j.fechar() => {
+                        fim?;
+                        if abriu.elapsed() < JANELA_MINIMA {
+                            return Err("a janela fechou assim que abriu. Tente de novo, ou use --sem-janela e abra o \
+                                        endereco no navegador.".into());
+                        }
+                    }
                     sinal = tokio::signal::ctrl_c() => sinal?,
                 }
             }

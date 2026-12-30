@@ -14,7 +14,7 @@
       {{ falha }}
       <q-btn v-if="antiga" flat dense label="Ler de novo" @click="reler" />
     </div>
-    <q-form @submit="salvar">
+    <q-form :inert="gravando" @submit="salvar">
       <div class="cartao">
         <div v-for="p in visiveis" :key="p.chave" class="parametro">
           <div class="parametro-texto">
@@ -65,7 +65,7 @@ import { Notify, type QInput } from "quasar";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { ErroApi, pedir, textoDoErro, type Mudanca, type Parametro } from "@/api/cliente";
-import { confirmar, haDialogo } from "@/componentes/confirmar";
+import { aindaSalvando, confirmar, haDialogo } from "@/componentes/confirmar";
 import { parametros, trocarParametros } from "@/estado";
 import { semAcento } from "@/regras";
 
@@ -122,6 +122,7 @@ async function salvar(): Promise<void> {
 }
 
 async function reler(): Promise<void> {
+  if (mudancas.value.length && !(await confirmar("Descartar as mudanças?", "O que você mudou some, e os parâmetros voltam como estão gravados agora.", "Descartar"))) return;
   try {
     trocarParametros(await pedir<Parametro[]>("GET", "/parametros"));
     falha.value = "";
@@ -131,11 +132,11 @@ async function reler(): Promise<void> {
   }
 }
 
-onBeforeRouteLeave(
-  () =>
-    !mudancas.value.length ||
-    confirmar("Descartar as mudanças?", "Há parâmetros alterados que ainda não foram salvos.", "Descartar"),
-);
+onBeforeRouteLeave(() => {
+  if (gravando.value) return aindaSalvando();
+  if (!mudancas.value.length) return true;
+  return confirmar("Descartar as mudanças?", "Há parâmetros alterados que ainda não foram salvos.", "Descartar");
+});
 
 function aoTeclar(e: KeyboardEvent): void {
   if (!(e.ctrlKey || e.metaKey) || haDialogo()) return;

@@ -23,6 +23,10 @@ pub enum Erro {
     CepNaoEncontrado,
     #[error("Outra pessoa alterou este registro. Abra de novo para ver a versão atual.")]
     RevAntiga,
+    #[error(
+        "Este cadastro já foi criado, mas com dados diferentes dos que estão na tela. Procure na lista antes de salvar de novo."
+    )]
+    ChaveUsada,
     #[error("Já existe uma categoria com esse nome.")]
     CategoriaRepetida,
     #[error("{quantos} contato(s) usam esta categoria. Troque a categoria deles antes de excluir.")]
@@ -52,6 +56,7 @@ impl Erro {
             Self::NaoEncontrado => "nao_encontrado",
             Self::CepNaoEncontrado => "cep_nao_encontrado",
             Self::RevAntiga => "rev_antiga",
+            Self::ChaveUsada => "chave_usada",
             Self::CategoriaRepetida => "categoria_repetida",
             Self::CategoriaEmUso { .. } => "categoria_em_uso",
             Self::Banco(_) | Self::Migracao(_) => "erro_interno",
