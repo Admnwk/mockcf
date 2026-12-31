@@ -70,7 +70,16 @@ priv fn limpas(s: str) -> Vec<u32> {
 pub fn chave_busca(s: str) -> str {
     let partes = nfd(limpas(s))
     partes.retain({ c => !e_marca(c) && !juncao(c) })
-    std.text.lower(em_texto(partes))
+    // um acento solto entre dois espacos sai, e os espacos se encontram
+    let saida: Vec<u32> = []
+    let espaco = false
+    for c in partes {
+        if e_espaco(c) { espaco = true; continue }
+        if espaco && !saida.is_empty() { saida.push(0x20) }
+        espaco = false
+        saida.push(c)
+    }
+    std.text.lower(em_texto(saida))
 }
 
 /// Telefone, CEP e UF, muitas vezes colados de outro lugar: aqui nenhum invisivel tem uso.
@@ -78,6 +87,12 @@ priv fn sem_juncao(s: str) -> str {
     let v = limpas(s)
     v.retain({ c => !juncao(c) })
     em_texto(v)
+}
+
+/// Tira o 55 do Brasil quando o que sobra e' DDD e numero: e' assim que o celular copia um telefone.
+pub fn sem_pais(digitos: str) -> str {
+    if digitos.starts_with("55") && (digitos.len() == 12 || digitos.len() == 13) { return digitos[2..digitos.len()].clone() }
+    digitos.clone()
 }
 
 /// Os digitos da busca quando ela so' tem numero e pontuacao de telefone ou CEP; `None` quando e' texto.
@@ -111,10 +126,12 @@ pub fn livre(campo: str, s: str, maximo: u64) -> str fails { Erro } {
 /// O telefone e' guardado so' com os digitos (DDD e numero). Quem poe parenteses e hifen e' a tela.
 pub fn telefone_valido(s: str) -> str fails { Erro } {
     if sem_juncao(s).is_empty() { return "" }
-    if busca_numerica(s) is .Some(d) {
-        if (d.len() == 10 || d.len() == 11) && !d.starts_with("0") { return d.clone() }
+    if busca_numerica(s) is .Some(digitos) {
+        let d = sem_pais(digitos)
+        // o DDD vai de 11 a 99, e nenhum tem zero
+        if (d.len() == 10 || d.len() == 11) && d.byte(0) != '0' && d.byte(1) != '0' { return d }
     }
-    fail invalido("telefone", "telefone_invalido", "Telefone tem DDD e número, com 10 ou 11 dígitos.")
+    fail invalido("telefone", "telefone_invalido", "Telefone tem DDD (de 11 a 99, sem zero) e número: 10 ou 11 dígitos.")
 }
 
 pub fn cep_valido(s: str) -> str fails { Erro } {

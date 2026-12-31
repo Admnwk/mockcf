@@ -15,6 +15,7 @@ priv struct Opcoes {
 /// O banco desta implementacao. Outro nome, para nunca abrir por engano o do programa em Rust: cada um anota do seu jeito
 /// quais migracoes ja' rodou.
 priv const ARQUIVO: str = "mockcf-blood.db"
+priv const NOME_DAS_COPIAS: str = "mockcf-blood"
 
 priv fn recado(texto: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln("mockcf: $texto") }
 
@@ -29,20 +30,46 @@ pub fn pasta_do_programa(chamado: str) -> Option<str> needs { std.sys.Fs } {
     if aqui { .Some(".") } else { .None }
 }
 
-priv fn atender_no(ouvinte: std.os.Fd, tela: Tela) needs { sql.Db, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError, http.RouteConflict } {
+priv fn atender_no(ouvinte: std.os.Fd, tela: Tela, copias: Copias) needs { sql.Db, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError, http.RouteConflict } {
     let sinais = std.sys.Signals.open([.Int, .Term])?
     defer { sinais.close() ?? () }
     std.sys.Stdio.eprintln("mockcf em http://127.0.0.1:${std.sys.Net.local_port(ouvinte)?}/app/ (Ctrl+C para parar)")
-    provide { App.Mock(tela) } { http.serve_on_signals(ouvinte, sinais, http.ServeOptions {}, { _ => .Continue })? }
+    provide { App.Mock(tela, copias) } { http.serve_on_signals(ouvinte, sinais, http.ServeOptions {}, { _ => .Continue })? }
 }
 
 /// Abre o banco e atende ate' Ctrl+C. Devolve o codigo de saida.
-priv fn abrir(arquivo: str, ouvinte: std.os.Fd, tela: Tela) -> u8 needs { std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { sql.Error } {
-    provide { sql.sqlite.Open(arquivo, .{}) } {
+priv fn abrir(copias: Copias, ouvinte: std.os.Fd, tela: Tela) -> u8 needs { std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { sql.Error } {
+    // antes de abrir: nem o arquivo do banco se cria
+    try {
+        if banco_sumiu(copias)? {
+            recado("O arquivo do banco sumiu, mas ha' copias dele na pasta \"copias\". Tire os arquivos \"-wal\" e \"-shm\" que sobraram e ponha a copia mais nova no lugar do banco. Para comecar do zero, tire tambem essa pasta.")
+            return 1
+        }
+    } catch {
+        std.sys.IoError { kind, .. } => {
+            recado("nao consegui ler a pasta do banco ($kind)")
+            return 1
+        },
+    }
+    provide { sql.sqlite.Open(copias.banco, .{}) } {
         // o padrao da biblioteca pode perder as ultimas gravacoes numa queda de energia
         sql.sqlite.Sqlite.pragma_exec("synchronous = FULL")?
-        preparar_banco()?
-        try { try { atender_no(ouvinte, tela)?; 0 } catch {
+        // banco que ja' tem dados e vai mudar de estrutura: sem a copia, nao muda
+        let antes = try { preparar_com_copia(copias)? } catch {
+            std.sys.IoError { kind, .. } => {
+                recado("nao consegui copiar o banco antes de atualizar ($kind). Nada foi mudado")
+                return 1
+            },
+            _ => ?,
+        }
+        // o banco que nasceu agora so' tem o exemplo: nao ha' o que copiar. A falha nao impede o programa de abrir
+        if antes > 0 {
+            try { try { copia_do_dia(copias)? } catch {
+                std.sys.IoError { kind, .. } => recado("a copia do dia nao saiu ($kind)"),
+                _ => ?,
+            } } catch { e => recado("a copia do dia nao saiu ($e)") }
+        }
+        try { try { atender_no(ouvinte, tela, copias)?; 0 } catch {
             std.sys.IoError { kind, .. } => { recado("parei de atender por uma falha de rede ($kind)"); 1 },
             _ => ?,
         } } catch { e => { recado("a tabela de rotas tem erro ($e)"); 1 } }
@@ -68,9 +95,18 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
         let tela = try { std.sys.Fs.make_dir_all(dados)?; Tela.ler(o.tela ?? std.path.join(base, "../web/dist"))? } catch {
             std.sys.IoError { kind, .. } => { recado("nao consegui usar as pastas pedidas ($kind)"); return 1 },
         }
-        try { try { abrir(std.path.join(dados, ARQUIVO), ouvinte, tela)? } catch {
+        let copias = Copias { banco: std.path.join(dados, ARQUIVO), pasta: std.path.join(dados, "copias"), nome: NOME_DAS_COPIAS }
+        try { try { abrir(copias, ouvinte, tela)? } catch {
             sql.Error.Busy => { recado("o banco esta' aberto em outro programa"); 1 },
-            sql.Error.MigrationMismatch { .. } => { recado("o banco e' de outra versao do programa"); 1 },
+            sql.Error.MigrationMismatch { version } => {
+                // acima do que se conhece: programa velho. Senao, a estrutura anotada nao e' a deste programa
+                recado(if version > ULTIMA_VERSAO {
+                    "Este banco e' de uma versao mais nova do programa. Atualize o programa para abrir."
+                } else {
+                    "nao foi possivel preparar o banco de dados"
+                })
+                1
+            },
             _ => ?,
         } } catch { e => { recado("nao consegui abrir o banco ($e)"); 1 } }
     }

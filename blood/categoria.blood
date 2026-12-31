@@ -76,6 +76,11 @@ priv fn ler_categoria(tx: sql.Tx, id: i64) -> Categoria needs { sql.Db } fails {
     tx.query_opt<Categoria>(sql"${sql.frag(CATEGORIA_COLUNAS)} WHERE g.id = $id")? ?? fail nao_encontrado()
 }
 
+/// O que esta' gravado e' o que este pedido gravaria? So' assim repetir o pedido pode responder que deu certo.
+priv fn mesma_categoria(nome: str, e: CategoriaEntrada, c: Categoria) -> bool {
+    c.nome == nome && c.cor == e.cor && c.ativa == e.ativa
+}
+
 /// Confere e grava na mesma transacao. O `UNIQUE` da tabela e' a segunda trava.
 priv fn conferir_nome_livre(tx: sql.Tx, nome_busca: str, menos: i64) needs { sql.Db } fails { Erro, sql.Error } {
     if tx.scalar<bool>(sql"SELECT EXISTS (SELECT 1 FROM categorias WHERE nome_busca = $nome_busca AND id <> $menos)")? {
@@ -91,10 +96,10 @@ pub fn criar_categoria(e: CategoriaEntrada) -> (Categoria, bool) needs { sql.Db 
     sql.tx_write { mut tx =>
         if repetido(tx, sql"SELECT id FROM categorias", chave)? is .Some(id) {
             let ja = ler_categoria(tx, id)?
-            // so' o mesmo pedido pode ouvir que deu certo
-            if ja.nome != nome || ja.cor != e.cor || ja.ativa != e.ativa { fail chave_usada() }
+            if !mesma_categoria(nome, e, ja) { fail chave_usada() }
             (ja, false)
         } else {
+            conferir_chave(tx, "categorias", chave)?
             conferir_nome_livre(tx, busca, 0)?
             let nova = tx.returning_one<Nascido>(sql"INSERT INTO categorias (nome, nome_busca, cor, ativa, chave) VALUES ($nome, $busca, ${e.cor}, ${e.ativa}, $chave) RETURNING id")?
             (ler_categoria(tx, nova.id)?, true)
@@ -107,10 +112,15 @@ pub fn alterar_categoria(id: i64, e: CategoriaEntrada) -> Categoria needs { sql.
     let rev = rev_obrigatoria(e.rev)?
     let busca = chave_busca(nome)
     sql.tx_write { mut tx =>
-        if ler_categoria(tx, id)?.rev != rev { fail rev_antiga() }
-        conferir_nome_livre(tx, busca, id)?
-        let _ = tx.exec(sql"UPDATE categorias SET nome = $nome, nome_busca = $busca, cor = ${e.cor}, ativa = ${e.ativa}, rev = rev + 1 WHERE id = $id")?
-        ler_categoria(tx, id)?
+        let atual = ler_categoria(tx, id)?
+        if mesma_categoria(nome, e, atual) && ja_gravado(atual.rev, rev) {
+            atual
+        } else {
+            if atual.rev != rev { fail rev_antiga() }
+            conferir_nome_livre(tx, busca, id)?
+            let _ = tx.exec(sql"UPDATE categorias SET nome = $nome, nome_busca = $busca, cor = ${e.cor}, ativa = ${e.ativa}, rev = rev + 1 WHERE id = $id")?
+            ler_categoria(tx, id)?
+        }
     }?
 }
 
@@ -119,6 +129,7 @@ pub fn excluir_categoria(id: i64, rev: i64) needs { sql.Db } fails { Erro, sql.E
         let atual = ler_categoria(tx, id)?
         if atual.rev != rev { fail rev_antiga() }
         if atual.uso > 0 { fail categoria_em_uso(atual.uso) }
+        let _ = tx.exec(sql"INSERT INTO chaves_excluidas (cadastro, chave) SELECT 'categorias', chave FROM categorias WHERE id = $id AND chave IS NOT NULL")?
         let _ = tx.exec(sql"DELETE FROM categorias WHERE id = $id")?
     }?
 }

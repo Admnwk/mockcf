@@ -32,6 +32,12 @@ pub struct Recorte { pub pagina: i64, pub paginas: i64, pub pular: i64 }
 @derive(Copy, sql.Row)
 pub struct Nascido { pub id: i64 }
 
+/// Com os dados pedidos ja' gravados, `vista` serve em dois casos: e' a versao de agora, e nada mudou (gravar subiria a
+/// versao a' toa e tiraria a vez de quem esta' com a ficha aberta); ou e' a de logo antes, e este pedido ja' gravou, so' que
+/// a resposta se perdeu. A conta e' em `atual`, que vem do banco: `vista` e' qualquer numero, e conta estourada encerra o
+/// programa.
+pub fn ja_gravado(atual: i64, vista: i64) -> bool { atual == vista || atual - 1 == vista }
+
 pub fn por_pagina_valido(n: i64) -> i64 fails { Erro } {
     if n == 10 || n == 20 || n == 50 { return n }
     fail invalido("por_pagina", "por_pagina_invalido", "A lista mostra 10, 20 ou 50 registros por página.")

@@ -80,7 +80,7 @@ priv fn conferir_contato(e: ContatoEntrada) -> ContatoPronto fails { Erro } {
     }
 }
 
-/// O registro que ja' existe e' o que este pedido criaria? So' assim repetir a `chave` pode responder que deu certo.
+/// O que esta' gravado e' o que este pedido gravaria? So' assim repetir o pedido pode responder que deu certo.
 priv fn mesmo_contato(p: ContatoPronto, e: ContatoEntrada, c: Contato) -> bool {
     p.nome == c.nome && p.telefone == c.telefone && p.cep == c.cep && p.logradouro == c.logradouro && p.bairro == c.bairro
         && p.cidade == c.cidade && p.uf == c.uf && e.categoria_id == c.categoria_id && e.ativo == c.ativo
@@ -92,11 +92,16 @@ priv fn onde_contato(f: ContatoFiltro) -> sql.Query {
     let onde = sql"WHERE 1 = 1"
     if f.so_ativos { onde = sql"$onde AND c.ativo = 1" }
     if f.categoria_id is .Some(id) { onde = sql"$onde AND c.categoria_id = $id" }
-    // so' numero e pontuacao procura em telefone e CEP; o resto, em nome e cidade
-    // `instr` em vez de `LIKE`: `%` e `_` digitados sao letras comuns
-    if busca_numerica(f.q) is .Some(d) { return sql"$onde AND (instr(c.telefone, $d) > 0 OR instr(c.cep, $d) > 0)" }
     let q = chave_busca(f.q)
-    if q.is_empty() { onde } else { sql"$onde AND (instr(c.nome_busca, $q) > 0 OR instr(c.cidade_busca, $q) > 0)" }
+    if q.is_empty() { return onde }
+    // `instr` em vez de `LIKE`: `%` e `_` digitados sao letras comuns
+    let textos = sql"instr(c.nome_busca, $q) > 0 OR instr(c.cidade_busca, $q) > 0"
+    // so' numero e pontuacao procura tambem em telefone e CEP, que o banco guarda sem pontuacao
+    if busca_numerica(f.q) is .Some(digitos) {
+        let d = sem_pais(digitos)
+        return sql"$onde AND ($textos OR instr(c.telefone, $d) > 0 OR instr(c.cep, $d) > 0)"
+    }
+    sql"$onde AND ($textos)"
 }
 
 pub fn listar_contatos(f: ContatoFiltro, por_pagina: i64, pedida: i64) -> Lista<Contato> needs { sql.Db } fails { Erro, sql.Error } {
@@ -149,6 +154,7 @@ pub fn criar_contato(e: ContatoEntrada) -> (Contato, bool) needs { sql.Db } fail
             if !mesmo_contato(p, e, ja) { fail chave_usada() }
             (ja, false)
         } else {
+            conferir_chave(tx, "contatos", chave)?
             conferir_categoria(tx, e.categoria_id, .None)?
             let novo = tx.returning_one<Nascido>(sql"""
                 INSERT INTO contatos (nome, nome_busca, telefone, cep, logradouro,
@@ -166,21 +172,26 @@ pub fn alterar_contato(id: i64, e: ContatoEntrada) -> Contato needs { sql.Db } f
     let rev = rev_obrigatoria(e.rev)?
     sql.tx_write { mut tx =>
         let atual = ler_contato(tx, id)?
-        if atual.rev != rev { fail rev_antiga() }
-        conferir_categoria(tx, e.categoria_id, atual.categoria_id)?
-        let _ = tx.exec(sql"""
-            UPDATE contatos SET nome = ${p.nome}, nome_busca = ${p.nome_busca}, telefone = ${p.telefone},
-            cep = ${p.cep}, logradouro = ${p.logradouro}, bairro = ${p.bairro}, cidade = ${p.cidade},
-            cidade_busca = ${p.cidade_busca}, uf = ${p.uf}, categoria_id = ${e.categoria_id}, ativo = ${e.ativo},
-            rev = rev + 1 WHERE id = $id
-            """)?
-        ler_contato(tx, id)?
+        if mesmo_contato(p, e, atual) && ja_gravado(atual.rev, rev) {
+            atual
+        } else {
+            if atual.rev != rev { fail rev_antiga() }
+            conferir_categoria(tx, e.categoria_id, atual.categoria_id)?
+            let _ = tx.exec(sql"""
+                UPDATE contatos SET nome = ${p.nome}, nome_busca = ${p.nome_busca}, telefone = ${p.telefone},
+                cep = ${p.cep}, logradouro = ${p.logradouro}, bairro = ${p.bairro}, cidade = ${p.cidade},
+                cidade_busca = ${p.cidade_busca}, uf = ${p.uf}, categoria_id = ${e.categoria_id}, ativo = ${e.ativo},
+                rev = rev + 1 WHERE id = $id
+                """)?
+            ler_contato(tx, id)?
+        }
     }?
 }
 
 pub fn excluir_contato(id: i64, rev: i64) needs { sql.Db } fails { Erro, sql.Error } {
     sql.tx_write { mut tx =>
         if ler_contato(tx, id)?.rev != rev { fail rev_antiga() }
+        let _ = tx.exec(sql"INSERT INTO chaves_excluidas (cadastro, chave) SELECT 'contatos', chave FROM contatos WHERE id = $id AND chave IS NOT NULL")?
         let _ = tx.exec(sql"DELETE FROM contatos WHERE id = $id")?
     }?
 }

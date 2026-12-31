@@ -59,12 +59,46 @@ CREATE TABLE sementes (
 ) STRICT;
 "#
 
+/// A mesma de `crates/core/migracoes/0002_chaves_e_ordem.sql`.
+pub const ESTRUTURA_2: str = r#"-- A `chave` de quem foi excluido: a repeticao atrasada do pedido de criacao nao traz o registro de volta.
+CREATE TABLE chaves_excluidas (
+    cadastro TEXT NOT NULL CHECK (cadastro IN ('contatos', 'categorias')),
+    chave    TEXT NOT NULL,
+    PRIMARY KEY (cadastro, chave)
+) STRICT;
+
+-- A lista de uma categoria ja' sai na ordem, sem ordenar tudo a cada pagina.
+DROP INDEX contatos_categoria;
+CREATE INDEX contatos_categoria ON contatos (categoria_id, nome_busca, id);
+
+-- O texto de procurar ficava com um espaco a mais quando havia um acento solto ao lado dele. As tres trocas juntam qualquer
+-- quantidade de espacos num so'. Duas categorias que so' se distinguiam por isso ficam como estao: o nome nao pode repetir.
+UPDATE contatos SET nome_busca = trim(replace(replace(replace(nome_busca, ' ', ' |'), '| ', ''), ' |', ' '))
+WHERE (instr(nome_busca, '  ') > 0 OR nome_busca <> trim(nome_busca)) AND instr(nome_busca, '|') = 0;
+UPDATE contatos SET cidade_busca = trim(replace(replace(replace(cidade_busca, ' ', ' |'), '| ', ''), ' |', ' '))
+WHERE (instr(cidade_busca, '  ') > 0 OR cidade_busca <> trim(cidade_busca)) AND instr(cidade_busca, '|') = 0;
+UPDATE OR IGNORE categorias SET nome_busca = trim(replace(replace(replace(nome_busca, ' ', ' |'), '| ', ''), ' |', ' '))
+WHERE (instr(nome_busca, '  ') > 0 OR nome_busca <> trim(nome_busca)) AND instr(nome_busca, '|') = 0;
+"#
+
+/// A versao da estrutura que este programa conhece.
+pub const ULTIMA_VERSAO: i64 = 2
+
+/// A ultima migracao que o banco ja' tem; 0: nasceu agora.
+pub fn versao_gravada() -> i64 needs { sql.Db } fails { sql.Error } {
+    if !sql"SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE name = 'schema_migrations')".scalar<bool>()? { return 0 }
+    sql"SELECT COALESCE(MAX(version), 0) FROM schema_migrations".scalar<i64>()?
+}
+
 /// Deixa o banco pronto: estrutura na versao do programa, parametros criados e dados de exemplo na primeira vez.
 pub fn preparar_banco() needs { sql.Db } fails { sql.Error } {
-    let _ = sql.migrate([sql.Migration { version: 1, name: "inicio", up: ESTRUTURA }])?
     // banco de um programa mais novo: gravar nele com as regras de hoje poderia estragar o que so' o outro entende
-    let gravada = sql"SELECT COALESCE(MAX(version), 0) FROM schema_migrations".scalar<i64>()?
-    if gravada > 1 { fail sql.Error.MigrationMismatch { version: gravada } }
+    let gravada = versao_gravada()?
+    if gravada > ULTIMA_VERSAO { fail sql.Error.MigrationMismatch { version: gravada } }
+    let _ = sql.migrate([
+        sql.Migration { version: 1, name: "inicio", up: ESTRUTURA },
+        sql.Migration { version: ULTIMA_VERSAO, name: "chaves_e_ordem", up: ESTRUTURA_2 },
+    ])?
     sql.tx_write { mut tx =>
         garantir_parametros(tx)?
         semear(tx)?
@@ -77,14 +111,33 @@ pub fn repetido(tx: sql.Tx, tabela: sql.Query, chave: Option<str>) -> Option<i64
     tx.scalar_opt<i64>(sql"$tabela WHERE chave = $c")?
 }
 
-@derive(Copy, std.Json, sql.Row)
-pub struct Resumo { pub contatos: i64, pub ativos: i64, pub categorias: i64 }
+/// Recusa a `chave` de um registro que ja' foi excluido: a repeticao atrasada do pedido de criacao o traria de volta.
+/// `cadastro` e' `contatos` ou `categorias`.
+pub fn conferir_chave(tx: sql.Tx, cadastro: str, chave: Option<str>) needs { sql.Db } fails { Erro, sql.Error } {
+    let .Some(c) = chave else { return }
+    if tx.scalar<bool>(sql"SELECT EXISTS (SELECT 1 FROM chaves_excluidas WHERE cadastro = $cadastro AND chave = $c)")? {
+        fail chave_excluida()
+    }
+}
 
-pub fn ler_resumo() -> Resumo needs { sql.Db } fails { sql.Error } {
-    sql"""
+@derive(Copy, sql.Row)
+priv struct Contagem { contatos: i64, ativos: i64, categorias: i64 }
+
+@derive(std.Json)
+pub struct Resumo {
+    pub contatos: i64,
+    pub ativos: i64,
+    pub categorias: i64,
+    /// O dia da copia mais nova do banco, como `2026-12-31`. Vazio: ainda nao ha' nenhuma.
+    pub ultima_copia: Option<str>,
+}
+
+pub fn ler_resumo(copias: Copias) -> Resumo needs { sql.Db, std.sys.Clock, std.sys.Fs } fails { sql.Error, std.sys.IoError } {
+    let c = sql"""
         SELECT (SELECT COUNT(*) FROM contatos) AS contatos, (SELECT COUNT(*) FROM contatos WHERE ativo = 1) AS ativos,
         (SELECT COUNT(*) FROM categorias) AS categorias
-        """.query_one<Resumo>()?
+        """.query_one<Contagem>()?
+    Resumo { contatos: c.contatos, ativos: c.ativos, categorias: c.categorias, ultima_copia: ultima_copia(copias)? }
 }
 
 /// Endereco da tabela local. Sao dados de exemplo: nenhum pedido sai da maquina.

@@ -28,12 +28,13 @@ pub fn resposta_de_erro(status: u16, codigo: str, mensagem: str, campo: Option<s
 pub fn status_do_erro(codigo: str) -> u16 {
     match codigo {
         "nao_encontrado" | "cep_nao_encontrado" => 404,
-        "rev_antiga" | "chave_usada" | "categoria_repetida" | "categoria_em_uso" => 409,
+        "rev_antiga" | "chave_usada" | "chave_excluida" | "categoria_repetida" | "categoria_em_uso" => 409,
         _ => 422,
     }
 }
 
 pub fn pedido_invalido(status: u16) -> Falha {
+    if status == 413 { return Falha { status, codigo: "pedido_grande", mensagem: "O pedido é grande demais." } }
     Falha { status, codigo: "pedido_invalido", mensagem: "O pedido veio com um campo faltando, sobrando ou no formato errado." }
 }
 

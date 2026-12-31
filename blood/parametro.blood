@@ -58,6 +58,18 @@ pub fn catalogo() -> Vec<Parametro> {
             opcoes: [Opcao { valor: "escuro", rotulo: "Escuro" }, Opcao { valor: "claro", rotulo: "Claro" }],
             padrao: "escuro", valor: "escuro", rev: 1,
         },
+        Parametro {
+            chave: "copia_diaria", guia: "Cópia do banco", titulo: "Cópia diária",
+            explicacao: "Uma vez por dia de uso, guarda uma cópia do banco na pasta \"copias\", ao lado dele.",
+            tipo: "liga", opcoes: [], padrao: "sim", valor: "sim", rev: 1,
+        },
+        Parametro {
+            chave: "copias_guardadas", guia: "Cópia do banco", titulo: "Cópias guardadas",
+            explicacao: "De quantos dias ficam as cópias. Quando entra uma nova, a mais velha que passa da conta é apagada.",
+            tipo: "opcao",
+            opcoes: [Opcao { valor: "3", rotulo: "3" }, Opcao { valor: "7", rotulo: "7" }, Opcao { valor: "15", rotulo: "15" }, Opcao { valor: "30", rotulo: "30" }],
+            padrao: "7", valor: "7", rev: 1,
+        },
     ]
 }
 
@@ -76,6 +88,30 @@ pub fn valor_do_parametro(p: Parametro, valor: str) -> str fails { Erro } {
     limpo
 }
 
+/// O valor gravado, se este programa o conhece; senao, o de fabrica. Uma versao mais nova pode ter gravado uma opcao que
+/// aqui nao existe, e isso nao pode parar a lista.
+priv fn conhecido(p: Parametro, gravado: str) -> str {
+    try { valor_do_parametro(p, gravado)? } catch { Erro { .. } => p.padrao.clone() }
+}
+
+/// O valor em uso de um parametro do catalogo.
+pub fn valor_em_uso(chave: str) -> str needs { sql.Db } fails { sql.Error } {
+    let todos = catalogo()
+    let .Some(i) = todos.find_index({ p => p.chave == chave }) else { fail sql.Error.NotFound }
+    conhecido(todos[i], sql"SELECT valor FROM parametros WHERE chave = $chave".scalar<str>()?)
+}
+
+/// Quantas copias do dia guardar. `.None`: o valor gravado nao e' deste programa. O de fabrica nao serve aqui, porque
+/// apagaria copia que a versao mais nova mandou guardar.
+pub fn copias_guardadas() -> Option<u64> needs { sql.Db } fails { sql.Error } {
+    let todos = catalogo()
+    let .Some(i) = todos.find_index({ p => p.chave == "copias_guardadas" }) else { fail sql.Error.NotFound }
+    let gravado = sql"SELECT valor FROM parametros WHERE chave = 'copias_guardadas'".scalar<str>()?
+    let valor = try { valor_do_parametro(todos[i], gravado)? } catch { Erro { .. } => return .None }
+    let numero: Option<u64> = try std.num.parse_u64(valor)
+    numero
+}
+
 /// Cria no banco o que o catalogo tem de novo, com o valor padrao.
 pub fn garantir_parametros(tx: sql.Tx) needs { sql.Db } fails { sql.Error } {
     for p in catalogo() {
@@ -87,7 +123,7 @@ priv fn ler_parametros(tx: sql.Tx) -> Vec<Parametro> needs { sql.Db } fails { sq
     let todos = catalogo()
     for p in mut todos {
         let g = tx.query_one<Gravado>(sql"SELECT valor, rev FROM parametros WHERE chave = ${p.chave}")?
-        p.valor = g.valor.clone()
+        p.valor = conhecido(p, g.valor)
         p.rev = g.rev
     }
     todos
@@ -99,8 +135,7 @@ pub fn listar_parametros() -> Vec<Parametro> needs { sql.Db } fails { sql.Error 
 
 /// Quantas linhas a lista mostra quando o pedido nao diz.
 pub fn por_pagina_padrao() -> i64 needs { sql.Db } fails { Erro, sql.Error } {
-    let valor = sql"SELECT valor FROM parametros WHERE chave = 'por_pagina'".scalar<str>()?
-    std.num.parse_i64(valor) ?? fail invalido("por_pagina", "valor_invalido", "O parâmetro \"Registros por página\" está com um valor inválido.")
+    std.num.parse_i64(valor_em_uso("por_pagina")?) ?? fail invalido("por_pagina", "valor_invalido", "O parâmetro \"Registros por página\" está com um valor inválido.")
 }
 
 /// Grava tudo ou nada: um valor recusado ou uma versao antiga desfaz os outros.
@@ -112,9 +147,12 @@ pub fn gravar_parametros(mudancas: [Mudanca]) -> Vec<Parametro> needs { sql.Db }
                 fail invalido("chave", "parametro_desconhecido", "Este parâmetro não existe.")
             }
             let valor = valor_do_parametro(todos[i], m.valor)?
-            if tx.exec(sql"UPDATE parametros SET valor = $valor, rev = rev + 1 WHERE chave = ${m.chave} AND rev = ${m.rev}")? == 0 {
-                fail rev_antiga()
-            }
+            let g = tx.query_one<Gravado>(sql"SELECT valor, rev FROM parametros WHERE chave = ${m.chave}")?
+            // compara com o que esta' no banco, nao com o que se mostra: escolher o de fabrica por cima de um valor
+            // desconhecido tem de gravar
+            if valor == g.valor && ja_gravado(g.rev, m.rev) { continue }
+            if g.rev != m.rev { fail rev_antiga() }
+            let _ = tx.exec(sql"UPDATE parametros SET valor = $valor, rev = rev + 1 WHERE chave = ${m.chave}")?
         }
         ler_parametros(tx)?
     }?
