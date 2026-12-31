@@ -785,6 +785,15 @@ fn ficha_a_espera_do_cep_nunca_fica_presa(cx: &mut TestAppContext) {
     });
     p.ate("a releitura", |_, cx| !ficha.read(cx).sujo(cx));
     assert_eq!(p.procurar("")[0].rev, 2);
+    // o que se digita depois de pedir a releitura nao some calado
+    p.sem_esperar(|w, cx| {
+        ficha.update(cx, |f, cx| f.ler(w, cx));
+        w.click("cidade", cx);
+        w.press("ctrl-a", cx);
+        w.input("Belém", cx);
+    });
+    p.ate("a resposta", |_, cx| !ficha.read(cx).lendo());
+    assert_eq!(p.valor("cidade"), "Belém");
 }
 
 #[gpui_kit::test]

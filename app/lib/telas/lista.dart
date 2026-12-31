@@ -175,6 +175,7 @@ class _ListaState extends State<Lista> {
         ),
       ),
     );
+    await rastro.aCaminho;
     if (!mounted) return;
     _escolhido = rastro.id;
     final posicao = rastro.posicao;

@@ -513,6 +513,22 @@ void jornadas() {
     expect(chave('nome-$linha').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('voltar logo depois de salvar leva ao lugar novo', (t) async {
+    final p = await Prova.nova(t);
+    await p.abrirLinha(0);
+    final solta = Completer<void>();
+    p.nucleo.depois = (pedido) =>
+        pedido == 'vizinhos' ? solta.future : Future.value();
+    await p.digitar('nome', 'Rita Zz');
+    await p.tocar('salvar');
+    await p.ateTexto('Salvo.');
+    await p.voltar();
+    await p.ate('a lista', () => !p.existe('salvar'));
+    solta.complete();
+    await p.ateFaixa('21–40 de 45');
+    expect(_acesa(p, p.nomes().indexOf('Rita Zz')), isTrue);
+  });
+
   testWidgets('dois toques abrem uma ficha só', (t) async {
     final p = await Prova.nova(t);
     await t.tap(chave('nome-0'));

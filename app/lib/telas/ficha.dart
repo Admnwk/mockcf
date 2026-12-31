@@ -23,6 +23,9 @@ import '../tema.dart';
 class Rastro {
   int? id;
   int? posicao;
+
+  /// O lugar de um registro que acabou de ser salvo, ainda por chegar.
+  Future<void>? aCaminho;
 }
 
 /// A ficha de um registro, montada pelo dicionário.
@@ -228,16 +231,17 @@ class _FichaState extends State<Ficha> {
     _ => null,
   };
 
-  /// O nome pode ter mudado de lugar na ordem.
+  /// O nome pode ter mudado de lugar na ordem. Quem já voltou para a lista também precisa saber para onde.
   Future<void> _atualizarLugar(int id) async {
     final vez = ++_vez;
+    final rastro = widget.rastro
+      ..id = id
+      ..posicao = null;
     try {
       final v = await _lerVizinhos(id);
-      if (!mounted || vez != _vez) return;
-      setState(() {
-        _vizinhos = v;
-        _deixarRastro();
-      });
+      if (vez != _vez) return;
+      rastro.posicao = v.posicao;
+      if (mounted) setState(() => _vizinhos = v);
     } catch (e) {
       final falha = _falhaDe(e);
       if (mounted && vez == _vez) setState(() => _falha = falha);
@@ -281,10 +285,9 @@ class _FichaState extends State<Ficha> {
         _encher(salvo);
         _id = salvo.id;
       });
-      _deixarRastro();
       avisar(context, 'Salvo.');
       // sem esperar: já está salvo, e a pessoa pode sair ou salvar de novo
-      _atualizarLugar(salvo.id);
+      widget.rastro.aCaminho = _atualizarLugar(salvo.id);
     } catch (e) {
       final campo = e is Falha ? e.campo : null;
       final falha = _falhaDe(e);

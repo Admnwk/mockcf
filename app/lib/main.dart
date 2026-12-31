@@ -36,8 +36,23 @@ bool aoFalhar(Object erro, StackTrace pilha) {
   return true;
 }
 
+/// O que falha de uma vez, num toque ou ao desenhar, chega por outro caminho.
+void aoFalharNaTela(FlutterErrorDetails d) {
+  FlutterError.presentError(d);
+  if (d.silent) return;
+  // pode ter sido no meio de um desenho, quando a tela ainda não aceita um recado
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      recados.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(textoDoErro(d.exception))));
+    })
+    ..scheduleFrame();
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   PlatformDispatcher.instance.onError = aoFalhar;
+  FlutterError.onError = aoFalharNaTela;
   runApp(const Aplicativo(pasta: preparar));
 }

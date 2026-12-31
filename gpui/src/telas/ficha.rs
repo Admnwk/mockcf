@@ -316,6 +316,11 @@ impl Ficha {
         self.falha = Some(f);
     }
 
+    #[cfg(test)]
+    pub(super) fn lendo(&self) -> bool {
+        self.leitura.is_some()
+    }
+
     pub(super) fn ler(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // a releitura trocaria os campos debaixo do que se grava
         if self.gravando {
@@ -330,10 +335,17 @@ impl Ficha {
         let pedido = self
             .servicos
             .abrir_registro(self.qual, id, self.filtro.clone());
+        let antes = self.pronta.then(|| self.modelo(cx));
         self.leitura = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
             na_tela(this.update_in(cx, |this, window, cx| {
                 this.leitura = None;
+                // o que se digitou depois do pedido vale mais que ele: trocar os campos agora o apagaria sem aviso
+                if antes.is_some_and(|a| this.modelo(cx) != a) {
+                    avisar_erro("Não troquei: você mudou um campo.", window, cx);
+                    cx.notify();
+                    return;
+                }
                 match r {
                     Ok(Aberto {
                         registro,

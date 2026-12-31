@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockcf/aplicativo.dart';
-import 'package:mockcf/main.dart' show aoFalhar, preparar;
+import 'package:mockcf/main.dart' show aoFalhar, aoFalharNaTela, preparar;
 import 'package:mockcf/ponte/api.dart';
 import 'package:mockcf/ponte/frb_generated.dart';
 import 'package:mockcf/registro.dart';
@@ -131,6 +131,28 @@ void main() {
     await p.peloMenu('menu-resumo');
     await p.ate('o resumo', () => p.existe('resumo-Contatos'));
     conferir('resumo-Contatos');
+  });
+
+  testWidgets('falha no meio de um toque também aparece', (t) async {
+    final antes = FlutterError.onError;
+    await t.pumpWidget(
+      MaterialApp(
+        scaffoldMessengerKey: recados,
+        home: Scaffold(
+          body: TextButton(
+            onPressed: () => throw StateError('no toque'),
+            child: const Text('Tocar'),
+          ),
+        ),
+      ),
+    );
+    FlutterError.onError = aoFalharNaTela;
+    await t.tap(find.text('Tocar'));
+    await t.pump();
+    await t.pump();
+    FlutterError.onError = antes;
+    expect(find.textContaining('Algo deu errado'), findsOneWidget);
+    expect(find.textContaining('no toque'), findsNothing);
   });
 
   testWidgets('em pé, a barra sobe com o teclado', (t) async {
