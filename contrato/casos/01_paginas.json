@@ -91,6 +91,18 @@
       }
     },
     {
+      "faz": "pagina cheia nao inventa outra vazia",
+      "pede": "GET /contatos?q=ma&por_pagina=10",
+      "status": 200,
+      "confere": {
+        "/total": 10,
+        "/paginas": 1,
+        "/itens": {
+          "$tamanho": 10
+        }
+      }
+    },
+    {
       "faz": "lista vazia tem uma pagina",
       "pede": "GET /contatos?q=naoexiste",
       "status": 200,

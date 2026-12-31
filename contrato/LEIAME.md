@@ -30,7 +30,7 @@ O executor confere em cada passo, sem o cenário pedir:
 - O corpo vem como `application/json`.
 - Os cabeçalhos de proteção vêm sempre, no erro também: `content-security-policy` com `frame-ancestors 'none'`,
   `x-content-type-options`, `x-frame-options`, `referrer-policy`, `cross-origin-opener-policy`,
-  `cross-origin-resource-policy`, `cache-control: no-store` e `x-request-id`.
+  `cross-origin-resource-policy`, `cache-control: no-store` e `x-request-id`, com um número diferente a cada pedido.
 
 ## Face sem servidor
 

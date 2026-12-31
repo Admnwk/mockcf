@@ -266,6 +266,41 @@
       "faz": "limpa",
       "pede": "DELETE /contatos/{id}?rev=1",
       "status": 204
+    },
+    {
+      "faz": "o que nao aparece na tela nao fica no nome, e a juncao dos emojis fica",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "‮Zz O​culto 👨‍👧 ‍Fim",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "confere": {
+        "/nome": "Zz Oculto 👨‍👧 Fim"
+      },
+      "guarda": {
+        "id": "/id"
+      }
+    },
+    {
+      "faz": "e a busca acha sem elas",
+      "pede": "GET /contatos?q=zz%20oculto",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      }
+    },
+    {
+      "faz": "limpa de novo",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "status": 204
     }
   ]
 }

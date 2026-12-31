@@ -48,6 +48,66 @@
       }
     },
     {
+      "faz": "letra com um caractere que nao aparece",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Z​",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome"
+      }
+    },
+    {
+      "faz": "letra com uma juncao",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Z‍",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome"
+      }
+    },
+    {
+      "faz": "so' acentos soltos",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "́́",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome"
+      }
+    },
+    {
       "faz": "nome comprido demais",
       "pede": "POST /contatos",
       "corpo": {

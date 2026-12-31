@@ -13,7 +13,8 @@
       "guarda": {
         "r0": "/0/rev",
         "r1": "/1/rev",
-        "r3": "/3/rev"
+        "r3": "/3/rev",
+        "r2": "/2/rev"
       }
     },
     {
@@ -282,6 +283,39 @@
       "confere": {
         "/0/valor": "Mock CF",
         "/1/valor": "20"
+      }
+    },
+    {
+      "faz": "liga e desliga: desliga",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "mascara_telefone",
+          "valor": "nao",
+          "rev": "$r2"
+        }
+      ],
+      "status": 200,
+      "confere": {
+        "/2/valor": "nao"
+      },
+      "guarda": {
+        "r2": "/2/rev"
+      }
+    },
+    {
+      "faz": "e liga de novo",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "mascara_telefone",
+          "valor": "sim",
+          "rev": "$r2"
+        }
+      ],
+      "status": 200,
+      "confere": {
+        "/2/valor": "sim"
       }
     }
   ]

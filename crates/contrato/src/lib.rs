@@ -7,7 +7,7 @@
 
 mod descricao;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
@@ -137,25 +137,34 @@ pub fn rodar(base: &str, descricao: &Descricao, cenario: &Cenario) -> Result<(),
         ("base".to_owned(), json!(base)),
         ("porta".to_owned(), json!(porta.to_string())),
     ]);
+    let mut numeros = BTreeSet::new();
     for passo in &cenario.passos {
-        um_passo(&agente, base, descricao, passo, &mut guardado).map_err(|causa| {
-            FalhaContrato::Passo {
+        um_passo(&agente, base, descricao, passo, &mut guardado)
+            .and_then(|numero| {
+                // com o numero repetido, o erro da tela nao leva a um pedido so' no registro
+                if numeros.contains(&numero) {
+                    return Err(format!("o x-request-id {numero} ja' foi de outro pedido"));
+                }
+                numeros.insert(numero);
+                Ok(())
+            })
+            .map_err(|causa| FalhaContrato::Passo {
                 cenario: cenario.nome.clone(),
                 passo: passo.faz.clone(),
                 causa,
-            }
-        })?;
+            })?;
     }
     Ok(())
 }
 
+/// Devolve o numero que o servidor deu ao pedido.
 fn um_passo(
     agente: &Agent,
     base: &str,
     descricao: &Descricao,
     passo: &Passo,
     guardado: &mut Guardado,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let (metodo, caminho) = passo
         .pede
         .split_once(' ')
@@ -196,7 +205,7 @@ fn um_passo(
         serde_json::from_str(&texto)
             .map_err(|e| format!("a resposta nao e' JSON ({e}): {texto}"))?
     };
-    toda_resposta(resposta.headers(), &texto, &corpo)?;
+    let numero = toda_resposta(resposta.headers(), &texto, &corpo)?.to_owned();
     let sem_consulta = caminho.split_once('?').map_or(caminho.as_str(), |(c, _)| c);
     descricao.conferir(metodo, sem_consulta, status, &corpo)?;
     for (ponteiro, esperado) in &passo.confere {
@@ -216,15 +225,19 @@ fn um_passo(
             .ok_or_else(|| format!("nada em `{ponteiro}` para guardar"))?;
         guardado.insert(nome.clone(), valor.clone());
     }
-    Ok(())
+    Ok(numero)
 }
 
 fn cabecalho<'a>(cabecalhos: &'a HeaderMap, nome: &str) -> Option<&'a str> {
     cabecalhos.get(nome).and_then(|v| v.to_str().ok())
 }
 
-/// O que vale para toda resposta, sem o cenario precisar pedir.
-fn toda_resposta(cabecalhos: &HeaderMap, texto: &str, corpo: &Value) -> Result<(), String> {
+/// O que vale para toda resposta, sem o cenario precisar pedir. Devolve o numero do pedido.
+fn toda_resposta<'a>(
+    cabecalhos: &'a HeaderMap,
+    texto: &str,
+    corpo: &Value,
+) -> Result<&'a str, String> {
     for (nome, quer) in CABECALHOS {
         conferir(
             nome,
@@ -249,7 +262,7 @@ fn toda_resposta(cabecalhos: &HeaderMap, texto: &str, corpo: &Value) -> Result<(
         return Err(format!("o corpo veio como {tipo:?}, nao application/json"));
     }
     let Some(erro) = corpo.get("erro") else {
-        return Ok(());
+        return Ok(numero);
     };
     if erro["id"] != numero {
         return Err(format!(
@@ -263,7 +276,7 @@ fn toda_resposta(cabecalhos: &HeaderMap, texto: &str, corpo: &Value) -> Result<(
         e_frase(m) && !DE_DENTRO.iter().any(|d| baixa.contains(d))
     });
     if serve {
-        Ok(())
+        Ok(numero)
     } else {
         Err(format!("mensagem que nao serve para a pessoa: {mensagem}"))
     }
@@ -427,7 +440,7 @@ mod testes {
         for (nome, valor) in trocas {
             c.insert(*nome, valor.parse().unwrap());
         }
-        toda_resposta(&c, &corpo.to_string(), corpo)
+        toda_resposta(&c, &corpo.to_string(), corpo).map(|numero| assert_eq!(numero, "a1"))
     }
 
     #[test]
