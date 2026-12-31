@@ -1,0 +1,186 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// As regras puras, contra os mesmos casos das outras implementacoes, e o que so' existe aqui.
+namespace mockcf
+
+priv fn ler_arquivo(caminho: str) -> str needs { std.sys.Fs } { std.sys.Fs.read_text(caminho) ?? "" }
+
+priv fn com_texto(move r: Result<str, Erro>) -> Result<Option<str>, Erro> {
+    match move r { .Ok(s) => .Ok(.Some(s)), .Err(e) => .Err(e) }
+}
+
+priv fn campo_numero(v: std.json.Value, campo: str) -> i64 { (v.get(campo) ?? std.json.Value.Null).as_i64() ?? -1 }
+
+/// Roda cada par `[entrada, saida]` do grupo. A saida `{"erro": codigo}` espera a recusa.
+priv fn conferir_grupo(grupo: str, minimo: u64, regra: str -> Result<Option<str>, Erro>) needs { std.sys.Fs, std.test.Asserts } {
+    let casos = std.json.Value.parse(ler_arquivo("../contrato/regras.json")) ?? std.json.Value.Null
+    let .Some(lista) = casos.get_view(grupo) else { assert false; return }
+    // um grupo que encolheu, ou que nao foi lido, nao pode passar calado
+    assert lista.len() >= minimo
+    for i in 0..lista.len() {
+        let .Some(caso) = lista.at_view(i) else { assert false; return }
+        let entrada = (caso.at(0) ?? std.json.Value.Null).as_str() ?? "?"
+        let esperado = caso.at(1) ?? std.json.Value.Null
+        match regra(entrada) {
+            .Ok(.Some(s)) => std.test.assert_eq("$grupo: $entrada", s, esperado.as_str() ?? "(outro)"),
+            .Ok(.None) => std.test.assert_eq("$grupo: $entrada", true, esperado.is_null()),
+            .Err(e) => std.test.assert_eq("$grupo: $entrada", e.codigo, (esperado.get("erro") ?? std.json.Value.Null).as_str() ?? "(aceito)"),
+        }
+    }
+}
+
+test "regra: limpar" { provide { std.sys.SystemFs } { conferir_grupo("limpar", 9) { s => .Ok(.Some(limpar(s))) } } }
+test "regra: chave de busca" { provide { std.sys.SystemFs } { conferir_grupo("chave_busca", 7) { s => .Ok(.Some(chave_busca(s))) } } }
+test "regra: busca numerica" { provide { std.sys.SystemFs } { conferir_grupo("busca_numerica", 7) { s => .Ok(busca_numerica(s)) } } }
+test "regra: telefone" { provide { std.sys.SystemFs } { conferir_grupo("telefone", 8) { s => com_texto(try telefone_valido(s)) } } }
+test "regra: cep" { provide { std.sys.SystemFs } { conferir_grupo("cep", 4) { s => com_texto(try cep_valido(s)) } } }
+test "regra: uf" { provide { std.sys.SystemFs } { conferir_grupo("uf", 4) { s => com_texto(try uf_valida(s)) } } }
+test "regra: nome" { provide { std.sys.SystemFs } { conferir_grupo("nome", 8) { s => com_texto(try nome_valido(s, 120)) } } }
+
+test "regra: recortar" {
+    let texto = provide { std.sys.SystemFs } { ler_arquivo("../contrato/regras.json") }
+    let casos = std.json.Value.parse(texto)?
+    let lista = casos.get("recortar")?
+    assert lista.len() >= 4
+    for i in 0..lista.len() {
+        let caso = lista.at(i)?
+        let pedido = caso.at(0)?
+        let r = recortar(campo_numero(pedido, "total"), campo_numero(pedido, "por_pagina"), campo_numero(pedido, "pagina"))
+        let quer = caso.at(1)?
+        assert r == Recorte { pagina: campo_numero(quer, "pagina"), paginas: campo_numero(quer, "paginas"), pular: campo_numero(quer, "pular") }
+    }
+}
+
+test "a estrutura do banco e' a mesma do programa em Rust" {
+    let lido = provide { std.sys.SystemFs } { ler_arquivo("../crates/core/migracoes/0001_inicio.sql") }
+    let deles = lido.replace("\r\n", "\n")
+    assert deles.len() > 1000
+    assert ESTRUTURA.trim() == deles.trim()
+}
+
+test "acento em qualquer ordem da' a mesma letra" {
+    // e + circunflexo + ponto embaixo, nas duas ordens
+    assert limpar("e\u{302}\u{323}") == "\u{1ec7}"
+    assert limpar("e\u{323}\u{302}") == "\u{1ec7}"
+    assert chave_busca("\u{1ec7}") == "e"
+    // silaba coreana montada pelas partes, e a que ja' vem com duas delas juntas
+    assert limpar("\u{1112}\u{1161}\u{11ab}") == "\u{d55c}"
+    assert limpar("\u{ac00}\u{11a8}") == "\u{ac01}"
+    assert chave_busca("\u{ac01}") == "\u{1100}\u{1161}\u{11a8}"
+}
+
+test "acento junta com a letra por cima de outro so' quando o padrao deixa" {
+    // o til embaixo (ogonek, classe 202) junta; o agudo (230) passa por cima dele
+    assert limpar("a\u{328}\u{301}") == "\u{105}\u{301}"
+    assert limpar("b\u{328}\u{301}") == "b\u{328}\u{301}"
+    // a linha por cima (230) nao junta com o `a` e bloqueia o agudo, da mesma classe
+    assert limpar("a\u{305}\u{301}") == "a\u{305}\u{301}"
+    // o ponto embaixo (220) nao junta com o `o` grego e nao bloqueia o agudo (230)
+    assert limpar("\u{3bf}\u{323}\u{301}") == "\u{3cc}\u{323}"
+}
+
+test "milhares de acentos seguidos saem na ordem" {
+    let b = std.text.Builder.new()
+    b.push_str("Zz")
+    for _i in 0..16000 { b.push_str("\u{301}") }
+    for _i in 0..16000 { b.push_str("\u{323}") }
+    let v = letras(limpar(b.finish()))
+    assert v.len() == 32001
+    assert v[1] == 0x1e93 && v[2] == 0x323 && v[32000] == 0x301
+}
+
+test "metade de um caractere e' recusada, e o par inteiro nao" {
+    for bom in [r#"{"a":"\ud83d\ude00"}"#, r#"{"a":"\\ud83d"}"#, r#"{"a":"\u00e9"}"#, "{}"] { assert !meio_caractere(std.bytes.of_str(bom)) }
+    for ruim in [r#"{"a":"\ud83d"}"#, r#"{"a":"\ude00"}"#, r#"{"a":"\ud83dx\ude00"}"#, r#"{"a":"\ud83d\ud83d\ude00"}"#, r#"\ud83d"#] {
+        assert meio_caractere(std.bytes.of_str(ruim))
+    }
+}
+
+/// O status de um pedido escrito byte a byte.
+priv fn status_de(pedido: str) -> u16 needs { http.App } {
+    http.call_raw(std.bytes.of_str(pedido.replace("\n", "\r\n")), http.Config {}).status
+}
+
+test "quem chama: so' a propria tela grava" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.Random.Fixed, std.sys.Stdio.Null } {
+        preparar_banco()?
+        provide { App.Mock(Tela { arquivos: [] }) } {
+            let apagar = "DELETE /api/v1/contatos/1?rev=9 HTTP/1.1\nHost: 127.0.0.1:8641\n"
+            // 409 e' a versao antiga: o pedido passou pela conferencia e chegou nas regras
+            for bom in ["", "Origin: http://127.0.0.1:8641\n", "Sec-Fetch-Site: same-origin\n"] { assert status_de("$apagar$bom\n") == 409 }
+            for ruim in ["Origin: http://127.0.0.1:9999\n", "Origin: http://127.0.0.1\n", "Origin: https://127.0.0.1:8641\n", "Origin: null\n",
+                "Sec-Fetch-Site: same-site\n", "Sec-Fetch-Site: none\n"] { assert status_de("$apagar$ruim\n") == 403 }
+            // o cabecalho que nem texto e' nao pode contar como ausente
+            let cru = std.bytes.Bytes.new()
+            cru.push_str("$apagar".replace("\n", "\r\n"))
+            cru.push_str("Origin: ")
+            cru.push_byte(0xff)
+            cru.push_str("\r\n\r\n")
+            assert http.call_raw(cru.view_of(), http.Config {}).status == 403
+            assert status_de("DELETE /api/v1/contatos/1?rev=9 HTTP/1.1\nHost: site.example\n\n") == 403
+            assert status_de("GET http://127.0.0.1/api/v1/saude HTTP/1.1\nHost: 127.0.0.1\n\n") == 403
+            assert status_de("POST /app/ HTTP/1.1\nHost: 127.0.0.1\nContent-Length: 0\n\n") == 405
+        }
+    }
+}
+
+test "so' o endereco deste computador" {
+    for bom in ["127.0.0.1", "127.0.0.1:8641", "localhost", "localhost:80"] { assert e_local(bom) }
+    for ruim in ["", "site.example", "127.0.0.1.site.example", "localhost:80:80", "localhost:x", "a@127.0.0.1", "127.0.0.1:99999"] {
+        assert !e_local(ruim)
+    }
+}
+
+test "so' corpo que se diz JSON" {
+    for bom in ["application/json", "Application/JSON; charset=utf-8", "application/problem+json"] { assert e_json(bom) }
+    for ruim in ["", "text/plain", "application/x-www-form-urlencoded", "text/json", "application/jsonx"] { assert !e_json(ruim) }
+}
+
+test "o padrao de cada parametro passa na propria conferencia" {
+    for p in catalogo() { assert valor_do_parametro(p, p.padrao)? == p.padrao }
+}
+
+test "abrir de novo nao repete os exemplos" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        preparar_banco()?
+        preparar_banco()?
+        let r = ler_resumo()?
+        assert r.contatos == 45 && r.ativos == 41 && r.categorias == 6
+    }
+}
+
+test "banco de um programa mais novo e' recusado" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        preparar_banco()?
+        let _ = sql"INSERT INTO schema_migrations (version, name, checksum) VALUES (2, 'depois', 'x')".exec()?
+        let abriu = try { preparar_banco()?; true } catch { sql.Error.MigrationMismatch { version } => { assert version == 2; false }, _ => ? }
+        assert !abriu
+    }
+}
+
+test "recusa no meio desfaz o que ja' tinha gravado" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        preparar_banco()?
+        let mudancas = [Mudanca { chave: "empresa_nome", valor: "Zz", rev: 1 }, Mudanca { chave: "tema_padrao", valor: "azul", rev: 1 }]
+        let codigo = try { let _ = gravar_parametros(mudancas)?; "gravou" } catch { Erro { codigo, .. } => codigo, _ => ? }
+        assert codigo == "valor_invalido"
+        assert listar_parametros()?[0].valor == "Mock CF"
+    }
+}
+
+test "sem saber onde o programa esta', nao inventa a pasta do banco" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("aqui.exe", "")?
+        assert pasta_do_programa("C:/programas/mockcf.exe") == Option.Some("C:/programas")
+        assert pasta_do_programa(r"..\programas\mockcf.exe") == Option.Some("../programas")
+        // existe, mas foi chamado de outra pasta
+        std.sys.Fs.make_dir_all("sub")?
+        std.sys.write_text("sub/mockcf.exe", "")?
+        assert pasta_do_programa("sub/mockcf.exe") == Option.Some("sub")
+        assert pasta_do_programa("aqui") == Option.Some(".")
+        assert pasta_do_programa("do_path") == Option<str>.None
+        assert pasta_do_programa("") == Option<str>.None
+    }
+}

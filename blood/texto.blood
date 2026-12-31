@@ -1,0 +1,141 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Regras puras de texto: sem banco, sem relogio e sem rede. Os casos ficam em `contrato/regras.json`.
+namespace mockcf
+
+priv const UFS: str = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO"
+
+/// Caractere que nao aparece: largura zero, direcao do texto, hifen opcional e os "espacos" que o Unicode chama de letra.
+/// Com ele, dois nomes iguais na tela seriam diferentes no banco.
+priv fn invisivel(c: u32) -> bool {
+    match c {
+        0xad | 0x34f | 0x61c | 0x115f | 0x1160 | 0x180e | 0x200b | 0x200e | 0x200f | 0x2800 | 0x3164 | 0xfeff | 0xffa0 => true,
+        _ => (c >= 0x202a && c <= 0x202e) || (c >= 0x2060 && c <= 0x206f) || (c >= 0xfff9 && c <= 0xfffb),
+    }
+}
+
+/// Invisivel sozinho, mas que muda o desenho do vizinho: junta emoji e separa letras em outras escritas. Fica no texto,
+/// colada a uma letra, e some na comparacao.
+priv fn juncao(c: u32) -> bool {
+    c == 0x200c || c == 0x200d || (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0xe0000 && c <= 0xe0fff)
+}
+
+priv fn e_espaco(c: u32) -> bool {
+    match c {
+        0x20 | 0x85 | 0xa0 | 0x1680 | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000 => true,
+        _ => (c >= 9 && c <= 13) || (c >= 0x2000 && c <= 0x200a),
+    }
+}
+
+priv fn e_controle(c: u32) -> bool { c < 0x20 || (c >= 0x7f && c <= 0x9f) }
+
+priv fn letras(s: str) -> Vec<u32> {
+    let v: Vec<u32> = []
+    for letra in s.chars() {
+        let c: u32 = letra
+        v.push(c)
+    }
+    v
+}
+
+priv fn em_texto(v: [u32]) -> str {
+    let b = std.text.Builder.new()
+    for c in v { let _ = b.push_scalar(c) }
+    b.finish()
+}
+
+/// Tira o que e' invisivel e o espaco das pontas, junta espacos repetidos e troca caractere de controle (quebra de linha,
+/// tabulacao) por espaco. A saida fica na forma composta do Unicode.
+pub fn limpar(s: str) -> str { em_texto(limpas(s)) }
+
+priv fn limpas(s: str) -> Vec<u32> {
+    let vistas = letras(s)
+    vistas.retain({ c => !invisivel(c) })
+    let saida: Vec<u32> = []
+    let espaco = false
+    for lida in nfc(vistas) {
+        if e_espaco(lida) || e_controle(lida) { espaco = true; continue }
+        // juncao sem letra antes nao junta nada: seria um texto que parece vazio, ou um espaco dobrado
+        if juncao(lida) && (espaco || saida.is_empty()) { continue }
+        if espaco && !saida.is_empty() { saida.push(0x20) }
+        espaco = false
+        saida.push(lida)
+    }
+    saida
+}
+
+/// O texto usado para procurar, ordenar e comparar: limpo, sem acento e em minusculas.
+pub fn chave_busca(s: str) -> str {
+    let partes = nfd(limpas(s))
+    partes.retain({ c => !e_marca(c) && !juncao(c) })
+    std.text.lower(em_texto(partes))
+}
+
+/// Telefone, CEP e UF, muitas vezes colados de outro lugar: aqui nenhum invisivel tem uso.
+priv fn sem_juncao(s: str) -> str {
+    let v = limpas(s)
+    v.retain({ c => !juncao(c) })
+    em_texto(v)
+}
+
+/// Os digitos da busca quando ela so' tem numero e pontuacao de telefone ou CEP; `None` quando e' texto.
+pub fn busca_numerica(s: str) -> Option<str> {
+    let digitos: Vec<u32> = []
+    for c in letras(sem_juncao(s)) {
+        if c >= '0' && c <= '9' { digitos.push(c) } else {
+            match c { ' ' | '(' | ')' | '-' | '.' | '+' | '/' => {}, _ => return .None }
+        }
+    }
+    if digitos.is_empty() { .None } else { .Some(em_texto(digitos)) }
+}
+
+pub fn nome_valido(s: str, maximo: u64) -> str fails { Erro } {
+    let v = limpas(s)
+    let visiveis: u64 = 0
+    // acento solto nao conta como letra
+    for c in v { if !e_marca(c) && !juncao(c) { visiveis += 1 } }
+    if visiveis < 2 { fail invalido("nome", "nome_curto", "O nome precisa ter pelo menos 2 letras.") }
+    if v.len() > maximo { fail invalido("nome", "nome_longo", "O nome pode ter até $maximo letras.") }
+    em_texto(v)
+}
+
+/// Texto que pode ficar vazio, com tamanho maximo.
+pub fn livre(campo: str, s: str, maximo: u64) -> str fails { Erro } {
+    let v = limpas(s)
+    if v.len() > maximo { fail invalido(campo, "texto_longo", "Este campo pode ter até $maximo letras.") }
+    em_texto(v)
+}
+
+/// O telefone e' guardado so' com os digitos (DDD e numero). Quem poe parenteses e hifen e' a tela.
+pub fn telefone_valido(s: str) -> str fails { Erro } {
+    if sem_juncao(s).is_empty() { return "" }
+    if busca_numerica(s) is .Some(d) {
+        if (d.len() == 10 || d.len() == 11) && !d.starts_with("0") { return d.clone() }
+    }
+    fail invalido("telefone", "telefone_invalido", "Telefone tem DDD e número, com 10 ou 11 dígitos.")
+}
+
+pub fn cep_valido(s: str) -> str fails { Erro } {
+    if sem_juncao(s).is_empty() { return "" }
+    if busca_numerica(s) is .Some(d) { if d.len() == 8 { return d.clone() } }
+    fail invalido("cep", "cep_invalido", "CEP tem 8 dígitos, como 13015-000.")
+}
+
+pub fn uf_valida(s: str) -> str fails { Erro } {
+    let uf = std.text.upper(sem_juncao(s))
+    if uf.is_empty() || std.text.split(UFS, " ").contains(uf) { return uf }
+    fail invalido("uf", "uf_invalida", "UF é a sigla de um estado, como SP.")
+}
+
+/// O identificador que a tela sorteia para o pedido de criacao nao gravar duas vezes.
+pub fn chave_valida(chave: Option<str>) -> Option<str> fails { Erro } {
+    let .Some(c) = chave else { return .None }
+    let serve = c.len() >= 8 && c.len() <= 64
+    for x in c.chars() {
+        serve = serve && ((x >= '0' && x <= '9') || (x >= 'a' && x <= 'z') || (x >= 'A' && x <= 'Z') || x == '-')
+    }
+    if !serve { fail invalido("chave", "chave_invalida", "Identificador do pedido inválido.") }
+    .Some(c.clone())
+}

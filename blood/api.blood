@@ -1,0 +1,172 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// As rotas de `/api/v1`. So' leem o pedido, chamam as regras e escrevem a resposta.
+namespace mockcf
+
+pub const VERSAO: str = "0.1.0"
+
+@derive(std.Json)
+priv struct Saude { implementacao: str, versao: str, troca_de_chaves: Option<str> }
+
+@derive(Copy, Eq)
+priv enum Rota {
+    Saude, Resumo, Dicionario, Contatos, ContatoCriar, Contato, ContatoAlterar, ContatoExcluir, ContatoVizinhos, Categorias,
+    CategoriaCriar, Categoria, CategoriaAlterar, CategoriaExcluir, CategoriaVizinhos, Cep, Parametros, ParametrosGravar,
+}
+
+/// A posicao na lista e' o numero que o roteador devolve em `route_id`.
+priv fn tabela() -> Vec<(http.Method, str, Rota)> {
+    [
+        (.Get, "/saude", .Saude),
+        (.Get, "/resumo", .Resumo),
+        (.Get, "/dicionario", .Dicionario),
+        (.Get, "/contatos", .Contatos),
+        (.Post, "/contatos", .ContatoCriar),
+        (.Get, "/contatos/{id}", .Contato),
+        (.Put, "/contatos/{id}", .ContatoAlterar),
+        (.Delete, "/contatos/{id}", .ContatoExcluir),
+        (.Get, "/contatos/{id}/vizinhos", .ContatoVizinhos),
+        (.Get, "/categorias", .Categorias),
+        (.Post, "/categorias", .CategoriaCriar),
+        (.Get, "/categorias/{id}", .Categoria),
+        (.Put, "/categorias/{id}", .CategoriaAlterar),
+        (.Delete, "/categorias/{id}", .CategoriaExcluir),
+        (.Get, "/categorias/{id}/vizinhos", .CategoriaVizinhos),
+        (.Get, "/ceps/{cep}", .Cep),
+        (.Get, "/parametros", .Parametros),
+        (.Put, "/parametros", .ParametrosGravar),
+    ]
+}
+
+priv fn criado<T: std.Json>(registro: T, novo: bool) -> http.Response {
+    http.Response.json(if novo { 201 } else { 200 }, registro)
+}
+
+priv fn tamanho(pares: [(str, str)]) -> i64 needs { sql.Db } fails { Falha, Erro, sql.Error } {
+    if numero_de(pares, "por_pagina")? is .Some(n) { n } else { por_pagina_padrao()? }
+}
+
+priv fn filtro_de_contatos(pares: [(str, str)]) -> ContatoFiltro fails { Falha } {
+    ContatoFiltro { q: texto_de(pares, "q") ?? "", categoria_id: numero_de(pares, "categoria_id")?, so_ativos: liga_de(pares, "so_ativos")? }
+}
+
+priv fn filtro_de_categorias(pares: [(str, str)]) -> CategoriaFiltro fails { Falha } {
+    CategoriaFiltro { q: texto_de(pares, "q") ?? "", so_ativas: liga_de(pares, "so_ativos")? }
+}
+
+priv fn versao_vista(req: http.Request) -> i64 fails { Falha } {
+    numero_de(ler_consulta(req, "rev")?, "rev")? ?? fail pedido_invalido(400)
+}
+
+priv fn ler_contato_do_corpo(req: http.Request) -> ContatoEntrada fails { Falha } {
+    let e = ler_corpo<ContatoEntrada>(req)?
+    exigir_campo(req, "categoria_id")?
+    e
+}
+
+priv fn ler_categoria_do_corpo(req: http.Request) -> CategoriaEntrada fails { Falha } {
+    let e = ler_corpo<CategoriaEntrada>(req)?
+    if !cor_existe(e.cor) { fail pedido_invalido(422) }
+    e
+}
+
+priv fn atender(rota: Rota, req: http.Request) -> http.Response needs { sql.Db } fails { Falha, Erro, sql.Error } {
+    match rota {
+        .Saude => http.Response.json(200, Saude { implementacao: "blood", versao: VERSAO, troca_de_chaves: .None }),
+        .Resumo => http.Response.json(200, ler_resumo()?),
+        .Dicionario => http.Response.json(200, cadastros()),
+        .Contatos => {
+            let pares = ler_consulta(req, "q categoria_id so_ativos por_pagina pagina")?
+            let f = filtro_de_contatos(pares)?
+            let pagina = numero_de(pares, "pagina")? ?? 1
+            http.Response.json(200, listar_contatos(f, tamanho(pares)?, pagina)?)
+        }
+        .ContatoCriar => {
+            let (c, novo) = criar_contato(ler_contato_do_corpo(req)?)?
+            criado(c, novo)
+        }
+        .Contato => http.Response.json(200, abrir_contato(id_do_caminho(req)?)?),
+        .ContatoAlterar => http.Response.json(200, alterar_contato(id_do_caminho(req)?, ler_contato_do_corpo(req)?)?),
+        .ContatoExcluir => {
+            excluir_contato(id_do_caminho(req)?, versao_vista(req)?)?
+            http.Response.no_content()
+        }
+        .ContatoVizinhos => {
+            let f = filtro_de_contatos(ler_consulta(req, "q categoria_id so_ativos")?)?
+            http.Response.json(200, vizinhos_do_contato(id_do_caminho(req)?, f)?)
+        }
+        .Categorias => {
+            let pares = ler_consulta(req, "q so_ativos por_pagina pagina")?
+            let f = filtro_de_categorias(pares)?
+            let pagina = numero_de(pares, "pagina")? ?? 1
+            http.Response.json(200, listar_categorias(f, tamanho(pares)?, pagina)?)
+        }
+        .CategoriaCriar => {
+            let (c, nova) = criar_categoria(ler_categoria_do_corpo(req)?)?
+            criado(c, nova)
+        }
+        .Categoria => http.Response.json(200, abrir_categoria(id_do_caminho(req)?)?),
+        .CategoriaAlterar => http.Response.json(200, alterar_categoria(id_do_caminho(req)?, ler_categoria_do_corpo(req)?)?),
+        .CategoriaExcluir => {
+            excluir_categoria(id_do_caminho(req)?, versao_vista(req)?)?
+            http.Response.no_content()
+        }
+        .CategoriaVizinhos => {
+            let f = filtro_de_categorias(ler_consulta(req, "q so_ativos")?)?
+            http.Response.json(200, vizinhos_da_categoria(id_do_caminho(req)?, f)?)
+        }
+        .Cep => http.Response.json(200, buscar_cep(do_caminho(req)?)?),
+        .Parametros => http.Response.json(200, listar_parametros()?),
+        .ParametrosGravar => http.Response.json(200, gravar_parametros(ler_corpo<Vec<Mudanca>>(req)?)?),
+    }
+}
+
+priv fn rotear(rotas: [(http.Method, str, Rota)], tela: Tela, caminho: str, req: http.Request) -> http.Response needs { sql.Db } fails { Falha, Erro, sql.Error } {
+    conferir_origem(req)?
+    if req.route_id.to_u64() < rotas.len() { return atender(rotas[req.route_id.to_u64()].2, req)? }
+    let da_tela = tela.responder(caminho)
+    if req.method() is .Get | .Head { if da_tela is .Some(r) { return r.clone() } }
+    if req.match_status == 405 || da_tela.is_some() {
+        fail Falha { status: 405, codigo: "metodo_recusado", mensagem: "Este endereço não aceita esse tipo de pedido." }
+    }
+    let mensagem = if caminho.starts_with("/api/") { "Este endereço não existe na API." } else { "Este endereço não existe." }
+    fail Falha { status: 404, codigo: "rota_desconhecida", mensagem }
+}
+
+priv fn numero_do_pedido() -> str needs { std.sys.Random } {
+    let bytes = std.sys.Random.bytes(8) ?? []
+    if bytes.is_empty() { "sem-numero" } else { std.text.to_hex(bytes) }
+}
+
+/// Todo pedido que a biblioteca HTTP aceita passa por aqui (o malformado ela mesma recusa). O detalhe do banco vai para o registro, com o numero do pedido; a tela recebe so' o recado.
+pub layer App.Mock(tela: Tela): http.App needs { sql.Db, std.sys.Random, std.sys.Stdio } {
+    let rotas: Vec<(http.Method, str, Rota)> = tabela()
+
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        let i: u32 = 0
+        for r in tabela() {
+            b.add(r.0, "/api/v1${r.1}", i)?
+            i += 1
+        }
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        let id = numero_do_pedido()
+        let caminho = std.bytes.to_str(req.path()) ?? "?"
+        let r = try {
+            try { rotear(rotas, tela, caminho, req)? } catch {
+                Falha { status, codigo, mensagem } => resposta_de_erro(status, codigo, mensagem, .None, id),
+                Erro { codigo, mensagem, campo } => resposta_de_erro(status_do_erro(codigo), codigo, mensagem, campo, id),
+                _ => ?,
+            }
+        } catch {
+            e => {
+                std.sys.Stdio.eprintln("erro $id $caminho: $e")
+                resposta_de_erro(500, "erro_interno", "Algo deu errado aqui dentro. Tente de novo.", .None, id)
+            }
+        }
+        proteger(r, id, caminho.starts_with("/api/"))
+    }
+}

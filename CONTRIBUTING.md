@@ -23,6 +23,8 @@ pnpm build
   `pnpm gerar:api`. O CI reprova os dois se ficarem para trás.
 * A janela em GPUI é outro workspace, e só compila no Windows: dentro de `gpui/`, `cargo fmt --check`,
   `cargo clippy --all-targets -- -D warnings` e `cargo test`.
+* O servidor em Blood tem os testes dele: dentro de `blood/`, `blood test` e `blood lint`. Regra que muda no `crates/core`
+  muda também lá, e a estrutura do banco é conferida por teste.
 * Para mexer na tela com recarga automática: um terminal com `cargo run -p mockcf -- --sem-janela`, outro com
   `pnpm dev`, e abra <http://127.0.0.1:9641/app/>.
 

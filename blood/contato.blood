@@ -1,0 +1,186 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// O cadastro de contatos.
+namespace mockcf
+
+pub const CONTATO_NOME_MAXIMO: u64 = 120
+pub const CONTATO_TEXTO_MAXIMO: u64 = 120
+
+@derive(std.Json, sql.Row)
+pub struct Contato {
+    pub id: i64,
+    pub nome: str,
+    pub telefone: str,
+    pub cep: str,
+    pub logradouro: str,
+    pub bairro: str,
+    pub cidade: str,
+    pub uf: str,
+    pub categoria_id: Option<i64>,
+    pub categoria_nome: Option<str>,
+    pub categoria_cor: Option<str>,
+    pub ativo: bool,
+    pub rev: i64,
+}
+
+/// O que se manda para criar ou alterar. Todo campo do cadastro e' obrigatorio (`categoria_id` aceita `null`): campo
+/// esquecido e' recusado, em vez de apagar calado o que estava gravado.
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct ContatoEntrada {
+    pub nome: str,
+    pub telefone: str,
+    pub cep: str,
+    pub logradouro: str,
+    pub bairro: str,
+    pub cidade: str,
+    pub uf: str,
+    pub categoria_id: Option<i64>,
+    pub ativo: bool,
+    /// So' ao criar: repetir o mesmo pedido devolve o registro ja' criado.
+    pub chave: Option<str>,
+    /// So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo.
+    pub rev: Option<i64>,
+}
+
+pub struct ContatoFiltro {
+    pub q: str,
+    pub categoria_id: Option<i64>,
+    pub so_ativos: bool,
+}
+
+/// Os campos ja' conferidos, no formato em que vao para o banco.
+priv struct ContatoPronto {
+    nome: str,
+    nome_busca: str,
+    telefone: str,
+    cep: str,
+    logradouro: str,
+    bairro: str,
+    cidade: str,
+    cidade_busca: str,
+    uf: str,
+}
+
+priv fn conferir_contato(e: ContatoEntrada) -> ContatoPronto fails { Erro } {
+    let nome = nome_valido(e.nome, CONTATO_NOME_MAXIMO)?
+    let cidade = livre("cidade", e.cidade, CONTATO_TEXTO_MAXIMO)?
+    ContatoPronto {
+        nome_busca: chave_busca(nome),
+        nome,
+        telefone: telefone_valido(e.telefone)?,
+        cep: cep_valido(e.cep)?,
+        logradouro: livre("logradouro", e.logradouro, CONTATO_TEXTO_MAXIMO)?,
+        bairro: livre("bairro", e.bairro, CONTATO_TEXTO_MAXIMO)?,
+        cidade_busca: chave_busca(cidade),
+        cidade,
+        uf: uf_valida(e.uf)?,
+    }
+}
+
+/// O registro que ja' existe e' o que este pedido criaria? So' assim repetir a `chave` pode responder que deu certo.
+priv fn mesmo_contato(p: ContatoPronto, e: ContatoEntrada, c: Contato) -> bool {
+    p.nome == c.nome && p.telefone == c.telefone && p.cep == c.cep && p.logradouro == c.logradouro && p.bairro == c.bairro
+        && p.cidade == c.cidade && p.uf == c.uf && e.categoria_id == c.categoria_id && e.ativo == c.ativo
+}
+
+priv const CONTATO_COLUNAS: str = "SELECT c.id, c.nome, c.telefone, c.cep, c.logradouro, c.bairro, c.cidade, c.uf, c.categoria_id, g.nome AS categoria_nome, g.cor AS categoria_cor, c.ativo, c.rev FROM contatos c LEFT JOIN categorias g ON g.id = c.categoria_id"
+
+priv fn onde_contato(f: ContatoFiltro) -> sql.Query {
+    let onde = sql"WHERE 1 = 1"
+    if f.so_ativos { onde = sql"$onde AND c.ativo = 1" }
+    if f.categoria_id is .Some(id) { onde = sql"$onde AND c.categoria_id = $id" }
+    // so' numero e pontuacao procura em telefone e CEP; o resto, em nome e cidade
+    // `instr` em vez de `LIKE`: `%` e `_` digitados sao letras comuns
+    if busca_numerica(f.q) is .Some(d) { return sql"$onde AND (instr(c.telefone, $d) > 0 OR instr(c.cep, $d) > 0)" }
+    let q = chave_busca(f.q)
+    if q.is_empty() { onde } else { sql"$onde AND (instr(c.nome_busca, $q) > 0 OR instr(c.cidade_busca, $q) > 0)" }
+}
+
+pub fn listar_contatos(f: ContatoFiltro, por_pagina: i64, pedida: i64) -> Lista<Contato> needs { sql.Db } fails { Erro, sql.Error } {
+    let linhas = por_pagina_valido(por_pagina)?
+    let primeira = pagina_valida(pedida)?
+    let onde = onde_contato(f)
+    // as duas leituras na mesma transacao: o total e as linhas sao do mesmo instante
+    sql.tx { mut tx =>
+        let total = tx.scalar<i64>(sql"SELECT COUNT(*) FROM contatos c $onde")?
+        let r = recortar(total, linhas, primeira)
+        let itens = tx.query_as<Contato>(sql"${sql.frag(CONTATO_COLUNAS)} $onde ORDER BY c.nome_busca, c.id LIMIT $linhas OFFSET ${r.pular}")?
+        Lista<Contato> { itens, total, pagina: r.pagina, por_pagina: linhas, paginas: r.paginas }
+    }?
+}
+
+pub fn vizinhos_do_contato(id: i64, f: ContatoFiltro) -> Vizinhos needs { sql.Db } fails { Erro, sql.Error } {
+    let onde = onde_contato(f)
+    sql.tx { mut tx =>
+        let _ = ler_contato(tx, id)?
+        vizinhos_de(tx, sql"SELECT c.id AS id, ROW_NUMBER() OVER w AS n, LAG(c.id) OVER w AS antes, LEAD(c.id) OVER w AS depois FROM contatos c $onde WINDOW w AS (ORDER BY c.nome_busca, c.id)", id)?
+    }?
+}
+
+pub fn abrir_contato(id: i64) -> Contato needs { sql.Db } fails { Erro, sql.Error } {
+    sql.tx { mut tx => ler_contato(tx, id)? }?
+}
+
+priv fn ler_contato(tx: sql.Tx, id: i64) -> Contato needs { sql.Db } fails { Erro, sql.Error } {
+    tx.query_opt<Contato>(sql"${sql.frag(CONTATO_COLUNAS)} WHERE c.id = $id")? ?? fail nao_encontrado()
+}
+
+/// A categoria tem de existir e estar ativa. Manter a que o contato ja' tinha vale mesmo depois de ela ser desativada.
+priv fn conferir_categoria(tx: sql.Tx, nova: Option<i64>, atual: Option<i64>) needs { sql.Db } fails { Erro, sql.Error } {
+    let .Some(id) = nova else { return }
+    if nova == atual { return }
+    match tx.scalar_opt<bool>(sql"SELECT ativa FROM categorias WHERE id = $id")? {
+        .Some(true) => {},
+        .Some(false) => fail invalido("categoria_id", "categoria_inativa", "Esta categoria está desativada. Escolha outra."),
+        .None => fail invalido("categoria_id", "categoria_inexistente", "Esta categoria não existe mais. Escolha outra."),
+    }
+}
+
+/// Devolve o registro e se ele nasceu agora (`false`: o pedido repetido achou o que ja' existia).
+pub fn criar_contato(e: ContatoEntrada) -> (Contato, bool) needs { sql.Db } fails { Erro, sql.Error } {
+    let p = conferir_contato(e)?
+    let chave = chave_valida(e.chave)?
+    sql.tx_write { mut tx =>
+        if repetido(tx, sql"SELECT id FROM contatos", chave)? is .Some(id) {
+            let ja = ler_contato(tx, id)?
+            if !mesmo_contato(p, e, ja) { fail chave_usada() }
+            (ja, false)
+        } else {
+            conferir_categoria(tx, e.categoria_id, .None)?
+            let novo = tx.returning_one<Nascido>(sql"""
+                INSERT INTO contatos (nome, nome_busca, telefone, cep, logradouro,
+                bairro, cidade, cidade_busca, uf, categoria_id, ativo, chave) VALUES (${p.nome}, ${p.nome_busca},
+                ${p.telefone}, ${p.cep}, ${p.logradouro}, ${p.bairro}, ${p.cidade}, ${p.cidade_busca}, ${p.uf},
+                ${e.categoria_id}, ${e.ativo}, $chave) RETURNING id
+                """)?
+            (ler_contato(tx, novo.id)?, true)
+        }
+    }?
+}
+
+pub fn alterar_contato(id: i64, e: ContatoEntrada) -> Contato needs { sql.Db } fails { Erro, sql.Error } {
+    let p = conferir_contato(e)?
+    let rev = rev_obrigatoria(e.rev)?
+    sql.tx_write { mut tx =>
+        let atual = ler_contato(tx, id)?
+        if atual.rev != rev { fail rev_antiga() }
+        conferir_categoria(tx, e.categoria_id, atual.categoria_id)?
+        let _ = tx.exec(sql"""
+            UPDATE contatos SET nome = ${p.nome}, nome_busca = ${p.nome_busca}, telefone = ${p.telefone},
+            cep = ${p.cep}, logradouro = ${p.logradouro}, bairro = ${p.bairro}, cidade = ${p.cidade},
+            cidade_busca = ${p.cidade_busca}, uf = ${p.uf}, categoria_id = ${e.categoria_id}, ativo = ${e.ativo},
+            rev = rev + 1 WHERE id = $id
+            """)?
+        ler_contato(tx, id)?
+    }?
+}
+
+pub fn excluir_contato(id: i64, rev: i64) needs { sql.Db } fails { Erro, sql.Error } {
+    sql.tx_write { mut tx =>
+        if ler_contato(tx, id)?.rev != rev { fail rev_antiga() }
+        let _ = tx.exec(sql"DELETE FROM contatos WHERE id = $id")?
+    }?
+}

@@ -1,0 +1,73 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Dados de exemplo da primeira abertura. Tudo inventado: nome de gente com sobrenome de planta ou pedra, telefone que nao
+/// existe. Os enderecos sao so' ilustrativos e podem nao bater com o CEP verdadeiro.
+namespace mockcf
+
+priv fn categorias_de_exemplo() -> Vec<(str, str)> {
+    [("Cliente", "acento"), ("Fornecedor", "alerta"), ("Colaborador", "ok"), ("Parceiro", "marca"), ("Interessado", "ruim"), ("Outros", "acento")]
+}
+
+priv struct Lugar { cep: str, logradouro: str, bairro: str, cidade: str, uf: str, ddd: str }
+
+priv fn lugares_de_exemplo() -> Vec<Lugar> {
+    [
+        Lugar { cep: "13015000", logradouro: "Rua General Osório", bairro: "Centro", cidade: "Campinas", uf: "SP", ddd: "19" },
+        Lugar { cep: "01310100", logradouro: "Avenida Paulista", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP", ddd: "11" },
+        Lugar { cep: "20040020", logradouro: "Avenida Rio Branco", bairro: "Centro", cidade: "Rio de Janeiro", uf: "RJ", ddd: "21" },
+        Lugar { cep: "30130100", logradouro: "Avenida Afonso Pena", bairro: "Centro", cidade: "Belo Horizonte", uf: "MG", ddd: "31" },
+        Lugar { cep: "80010000", logradouro: "Rua XV de Novembro", bairro: "Centro", cidade: "Curitiba", uf: "PR", ddd: "41" },
+        Lugar { cep: "90010150", logradouro: "Rua dos Andradas", bairro: "Centro Histórico", cidade: "Porto Alegre", uf: "RS", ddd: "51" },
+        Lugar { cep: "40020000", logradouro: "Avenida Sete de Setembro", bairro: "Centro", cidade: "Salvador", uf: "BA", ddd: "71" },
+        Lugar { cep: "60165081", logradouro: "Avenida Beira Mar", bairro: "Meireles", cidade: "Fortaleza", uf: "CE", ddd: "85" },
+        Lugar { cep: "69005040", logradouro: "Avenida Eduardo Ribeiro", bairro: "Centro", cidade: "Manaus", uf: "AM", ddd: "92" },
+        Lugar { cep: "88010000", logradouro: "Rua Felipe Schmidt", bairro: "Centro", cidade: "Florianópolis", uf: "SC", ddd: "48" },
+        Lugar { cep: "29010120", logradouro: "Avenida Jerônimo Monteiro", bairro: "Centro", cidade: "Vitória", uf: "ES", ddd: "27" },
+        Lugar { cep: "74013010", logradouro: "Avenida Goiás", bairro: "Setor Central", cidade: "Goiânia", uf: "GO", ddd: "62" },
+    ]
+}
+
+priv fn nomes_de_exemplo() -> Vec<str> {
+    [
+        "Abel Jatobá", "Ágata Quartzo", "Alice Peroba", "Artur Basalto", "Bento Ipê",
+        "Bia Turmalina", "Caio Cedro", "Célia Ametista", "Dario Granito", "Dora Pitangueira",
+        "Edu Mármore", "Elis Jabuticaba", "Érico Imbuia", "Fábio Ardósia", "Flora Umbuzeiro",
+        "Gil Aroeira", "Glória Opala", "Heitor Calcário", "Hilda Cajueiro", "Íris Topázio",
+        "Ivo Mogno", "Joana Safira", "Júlio Angico", "Kátia Turquesa", "Lauro Xisto",
+        "Lia Goiabeira", "Luís Feldspato", "Mara Sucupira", "Mário Gnaisse", "Nina Aquamarina",
+        "Noel Pequizeiro", "Olga Citrino", "Otto Jequitibá", "Paula Malaquita", "Pedro Buriti",
+        "Quitéria Jade", "Raul Arenito", "Rita Carnaúba", "Sílvia Granada", "Tito Pau-Ferro",
+        "Úrsula Araucária", "Vera Obsidiana", "Vítor Babaçu", "Yara Cristal", "Zeca Cambuci",
+    ]
+}
+
+/// Grava os exemplos so' na primeira vez: quem apagar tudo nao os ve voltar.
+pub fn semear(tx: sql.Tx) needs { sql.Db } fails { sql.Error } {
+    if tx.exec(sql"INSERT INTO sementes (nome) VALUES ('exemplo') ON CONFLICT DO NOTHING")? == 0 { return }
+    let categorias: Vec<i64> = []
+    for par in categorias_de_exemplo() {
+        let nova = tx.returning_one<Nascido>(sql"INSERT INTO categorias (nome, nome_busca, cor, ativa) VALUES (${par.0}, ${chave_busca(par.0)}, ${par.1}, 1) RETURNING id")?
+        categorias.push(nova.id)
+    }
+    let lugares = lugares_de_exemplo()
+    for l in lugares {
+        let _ = tx.exec(sql"INSERT INTO ceps (cep, logradouro, bairro, cidade, uf) VALUES (${l.cep}, ${l.logradouro}, ${l.bairro}, ${l.cidade}, ${l.uf})")?
+    }
+    let i: u64 = 0
+    for nome in nomes_de_exemplo() {
+        let l: view Lugar = lugares[i % lugares.len()]
+        let numero = i + 1
+        let fim = if numero < 10 { "0$numero" } else { "$numero" }
+        let telefone = "${l.ddd}9000000$fim"
+        // um em cada onze esta' inativo, para o filtro ter o que esconder
+        let ativo = i % 11 != 10
+        let _ = tx.exec(sql"""
+            INSERT INTO contatos (nome, nome_busca, telefone, cep, logradouro, bairro, cidade, cidade_busca, uf,
+            categoria_id, ativo) VALUES ($nome, ${chave_busca(nome)}, $telefone, ${l.cep}, ${l.logradouro}, ${l.bairro},
+            ${l.cidade}, ${chave_busca(l.cidade)}, ${l.uf}, ${categorias[i % categorias.len()]}, $ativo)
+            """)?
+        i += 1
+    }
+}

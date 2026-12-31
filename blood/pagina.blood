@@ -1,0 +1,60 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// A conta das paginas, igual para todo cadastro.
+namespace mockcf
+
+@derive(std.Json)
+pub struct Lista<T> {
+    pub itens: Vec<T>,
+    pub total: i64,
+    pub pagina: i64,
+    pub por_pagina: i64,
+    pub paginas: i64,
+}
+
+/// Onde um registro esta' dentro do filtro e da ordem da lista. `posicao` vazia: o registro nao faz parte do filtro.
+@derive(std.Json, sql.Row)
+pub struct Vizinhos {
+    pub primeiro: Option<i64>,
+    pub anterior: Option<i64>,
+    pub proximo: Option<i64>,
+    pub ultimo: Option<i64>,
+    pub posicao: Option<i64>,
+    pub total: i64,
+}
+
+@derive(Copy, Eq, Show)
+pub struct Recorte { pub pagina: i64, pub paginas: i64, pub pular: i64 }
+
+/// O `id` que o banco acabou de dar.
+@derive(Copy, sql.Row)
+pub struct Nascido { pub id: i64 }
+
+pub fn por_pagina_valido(n: i64) -> i64 fails { Erro } {
+    if n == 10 || n == 20 || n == 50 { return n }
+    fail invalido("por_pagina", "por_pagina_invalido", "A lista mostra 10, 20 ou 50 registros por página.")
+}
+
+pub fn pagina_valida(n: i64) -> i64 fails { Erro } {
+    if n >= 1 { return n }
+    fail invalido("pagina", "pagina_invalida", "A primeira página é a 1.")
+}
+
+/// Pagina depois do fim vira a ultima (a lista encolheu enquanto a pessoa olhava); lista vazia tem uma pagina.
+pub fn recortar(total: i64, por_pagina: i64, pedida: i64) -> Recorte {
+    let paginas = std.num.max((total + por_pagina - 1) / por_pagina, 1)
+    let pagina = std.num.clamp(pedida, 1, paginas)
+    Recorte { pagina, paginas, pular: (pagina - 1) * por_pagina }
+}
+
+/// Termina a consulta de vizinhos. `f` ja' traz `id`, `n` (a posicao), `antes` e `depois` de cada linha do filtro. O banco
+/// numera as linhas; nada e' carregado para a memoria.
+pub fn vizinhos_de(tx: sql.Tx, f: sql.Query, id: i64) -> Vizinhos needs { sql.Db } fails { sql.Error } {
+    tx.query_one<Vizinhos>(sql"""
+        WITH f AS ($f) SELECT (SELECT id FROM f WHERE n = 1) AS primeiro, e.antes AS anterior,
+        e.depois AS proximo, (SELECT id FROM f ORDER BY n DESC LIMIT 1) AS ultimo, e.n AS posicao,
+        (SELECT COUNT(*) FROM f) AS total FROM (SELECT 1) LEFT JOIN f AS e ON e.id = $id
+        """)?
+}

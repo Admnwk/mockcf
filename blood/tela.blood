@@ -1,0 +1,55 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// A tela (o resultado do build de `web/`), lida inteira ao abrir e servida em `/app`. So' sai o que estava na pasta nessa
+/// hora: o caminho pedido nunca vira caminho de arquivo.
+namespace mockcf
+
+priv struct Arquivo { nome: str, tipo: str, bytes: Vec<u8> }
+
+pub struct Tela { priv arquivos: Vec<Arquivo> }
+
+priv const SEM_TELA: str = "A tela ainda nao foi montada. Rode `pnpm install` e `pnpm build` na pasta web, e abra de novo."
+
+/// Pasta que nao existe da' uma tela vazia: a API funciona sem ela, e `/app/` diz o que falta.
+pub fn Tela.ler(pasta: str) -> Tela needs { std.sys.Fs } fails { std.sys.IoError } {
+    let arquivos: Vec<Arquivo> = []
+    if std.sys.Fs.exists(pasta)? { juntar(pasta, "", mut arquivos)? }
+    Tela { arquivos }
+}
+
+priv fn juntar(pasta: str, prefixo: str, mut arquivos: Vec<Arquivo>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for item in std.sys.Fs.list(std.path.join(pasta, prefixo))? {
+        let nome = "$prefixo${item.name}"
+        if item.kind is .Dir { juntar(pasta, "$nome/", mut arquivos)? } else if item.kind is .File {
+            let achado = std.mime.from_path(nome) ?? "application/octet-stream"
+            let tipo = if achado.starts_with("text/") { "$achado; charset=utf-8" } else { achado }
+            let bytes = std.sys.Fs.read(std.path.join(pasta, nome))?
+            arquivos.push(Arquivo { tipo, bytes, nome })
+        }
+    }
+}
+
+priv fn Tela.arquivo(t: Tela, nome: str) -> Option<http.Response> {
+    for a in t.arquivos {
+        if a.nome == nome {
+            // o que esta' em `assets/` leva o resumo do conteudo no nome: pode ficar guardado para sempre
+            let guarda = if nome.starts_with("assets/") { "public, max-age=31536000, immutable" } else { "no-cache" }
+            return .Some(http.Response.bytes(200, a.bytes.clone()).with_content_type(a.tipo).with_header("cache-control", guarda))
+        }
+    }
+    .None
+}
+
+/// Arquivo do build, ou a pagina quando o caminho e' uma rota da tela. Falta em `assets/` e' erro, nao pagina.
+/// `None`: o endereco nao e' da tela.
+pub fn Tela.responder(t: Tela, caminho: str) -> Option<http.Response> {
+    if caminho == "/" || caminho == "/app" { return .Some(http.Response.empty(303).with_header("location", "/app/")) }
+    if !caminho.starts_with("/app/") { return .None }
+    let nome = caminho[5..]
+    if t.arquivo(nome) is .Some(r) { return .Some(r.clone()) }
+    if nome.starts_with("assets/") { return .Some(http.Response.empty(404)) }
+    if t.arquivo("index.html") is .Some(r) { return .Some(r.clone()) }
+    .Some(http.Response.text(503, SEM_TELA.clone()))
+}

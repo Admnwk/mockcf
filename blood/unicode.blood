@@ -1,0 +1,112 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Formas do Unicode que a biblioteca padrao nao tem: separar o acento da letra e juntar de volta.
+namespace mockcf
+
+/// A linha de `t` (3 numeros, ordenada) cuja faixa `[0]..=[1]` tem `c`. Sem ela, 0.
+priv fn na_faixa(t: [u32], c: u32) -> u32 {
+    let de: u64 = 0
+    let ate: u64 = t.len() / 3
+    while de < ate {
+        let meio = (de + ate) / 2
+        if c < t[meio * 3] { ate = meio } else if c > t[meio * 3 + 1] { de = meio + 1 } else { return t[meio * 3 + 2] }
+    }
+    0
+}
+
+pub fn e_marca(c: u32) -> bool { na_faixa(MARCA, c) != 0 }
+
+/// Separa `c` ate' o fim: `ế` vira `e`, circunflexo e agudo.
+priv fn separar(c: u32, mut saida: Vec<u32>) {
+    if c < 0xc0 { saida.push(c); return }
+    // silaba coreana: a conta e' do proprio padrao
+    if c >= 0xac00 && c <= 0xd7a3 {
+        let s = c - 0xac00
+        saida.push(0x1100 + s / 588)
+        saida.push(0x1161 + s % 588 / 28)
+        if s % 28 != 0 { saida.push(0x11a7 + s % 28) }
+        return
+    }
+    let de: u64 = 0
+    let ate: u64 = SEPARA.len() / 3
+    while de < ate {
+        let meio = (de + ate) / 2
+        let x = SEPARA[meio * 3]
+        if c < x { ate = meio } else if c > x { de = meio + 1 } else {
+            separar(SEPARA[meio * 3 + 1], mut saida)
+            let resto = SEPARA[meio * 3 + 2]
+            if resto != 0 { separar(resto, mut saida) }
+            return
+        }
+    }
+    saida.push(c)
+}
+
+/// Passa os acentos do grupo para a saida, na ordem.
+priv fn soltar(mut grupo: Vec<u64>, mut saida: Vec<u32>) {
+    if grupo.len() > 1 { grupo.sort() }
+    for g in grupo { saida.push((g % 0x20_0000).to_u32()) }
+    grupo.clear()
+}
+
+/// NFD: tudo separado, com os acentos de cada letra na ordem do padrao.
+pub fn nfd(texto: [u32]) -> Vec<u32> {
+    let s: Vec<u32> = []
+    for c in texto { separar(c, mut s) }
+    // ordena so' dentro de cada grupo de acentos: quem tem classe 0 nao sai do lugar. A chave leva a classe, a posicao (para
+    // manter a ordem de quem empata) e o caractere: milhares de acentos seguidos nao podem prender o servidor
+    let saida: Vec<u32> = []
+    let grupo: Vec<u64> = []
+    for c in s {
+        let classe = na_faixa(CLASSE, c).to_u64()
+        if classe == 0 {
+            soltar(mut grupo, mut saida)
+            saida.push(c)
+        } else {
+            grupo.push(classe * 0x1000_0000_0000_00 + grupo.len() * 0x20_0000 + c.to_u64())
+        }
+    }
+    soltar(mut grupo, mut saida)
+    saida
+}
+
+/// O caractere que junta `a` e `b`, ou 0.
+priv fn junto(a: u32, b: u32) -> u32 {
+    if a >= 0x1100 && a <= 0x1112 && b >= 0x1161 && b <= 0x1175 {
+        return 0xac00 + ((a - 0x1100) * 21 + (b - 0x1161)) * 28
+    }
+    if a >= 0xac00 && a <= 0xd7a3 && (a - 0xac00) % 28 == 0 && b > 0x11a7 && b <= 0x11c2 {
+        return a + (b - 0x11a7)
+    }
+    let de: u64 = 0
+    let ate: u64 = JUNTA.len() / 3
+    while de < ate {
+        let meio = (de + ate) / 2
+        let x = JUNTA[meio * 3]
+        let y = JUNTA[meio * 3 + 1]
+        if a < x || (a == x && b < y) { ate = meio } else if a > x || b > y { de = meio + 1 } else { return JUNTA[meio * 3 + 2] }
+    }
+    0
+}
+
+/// NFC: a forma composta, para `é` ser sempre o mesmo caractere.
+pub fn nfc(texto: [u32]) -> Vec<u32> {
+    let saida: Vec<u32> = []
+    // onde esta' a ultima letra, e a classe do ultimo acento que ficou solto depois dela
+    let letra: Option<u64> = .None
+    let solta: u32 = 0
+    for c in nfd(texto) {
+        let classe = na_faixa(CLASSE, c)
+        if letra is .Some(i) {
+            let livre = i + 1 == saida.len() || (solta != 0 && solta < classe)
+            let novo = if livre { junto(saida[i], c) } else { 0 }
+            if novo != 0 { saida[i] = novo; continue }
+        }
+        if classe == 0 { letra = .Some(saida.len()) }
+        solta = classe
+        saida.push(c)
+    }
+    saida
+}

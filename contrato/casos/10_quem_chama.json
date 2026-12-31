@@ -43,8 +43,41 @@
       }
     },
     {
+      "faz": "nem outro programa deste computador",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "cabecalhos": {
+        "origin": "http://127.0.0.1:1"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nem pagina sem origem",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "cabecalhos": {
+        "origin": "null"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
       "faz": "nome de fora apontado para ca' nao le",
       "pede": "GET /contatos",
+      "cabecalhos": {
+        "host": "site.example"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "host_recusado"
+      }
+    },
+    {
+      "faz": "nem exclui",
+      "pede": "DELETE /contatos/{id}?rev=1",
       "cabecalhos": {
         "host": "site.example"
       },
