@@ -7,9 +7,9 @@ pub mod Limpeza
 pub from Limpeza use *
 
 from RattleGenerated.Prelude use
-    Bool, List, None, Option, Some, [], cond, eqb, false, leb, length, not, true, ℕ, ◌&&◌, ◌++◌, ◌-◌, ◌||◌, ◌×◌, ◌∷◌,
+    Bool, List, None, Option, Some, [], cond, eqb, false, leb, length, not, true, ℕ, ◌&&◌, ◌++◌, ◌-◌, ◌||◌, ◌∷◌,
     ◌≡◌, ◌≢◌, ◌⊎◌
-from Rattle.texto.types use tabelas-DIGITOS, tabelas-PONTUACAO, tabelas-UFS, tabelas-Uf
+from Rattle.texto.types use tabelas-DIGITOS, tabelas-PONTUACAO, tabelas-UFS
 from native.List use get_elem?, get_or
 
 abbrev pub digito : ℕ → Bool
@@ -53,9 +53,10 @@ ECep d = (d ≡ []) ⊎ ((todos_digitos d ≡ true) × (length d ≡ 8))
 abbrev pub maiuscula : ℕ → ℕ
 maiuscula c = cond (leb 97 c && leb c 122) (c - 32) (cond (eqb c 305) 73 (cond (eqb c 383) 83 c))
 
-abbrev pub e_uf : List tabelas-Uf → ℕ → ℕ → Bool
+abbrev pub e_uf : List ℕ → ℕ → ℕ → Bool
 e_uf [] _ _ = false
-e_uf (uf ∷ resto) a b = (eqb uf.a a && eqb uf.b b) || e_uf resto a b
+e_uf (_ ∷ []) _ _ = false
+e_uf (x ∷ y ∷ resto) a b = (eqb x a && eqb y b) || e_uf resto a b
 
 abbrev pub sigla : List ℕ → List ℕ
 sigla texto = [ maiuscula (get_or texto 0 0), maiuscula (get_or texto 1 0) ]

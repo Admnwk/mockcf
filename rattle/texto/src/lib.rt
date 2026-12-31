@@ -11,22 +11,24 @@
 
 mod tabelas;
 
-use tabelas::{BRANCOS, DIGITOS, Faixa, INVISIVEIS, JUNCOES, PONTUACAO, UFS};
+use tabelas::{BRANCOS, DIGITOS, INVISIVEIS, JUNCOES, PONTUACAO, UFS};
 
-/// Se `c` esta' em alguma das faixas.
-fn em(faixas: &[Faixa], c: u32) -> bool
+/// Se `c` esta' em alguma das faixas, que vem em pares: o primeiro e o ultimo de cada uma.
+fn em(faixas: &[u32], c: u32) -> bool
     ensures { result ≡ specs.em faixas.now c }
 {
-    for &f in faixas {
-        if f.de <= c && c <= f.ate {
+    let mut i = 0;
+    while 1 < faixas.len() - i {
+        if faixas[i] <= c && c <= faixas[i + 1] {
             return true;
         }
+        i += 2;
     }
     false
 }
 
 /// O texto sem os caracteres das faixas.
-fn sem(faixas: &[Faixa], texto: &[u32]) -> Vec<u32>
+fn sem(faixas: &[u32], texto: &[u32]) -> Vec<u32>
     ensures { result ≡ specs.sem faixas.now texto.now }
 {
     let mut saida = Vec::new();
@@ -155,10 +157,13 @@ fn maiuscula(c: u32) -> u32
 fn e_uf(a: u32, b: u32) -> bool
     ensures { result ≡ specs.e_uf types.tabelas-UFS a b }
 {
-    for &uf in &UFS {
-        if uf.a == a && uf.b == b {
+    let siglas: &[u32] = &UFS;
+    let mut i = 0;
+    while 1 < siglas.len() - i {
+        if siglas[i] == a && siglas[i + 1] == b {
             return true;
         }
+        i += 2;
     }
     false
 }

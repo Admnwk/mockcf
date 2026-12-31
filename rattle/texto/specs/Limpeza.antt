@@ -5,13 +5,15 @@
 -- O que e' limpar um texto, e o que e' um texto limpo.
 from RattleGenerated.Prelude use
     Bool, List, [], cond, eqb, false, leb, not, true, ℕ, ◌&&◌, ◌++◌, ◌||◌, ◌∷◌
-from Rattle.texto.types use tabelas-BRANCOS, tabelas-Faixa, tabelas-JUNCOES
+from Rattle.texto.types use tabelas-BRANCOS, tabelas-JUNCOES
 
-abbrev pub em : List tabelas-Faixa → ℕ → Bool
+-- As faixas vem em pares: o primeiro e o ultimo caractere de cada uma.
+abbrev pub em : List ℕ → ℕ → Bool
 em [] _ = false
-em (f ∷ resto) c = (leb f.de c && leb c f.ate) || em resto c
+em (_ ∷ []) _ = false
+em (de ∷ ate ∷ resto) c = (leb de c && leb c ate) || em resto c
 
-abbrev pub sem : List tabelas-Faixa → List ℕ → List ℕ
+abbrev pub sem : List ℕ → List ℕ → List ℕ
 sem _ [] = []
 sem faixas (c ∷ resto) = cond (em faixas c) [] [ c ] ++ sem faixas resto
 
