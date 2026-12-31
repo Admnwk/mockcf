@@ -25,6 +25,8 @@ pub enum FalhaContrato {
     Cenario { arquivo: String, causa: String },
     #[error("nao consegui ler a descricao das respostas em {arquivo}: {causa}")]
     Descricao { arquivo: String, causa: String },
+    #[error("o endereco precisa ser como http://127.0.0.1:8641, veio {0}")]
+    Endereco(String),
     #[error("{cenario} / {passo}: {causa}")]
     Passo {
         cenario: String,
@@ -99,7 +101,8 @@ const CABECALHOS: [(&str, &str); 6] = [
     ("cache-control", "no-store"),
 ];
 
-/// Pedaco de mensagem de dentro (banco, linguagem, caminho de arquivo), que nao diz nada a quem usa e ensina quem ataca.
+/// Pedaco de mensagem de dentro (banco, linguagem, caminho de arquivo), que nao diz nada a quem usa e ensina quem ataca. A
+/// lista nao tem como ser completa: o texto cru que escapa dela quase nunca e' uma frase, e `e_frase` o reprova.
 const DE_DENTRO: [&str; 10] = [
     "sql",
     "constraint",
@@ -125,10 +128,14 @@ pub fn rodar(base: &str, descricao: &Descricao, cenario: &Cenario) -> Result<(),
         .timeout_global(Some(Duration::from_secs(15)))
         .build()
         .into();
-    let porta = base.rsplit_once(':').map_or(base, |(_, p)| p);
+    let porta = base
+        .strip_prefix("http://")
+        .and_then(|b| b.split_once(':'))
+        .and_then(|(_, p)| p.parse::<u16>().ok())
+        .ok_or_else(|| FalhaContrato::Endereco(base.to_owned()))?;
     let mut guardado = Guardado::from([
         ("base".to_owned(), json!(base)),
-        ("porta".to_owned(), json!(porta)),
+        ("porta".to_owned(), json!(porta.to_string())),
     ]);
     for passo in &cenario.passos {
         um_passo(&agente, base, descricao, passo, &mut guardado).map_err(|causa| {
@@ -253,13 +260,18 @@ fn toda_resposta(cabecalhos: &HeaderMap, texto: &str, corpo: &Value) -> Result<(
     let mensagem = &erro["mensagem"];
     let serve = mensagem.as_str().is_some_and(|m| {
         let baixa = m.to_lowercase();
-        !m.trim().is_empty() && !DE_DENTRO.iter().any(|d| baixa.contains(d))
+        e_frase(m) && !DE_DENTRO.iter().any(|d| baixa.contains(d))
     });
     if serve {
         Ok(())
     } else {
         Err(format!("mensagem que nao serve para a pessoa: {mensagem}"))
     }
+}
+
+/// Comeca com maiuscula ou numero e termina com ponto.
+fn e_frase(m: &str) -> bool {
+    m.starts_with(|c: char| c.is_uppercase() || c.is_ascii_digit()) && m.ends_with('.')
 }
 
 /// `{id}` no caminho ou num cabecalho vira o valor guardado.
@@ -289,7 +301,11 @@ fn trocar(v: &Value, guardado: &Guardado) -> Result<Value, String> {
             .map(|x| trocar(x, guardado))
             .collect::<Result<_, _>>()?,
         Value::Object(o) => match o.get("$repete") {
-            Some(r) => json!(repetir(r).ok_or_else(|| format!("$repete malfeito: {r}"))?),
+            Some(r) => json!(
+                repetir(r)
+                    .filter(|_| o.len() == 1)
+                    .ok_or_else(|| format!("$repete malfeito: {v}"))?
+            ),
             None => o
                 .iter()
                 .map(|(k, x)| Ok((k.clone(), trocar(x, guardado)?)))
@@ -300,8 +316,11 @@ fn trocar(v: &Value, guardado: &Guardado) -> Result<Value, String> {
 }
 
 fn repetir(r: &Value) -> Option<String> {
-    let vezes = usize::try_from(r.get(1)?.as_u64()?).ok()?;
-    Some(r.get(0)?.as_str()?.repeat(vezes))
+    let [texto, vezes] = r.as_array()?.as_slice() else {
+        return None;
+    };
+    let vezes = usize::try_from(vezes.as_u64()?).ok()?;
+    Some(texto.as_str()?.repeat(vezes))
 }
 
 fn conferir(onde: &str, esperado: &Value, veio: Option<&Value>) -> Result<(), String> {
@@ -387,7 +406,13 @@ mod testes {
             json!({"a": [7, "abab"]})
         );
         assert!(trocar(&json!(["$x"]), &g).is_err());
-        assert!(trocar(&json!({"$repete": "a"}), &g).is_err());
+        for malfeito in [
+            json!({"$repete": "a"}),
+            json!({"$repete": ["a", 2, 3]}),
+            json!({"$repete": ["a", 2], "$minimo": 9}),
+        ] {
+            assert!(trocar(&malfeito, &g).is_err(), "{malfeito}");
+        }
     }
 
     fn resposta(trocas: &[(&'static str, &str)], corpo: &Value) -> Result<(), String> {
@@ -423,8 +448,38 @@ mod testes {
         ] {
             assert!(resposta(&[troca], &bom).is_err(), "{troca:?}");
         }
-        for ruim in ["", "  ", "UNIQUE constraint failed", "nao abriu :\\dados\\x"] {
+        for ruim in [
+            "",
+            "  ",
+            "UNIQUE constraint failed",
+            "UNIQUE constraint failed.",
+            "database is locked",
+            "disk I/O error",
+            "Acesso negado. (os error 5)",
+            "/var/lib/x/t.db",
+            "Nao abriu :\\dados\\x.",
+        ] {
             assert!(resposta(&[], &erro("a1", ruim)).is_err(), "{ruim:?}");
+        }
+    }
+
+    #[test]
+    fn endereco_sem_porta_e_recusado() {
+        let nada = Cenario {
+            nome: "nada".to_owned(),
+            passos: Vec::new(),
+        };
+        let pasta = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../contrato"));
+        let descricao = Descricao::ler(&pasta.join("openapi.json")).unwrap();
+        let vai = |base: &str| rodar(base, &descricao, &nada).is_ok();
+        assert!(vai("http://127.0.0.1:8641"));
+        for ruim in [
+            "http://localhost",
+            "127.0.0.1:8641",
+            "https://127.0.0.1:8641",
+            "http://127.0.0.1:x",
+        ] {
+            assert!(!vai(ruim), "{ruim}");
         }
     }
 

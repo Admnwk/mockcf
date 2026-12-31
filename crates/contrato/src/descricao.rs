@@ -39,7 +39,7 @@ impl Descricao {
         corpo: &Value,
     ) -> Result<(), String> {
         if status >= 400 {
-            return self.valor("", &serde_json::json!({ "$ref": ENVELOPE }), corpo);
+            return self.corpo(&serde_json::json!({ "$ref": ENVELOPE }), corpo);
         }
         let resposta = self
             .rota(caminho)
@@ -47,7 +47,7 @@ impl Descricao {
             .and_then(|m| m["responses"].get(status.to_string()))
             .ok_or_else(|| format!("{metodo} {caminho} com {status} nao esta' no openapi.json"))?;
         match resposta.pointer("/content/application~1json/schema") {
-            Some(esquema) => self.valor("", esquema, corpo),
+            Some(esquema) => self.corpo(esquema, corpo),
             None if corpo.is_null() => Ok(()),
             None => Err(format!("esta resposta nao tem corpo, veio {corpo}")),
         }
@@ -66,6 +66,56 @@ impl Descricao {
         })
     }
 
+    fn corpo(&self, esquema: &Value, veio: &Value) -> Result<(), String> {
+        self.conhecido(esquema, &mut Vec::new())?;
+        self.valor("", esquema, veio)
+    }
+
+    /// Todas as regras do esquema sao das que `valor` confere? Fora do caminho da resposta tambem: dentro de um `oneOf`, a
+    /// regra desconhecida pareceria so' um ramo que nao casou.
+    fn conhecido(&self, esquema: &Value, vistos: &mut Vec<String>) -> Result<(), String> {
+        let regras = esquema
+            .as_object()
+            .ok_or_else(|| format!("esquema que nao e' objeto: {esquema}"))?;
+        for (regra, quer) in regras {
+            match regra.as_str() {
+                "$ref" => {
+                    let (nome, alvo) = self.alvo(quer)?;
+                    if !vistos.iter().any(|v| v == nome) {
+                        vistos.push(nome.to_owned());
+                        self.conhecido(alvo, vistos)?;
+                    }
+                }
+                "items" => self.conhecido(quer, vistos)?,
+                "oneOf" => {
+                    for e in quer.as_array().into_iter().flatten() {
+                        self.conhecido(e, vistos)?;
+                    }
+                }
+                "properties" => {
+                    for e in quer.as_object().into_iter().flat_map(|o| o.values()) {
+                        self.conhecido(e, vistos)?;
+                    }
+                }
+                // campo solto ja' e' recusado; um mapa de nomes livres pediria outra conta
+                "additionalProperties" if *quer == Value::Bool(false) => {}
+                "type" | "enum" | "minimum" | "required" | "description" | "format" => {}
+                _ => {
+                    return Err(format!(
+                        "nao sei conferir `{regra}: {quer}` do openapi.json"
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn alvo<'a>(&'a self, r: &'a Value) -> Result<(&'a str, &'a Value), String> {
+        r.as_str()
+            .and_then(|nome| Some((nome, self.0.pointer(nome.trim_start_matches('#'))?)))
+            .ok_or_else(|| format!("{r} nao existe no openapi.json"))
+    }
+
     fn valor(&self, onde: &str, esquema: &Value, veio: &Value) -> Result<(), String> {
         let lugar = if onde.is_empty() { "a resposta" } else { onde };
         let regras = esquema
@@ -74,11 +124,7 @@ impl Descricao {
         for (regra, quer) in regras {
             let certo = match regra.as_str() {
                 "$ref" => {
-                    let alvo = quer
-                        .as_str()
-                        .and_then(|r| self.0.pointer(r.trim_start_matches('#')))
-                        .ok_or_else(|| format!("{lugar}: {quer} nao existe no openapi.json"))?;
-                    self.valor(onde, alvo, veio)?;
+                    self.valor(onde, self.alvo(quer)?.1, veio)?;
                     true
                 }
                 "type" => match quer {
@@ -110,9 +156,9 @@ impl Descricao {
                     self.campos(onde, quer, veio)?;
                     true
                 }
-                // `properties` ja' pede todos os campos e recusa os outros; o resto e' explicacao
-                "required" | "additionalProperties" | "description" | "format" => true,
-                _ => return Err(format!("{lugar}: nao sei conferir `{regra}`")),
+                // `properties` ja' pede todos os campos e recusa os outros; o resto e' explicacao. Regra nova parou em
+                // `conhecido`
+                _ => true,
             };
             if !certo {
                 return Err(format!("{lugar}: esperava {regra} {quer}, veio {veio}"));
@@ -216,6 +262,14 @@ mod testes {
         assert!(d.conferir("DELETE", x, 204, &json!({})).is_err());
         // regra nova no openapi.json nao passa calada
         assert!(d.conferir("PUT", x, 200, &json!("a")).is_err());
+        for esquema in [
+            json!({"type": "object", "additionalProperties": {"type": "string"}}),
+            json!({"oneOf": [{"type": "null"}, {"pattern": "a"}]}),
+            json!({"oneOf": [{"type": "null"}, {"$ref": "#/nada"}]}),
+        ] {
+            assert!(d.corpo(&esquema, &json!({"a": 1})).is_err(), "{esquema}");
+            assert!(d.corpo(&esquema, &Value::Null).is_err(), "{esquema}");
+        }
         // todo erro tem o mesmo corpo, com rota ou sem
         assert_eq!(
             d.conferir("GET", "/nada", 404, &json!({"erro": "a"})),

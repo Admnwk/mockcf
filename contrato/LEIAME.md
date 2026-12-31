@@ -25,7 +25,8 @@ O executor confere em cada passo, sem o cenário pedir:
 - O status e o corpo são os descritos no `openapi.json`: nenhum campo a mais, nenhum a menos. Campo que pode ser `null`
   também vem.
 - Todo erro (4xx e 5xx) tem o corpo `Envelope`, até o de uma rota que não existe. O `id` do erro é o mesmo do cabeçalho
-  `x-request-id`, e a `mensagem` serve para a pessoa: não é vazia nem traz texto do banco, da linguagem ou caminho de arquivo.
+  `x-request-id`, e a `mensagem` é uma frase para a pessoa: começa com maiúscula ou número, termina com ponto e
+  não traz as palavras mais comuns de erro de banco e de programa. Essa última conferência é parcial.
 - O corpo vem como `application/json`.
 - Os cabeçalhos de proteção vêm sempre, no erro também: `content-security-policy` com `frame-ancestors 'none'`,
   `x-content-type-options`, `x-frame-options`, `referrer-policy`, `cross-origin-opener-policy`,
