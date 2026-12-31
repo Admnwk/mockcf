@@ -52,8 +52,8 @@ PlatformInt64 paginaDaPosicao({
 Future<Copia?> copiaParaVoltar({required String pasta}) =>
     RustLib.instance.api.crateApiCopiaParaVoltar(pasta: pasta);
 
-/// Poe a copia no lugar do banco, que fica guardado. So' com o banco fechado.
-Future<void> voltarCopia({required String pasta, required String nome}) =>
+/// Poe a copia no lugar do banco, que fica guardado. So' com o banco fechado. `false`: nao foi preciso.
+Future<bool> voltarCopia({required String pasta, required String nome}) =>
     RustLib.instance.api.crateApiVoltarCopia(pasta: pasta, nome: nome);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Nucleo>>

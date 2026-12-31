@@ -758,7 +758,8 @@ fn a_janela_sabe_se_ha_algo_por_salvar(cx: &mut TestAppContext) {
 
     let mut p = Prova::nova(cx);
     let raiz = p.raiz.clone();
-    let falta = |p: &mut Prova| p.com(|_, cx| raiz.read(cx).por_salvar.load(Ordering::Relaxed));
+    let falta =
+        |p: &mut Prova| p.com(|_, cx| raiz.read(cx).pendente.por_salvar.load(Ordering::Relaxed));
     assert!(!falta(&mut p));
     p.abrir_linha(0);
     assert!(!falta(&mut p));

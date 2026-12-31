@@ -500,7 +500,7 @@ async fn banco_estragado_volta_a_copia_mais_nova() {
     assert_eq!(c.nome, "t-2026-01-02.db");
     // `AAAA-MM-DD HH:MM`
     assert_eq!((c.quando.len(), &c.quando[10..11]), (16, " "));
-    copia::voltar(&caso.arquivo(), &c.nome).await.unwrap();
+    assert!(copia::voltar(&caso.arquivo(), &c.nome).await.unwrap());
     assert_eq!(caso.ao_lado(), ["t.db"]);
     assert_eq!(
         caso.copias(),
@@ -523,7 +523,7 @@ async fn banco_estragado_volta_a_copia_mais_nova() {
     banco.fechar().await;
 
     // de novo, com o banco bom: o toque repetido nao o troca
-    copia::voltar(&caso.arquivo(), &c.nome).await.unwrap();
+    assert!(!copia::voltar(&caso.arquivo(), &c.nome).await.unwrap());
     let banco = caso.abrir().await;
     assert_eq!(total(&banco, "zz").await, 3);
     banco.fechar().await;
@@ -587,7 +587,32 @@ async fn copia_que_nao_serve_da_a_vez_a_anterior() {
         assert_eq!(caso.copias().len(), dias.len(), "{ruim}");
     }
     fs::remove_file(caso.copia("t-2026-01-01.db")).unwrap();
+    // sobra uma de versao mais nova, que pode estar boa: "nenhuma serve" levaria a pessoa a apagar tudo
+    let e = copia::para_voltar(&caso.arquivo()).await.unwrap_err();
+    assert_eq!(e.codigo(), "banco_mais_novo");
+    fs::remove_file(tres).unwrap();
     assert_eq!(caso.oferecida().await, None);
+}
+
+/// Sem o banco, so' o `-wal` dele se guarda: a volta seguinte nao o cobre, nem o junta a outro banco.
+#[tokio::test]
+async fn o_wal_guardado_sozinho_nao_se_perde() {
+    let caso = Caso::com_copias(&["2026-01-01"]).await;
+    let wal = caso.pasta.path().join("t.db-wal");
+    fs::remove_file(caso.arquivo()).unwrap();
+    fs::write(&wal, "primeiro").unwrap();
+    copia::voltar(&caso.arquivo(), "t-2026-01-01.db")
+        .await
+        .unwrap();
+    caso.estragar();
+    fs::write(&wal, "segundo").unwrap();
+    copia::voltar(&caso.arquivo(), "t-2026-01-01.db")
+        .await
+        .unwrap();
+    let ler = |n: &str| fs::read_to_string(caso.copia(n)).unwrap();
+    assert_eq!(ler("t-estragado-1.db-wal"), "primeiro");
+    assert_eq!(ler("t-estragado-2.db-wal"), "segundo");
+    assert!(!caso.copia("t-estragado-1.db").exists());
 }
 
 #[tokio::test]
@@ -653,13 +678,18 @@ async fn queda_no_meio_da_volta_nao_deixa_sem_banco() {
     }
 }
 
-/// O estrago no meio do arquivo nao impede de abrir: quem quer saber pergunta.
+/// O estrago no meio do arquivo nao impede de abrir: so' quem confere o acha.
 #[tokio::test]
-async fn estrago_no_meio_do_banco_se_acha_ao_conferir() {
+async fn estrago_no_meio_do_banco_se_acha_ao_abrir_conferido() {
     let caso = Caso::novo().await;
-    let banco = caso.abrir().await;
-    banco.conferir().await.unwrap();
+    let banco = Banco::abrir_conferido(&caso.arquivo()).await.unwrap();
     banco.fechar().await;
+    // fechado logo, a copia de hoje pode ter saido ou nao
+    for n in caso.copias() {
+        fs::remove_file(caso.copia(&n)).unwrap();
+    }
+    let velhas: Vec<String> = (1..=7).map(|d| format!("t-2020-01-0{d}.db")).collect();
+    caso.por_copias(&velhas.iter().map(String::as_str).collect::<Vec<_>>());
     let mut con = caso.por_fora().await;
     let pagina: i64 =
         sqlx::query_scalar("SELECT rootpage FROM sqlite_master WHERE name = 'contatos_categoria'")
@@ -675,12 +705,27 @@ async fn estrago_no_meio_do_banco_se_acha_ao_conferir() {
     let inicio = usize::try_from((pagina - 1) * tamanho).unwrap();
     bytes[inicio..inicio + 200].fill(0xAA);
     fs::write(caso.arquivo(), bytes).unwrap();
-    let banco = caso.abrir().await;
-    assert_eq!(
-        banco.conferir().await.unwrap_err().codigo(),
-        "banco_estragado"
-    );
-    banco.fechar().await;
+    let e = Banco::abrir_conferido(&caso.arquivo()).await.unwrap_err();
+    assert_eq!(e.codigo(), "banco_estragado");
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(caso.copias(), velhas);
+}
+
+/// O valor que a tabela nao aceita passa para a copia: sem conferir antes, ela tomaria a vez da mais velha das boas.
+#[tokio::test]
+async fn banco_estragado_que_se_deixa_copiar_nao_tira_a_vez_de_uma_boa() {
+    let caso = Caso::novo().await;
+    caso.mexer("PRAGMA ignore_check_constraints = ON; UPDATE contatos SET ativo = 7 WHERE id = 1")
+        .await;
+    let velhas: Vec<String> = (1..=7).map(|d| format!("t-2020-01-0{d}.db")).collect();
+    caso.por_copias(&velhas.iter().map(String::as_str).collect::<Vec<_>>());
+    let e = Banco::abrir_conferido(&caso.arquivo()).await.unwrap_err();
+    assert_eq!(e.codigo(), "banco_estragado");
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(caso.copias(), velhas);
+    // sem conferir, ele abre e a copia sai: e' o que se evita
+    copiar_hoje(&caso).await;
+    assert!(!caso.copias().contains(&velhas[0]));
 }
 
 /// Fechar com a copia do dia ainda saindo: o banco fica num arquivo so', e quem o levar para outro lugar leva tudo.

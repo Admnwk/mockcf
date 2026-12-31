@@ -362,6 +362,10 @@ void main() {
     await a.ate(
       () => find.textContaining('é de 01/01/2026,').evaluate().isNotEmpty,
     );
+    expect(
+      find.textContaining('Não consegui voltar à cópia de 02/01/2026,'),
+      findsOneWidget,
+    );
     expect(existe('voltar-copia'), isTrue);
     expect(a.arquivo('mockcf.db').readAsStringSync(), _estragado);
   });

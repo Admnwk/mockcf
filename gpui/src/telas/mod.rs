@@ -143,7 +143,7 @@ where
                 Ok((janela, raiz)) => {
                     conta.set(true);
                     pecas::na_tela(cx.update_window(janela, |_, window, cx| {
-                        sessao::vigiar(window, raiz.read(cx).por_salvar.clone());
+                        sessao::vigiar(window, raiz.read(cx).pendente.clone());
                     }));
                     cx.update(|cx| cx.activate(true));
                 }

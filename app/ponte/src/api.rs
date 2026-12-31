@@ -373,8 +373,8 @@ pub async fn copia_para_voltar(pasta: String) -> Result<Option<Copia>, Falha> {
     }))
 }
 
-/// Poe a copia no lugar do banco, que fica guardado. So' com o banco fechado.
-pub async fn voltar_copia(pasta: String, nome: String) -> Result<(), Falha> {
+/// Poe a copia no lugar do banco, que fica guardado. So' com o banco fechado. `false`: nao foi preciso.
+pub async fn voltar_copia(pasta: String, nome: String) -> Result<bool, Falha> {
     Ok(copia::voltar(&arquivo(&pasta), &nome).await?)
 }
 
@@ -388,11 +388,7 @@ impl Nucleo {
     /// Abre, ou cria com os dados de exemplo, o banco na `pasta`. O estragado nao abre: so' ao abrir se volta uma copia, e o
     /// estrago que aparecesse mais tarde, no meio do uso, nao teria saida.
     pub async fn abrir(pasta: String) -> Result<Nucleo, Falha> {
-        let banco = Banco::abrir(&arquivo(&pasta)).await?;
-        if let Err(e) = banco.conferir().await {
-            banco.fechar().await;
-            return Err(e.into());
-        }
+        let banco = Banco::abrir_conferido(&arquivo(&pasta)).await?;
         Ok(Nucleo { banco })
     }
 

@@ -164,7 +164,7 @@ abstract class RustLibApi extends BaseApi {
 
   String crateApiVersao();
 
-  Future<void> crateApiVoltarCopia({
+  Future<bool> crateApiVoltarCopia({
     required String pasta,
     required String nome,
   });
@@ -903,7 +903,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "versao", argNames: []);
 
   @override
-  Future<void> crateApiVoltarCopia({
+  Future<bool> crateApiVoltarCopia({
     required String pasta,
     required String nome,
   }) {
@@ -921,7 +921,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
+          decodeSuccessData: sse_decode_bool,
           decodeErrorData: sse_decode_falha,
         ),
         constMeta: kCrateApiVoltarCopiaConstMeta,

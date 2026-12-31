@@ -60,7 +60,7 @@ class _AplicativoState extends State<Aplicativo> {
   }
 
   /// O que houve e o que dá para fazer. No aparelho ninguém alcança a pasta do banco: quem volta uma cópia é o aplicativo.
-  Future<void> _naoAbriu(Object erro) async {
+  Future<void> _naoAbriu(Object erro, {Copia? tentada}) async {
     final codigo = codigoDoErro(erro);
     var texto = textoDoErro(erro);
     Copia? copia;
@@ -77,8 +77,11 @@ class _AplicativoState extends State<Aplicativo> {
                   'e apaga também as cópias.'
             : '$houve A cópia mais nova é de ${_dia(copia)}.';
       } catch (e) {
-        texto = '$houve Não consegui procurar uma cópia: ${textoDoErro(e)}';
+        texto = '$houve Não consegui usar uma cópia: ${textoDoErro(e)}';
       }
+    }
+    if (tentada != null) {
+      texto = 'Não consegui voltar à cópia de ${_dia(tentada)}. $texto';
     }
     if (!mounted) return;
     setState(() {
@@ -103,17 +106,18 @@ class _AplicativoState extends State<Aplicativo> {
       _copia = null;
       _voltando = true;
     });
+    final bool voltou;
     try {
-      await voltarCopia(pasta: _pasta!, nome: copia.nome);
+      voltou = await voltarCopia(pasta: _pasta!, nome: copia.nome);
     } catch (e) {
-      await _naoAbriu(e);
+      await _naoAbriu(e, tentada: copia);
       return;
     } finally {
       if (mounted) setState(() => _voltando = false);
     }
     if (!mounted) return;
     await _abrir();
-    if (_estado == null) return;
+    if (_estado == null || !voltou) return;
     // a tela que recebe o recado ainda vai nascer
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => recados.currentState?.showSnackBar(

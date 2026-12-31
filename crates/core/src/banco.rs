@@ -41,6 +41,17 @@ pub struct Banco {
 impl Banco {
     /// Pede um runtime do tokio: a copia do dia se faz por tras, enquanto o banco esta' aberto.
     pub async fn abrir(arquivo: &Path) -> Resultado<Self> {
+        Self::abrir_com(arquivo, false).await
+    }
+
+    /// Como [`Banco::abrir`], mas le antes o arquivo inteiro atras de estrago: abrir so' toca numa parte dele, e o resto
+    /// apareceria no meio do uso. O estragado se recusa antes de mudar de estrutura e de ganhar a copia do dia, que tomaria a
+    /// vez de uma boa.
+    pub async fn abrir_conferido(arquivo: &Path) -> Resultado<Self> {
+        Self::abrir_com(arquivo, true).await
+    }
+
+    async fn abrir_com(arquivo: &Path, conferir: bool) -> Resultado<Self> {
         let _vez = vez(&arquivo.with_extension("trava"), ESPERA_ABRIR).await?;
         let opcoes = SqliteConnectOptions::new()
             .filename(arquivo)
@@ -61,6 +72,14 @@ impl Banco {
                     .journal_mode(SqliteJournalMode::Wal),
             )
             .await?;
+        if conferir {
+            let achado = inteiro(&mut *escrita.acquire().await?).await;
+            if achado.is_err() {
+                // quem vai trocar o arquivo precisa dele solto
+                escrita.close().await;
+            }
+            achado?;
+        }
         let antes = versao_gravada(&mut *escrita.acquire().await?).await?;
         let copia = match falta_migrar(antes) {
             Some(versao) => Some(copias.antes_da_versao(versao).await?),
@@ -102,11 +121,6 @@ impl Banco {
         self.leitura.close().await;
         drop(self.copiando.lock().await);
         self.escrita.close().await;
-    }
-
-    /// Le o arquivo inteiro atras de estrago. Abrir so' toca numa parte dele: o resto apareceria mais tarde, no meio do uso.
-    pub async fn conferir(&self) -> Resultado<()> {
-        inteiro(&mut *self.leitura.acquire().await?).await
     }
 
     /// Para ler. A conexao recusa gravacao.

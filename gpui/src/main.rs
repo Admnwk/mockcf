@@ -58,14 +58,16 @@ mod programa {
     }
 
     /// O cheio fica guardado ate' o proximo encher: quem reabre a janela depois de uma falha ainda acha o motivo.
-    fn registro(pasta: &Path, maximo: u64) -> io::Result<File> {
+    /// O erro que vem junto e' o de nao virar o cheio: so' se anota depois de o registro estar ligado.
+    fn registro(pasta: &Path, maximo: u64) -> io::Result<(File, Option<io::Error>)> {
         let arquivo = pasta.join("janela.log");
         let cheio = std::fs::metadata(&arquivo).is_ok_and(|m| m.len() > maximo);
-        if cheio && let Err(e) = std::fs::rename(&arquivo, pasta.join("janela.1.log")) {
-            // outro programa segura o arquivo: segue no mesmo, e a proxima abertura tenta de novo
-            tracing::warn!("nao virei o janela.log: {e}");
-        }
-        OpenOptions::new().create(true).append(true).open(arquivo)
+        // se outro programa segura o arquivo, segue no mesmo, e a proxima abertura tenta de novo
+        let nao_virou = cheio
+            .then(|| std::fs::rename(&arquivo, pasta.join("janela.1.log")).err())
+            .flatten();
+        let aberto = OpenOptions::new().create(true).append(true).open(arquivo)?;
+        Ok((aberto, nao_virou))
     }
 
     /// Onde o programa parou. O texto que o panico montou na hora pode levar o que estava na tela, e fica de fora; o que ja'
@@ -130,7 +132,13 @@ mod programa {
         let sem_pasta = std::fs::create_dir_all(&pasta).err();
         // sem registro o programa segue; se algo falhar, a janela diz que o motivo nao foi anotado
         let com_registro = match registro(&pasta, REGISTRO_MAXIMO) {
-            Ok(a) => REGISTRO.set(a).is_ok(),
+            Ok((a, nao_virou)) => {
+                let ligou = REGISTRO.set(a).is_ok();
+                if let Some(e) = nao_virou {
+                    tracing::warn!("nao virei o janela.log: {e}");
+                }
+                ligou
+            }
             Err(e) => {
                 tracing::error!("nao abri o janela.log: {e}");
                 false
@@ -184,14 +192,22 @@ mod programa {
             let pasta = tempfile::tempdir().unwrap();
             let ler = |nome: &str| std::fs::read_to_string(pasta.path().join(nome)).ok();
             for linha in ["primeira 1\n", "segunda 22\n", "terceira\n"] {
-                let mut a = registro(pasta.path(), 10).unwrap();
+                let (mut a, nao_virou) = registro(pasta.path(), 10).unwrap();
+                assert!(nao_virou.is_none());
                 a.write_all(linha.as_bytes()).unwrap();
             }
             assert_eq!(ler("janela.log").as_deref(), Some("terceira\n"));
             assert_eq!(ler("janela.1.log").as_deref(), Some("segunda 22\n"));
             // cabendo, continua no mesmo
-            let mut a = registro(pasta.path(), 10).unwrap();
+            let (mut a, _) = registro(pasta.path(), 10).unwrap();
             a.write_all(b"quarta\n").unwrap();
+            drop(a);
+            assert_eq!(ler("janela.log").as_deref(), Some("terceira\nquarta\n"));
+            // sem poder virar, segue no mesmo e diz por que
+            std::fs::remove_file(pasta.path().join("janela.1.log")).unwrap();
+            std::fs::create_dir(pasta.path().join("janela.1.log")).unwrap();
+            let (_, nao_virou) = registro(pasta.path(), 10).unwrap();
+            assert!(nao_virou.is_some());
             assert_eq!(ler("janela.log").as_deref(), Some("terceira\nquarta\n"));
         }
 

@@ -26,6 +26,9 @@ const ANTES_DA_VERSAO: &str = "antes-da-versao-";
 const VOLTA: &str = "volta";
 const PARTE_DA_VOLTA: &str = "volta-parte";
 
+/// O que o SQLite deixa ao lado do banco com dado dentro.
+const AO_LADO: [&str; 2] = ["-wal", "-journal"];
+
 /// Uma copia que abre e esta' inteira.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Copia {
@@ -195,28 +198,35 @@ impl Copias {
     }
 }
 
-/// A copia mais nova que abre e esta' inteira. A estragada, e a de uma versao mais nova do programa, nao contam. `None`: nenhuma
-/// serve.
+/// A copia mais nova que abre e esta' inteira. `None`: nao ha' copia, ou todas estao estragadas. Se alguma ainda pode estar boa,
+/// por ser de uma versao mais nova do programa ou por nao se deixar ler agora, a falta de outra e' erro: quem le' `None` pode
+/// decidir comecar do zero.
 pub async fn para_voltar(arquivo: &Path) -> Resultado<Option<Copia>> {
     let copias = Copias::de(arquivo, SqliteConnectOptions::new());
+    let mut em_duvida = None;
     for (nome, quando) in copias.das_mais_novas().map_err(sqlx::Error::from)? {
         match serve(&copias.pasta.join(&nome), true).await {
             Ok(()) => {
                 let quando = por_extenso(quando).await?;
                 return Ok(Some(Copia { nome, quando }));
             }
-            Err(e) => tracing::warn!(codigo = e.codigo(), "a copia {nome} nao serve"),
+            Err(e) => {
+                tracing::warn!(codigo = e.codigo(), "a copia {nome} nao serve");
+                if !matches!(e, Erro::Estragado(_)) {
+                    em_duvida.get_or_insert(e);
+                }
+            }
         }
     }
-    Ok(None)
+    em_duvida.map_or(Ok(None), Err)
 }
 
 /// Poe a copia `nome` no lugar do banco que nao abre, e guarda o que estava la' na pasta das copias, como
 /// `{banco}-estragado-N.db`. Se o banco que esta' la' serve, nao mexe em nada. So' com o banco fechado.
 ///
 /// Uma queda no meio nao deixa sem banco: ate' a copia estar inteira e conferida ao lado dele, nada sai do lugar; depois disso,
-/// quem abrir termina a troca ([`terminar_volta`]).
-pub async fn voltar(arquivo: &Path, nome: &str) -> Resultado<()> {
+/// quem abrir termina a troca. `false`: nao foi preciso trocar por esta copia.
+pub async fn voltar(arquivo: &Path, nome: &str) -> Resultado<bool> {
     let _vez = vez(&arquivo.with_extension("trava"), ESPERA_ABRIR).await?;
     let copias = Copias::de(arquivo, SqliteConnectOptions::new());
     // o nome vem da tela: so' vale o de uma copia que esta' na lista
@@ -229,11 +239,11 @@ pub async fn voltar(arquivo: &Path, nome: &str) -> Resultado<()> {
         return Err(Erro::NaoEncontrado);
     }
     if terminar_volta(arquivo)? {
-        return Ok(());
+        return Ok(false);
     }
     if !vazio(arquivo)? {
         match serve(arquivo, false).await {
-            Ok(()) => return Ok(()),
+            Ok(()) => return Ok(false),
             Err(Erro::Estragado(_)) => {}
             // ocupado, ou de uma versao mais nova: pode estar bom
             Err(e) => return Err(e),
@@ -255,7 +265,9 @@ pub async fn voltar(arquivo: &Path, nome: &str) -> Resultado<()> {
     if trocou.is_err() && arquivo.try_exists().map_err(sqlx::Error::from)? {
         largar_volta(arquivo).map_err(sqlx::Error::from)?;
     }
-    trocou.map_err(|e| sqlx::Error::from(e).into())
+    trocou
+        .map(|()| true)
+        .map_err(|e| sqlx::Error::from(e).into())
 }
 
 /// Tira o que sobrou de uma volta que nao chegou a trocar o banco.
@@ -301,13 +313,18 @@ fn guardar_estragado(arquivo: &Path, copias: &Copias) -> io::Result<()> {
         let d = copias
             .pasta
             .join(format!("{}-estragado-{n}.db", copias.nome));
-        if !d.try_exists()? {
+        // com o banco sumido, so' o `-wal` se guarda: o numero dele tambem esta' tomado
+        let mut tomado = d.try_exists()?;
+        for fim in AO_LADO {
+            tomado |= com_fim(&d, fim).try_exists()?;
+        }
+        if !tomado {
             break d;
         }
         n += 1;
     };
     mover(arquivo, &destino)?;
-    for fim in ["-wal", "-journal"] {
+    for fim in AO_LADO {
         mover(&com_fim(arquivo, fim), &com_fim(&destino, fim))?;
     }
     apagar(&com_fim(arquivo, "-shm"))?;

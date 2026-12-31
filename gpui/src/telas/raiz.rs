@@ -4,11 +4,9 @@
 
 //! A moldura: barra de titulo, menu e a tela da vez. So' ela troca de tela, para a pergunta de sair morar num lugar so'.
 
-use std::cell::Cell;
 use std::path::Path;
-use std::rc::Rc;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 
 use gpui_kit::component::{TitleBar, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -20,6 +18,7 @@ use gpui_kit::{
 use super::ficha::Ficha;
 use super::lista::Lista;
 use super::pecas::{avisar, avisar_erro, aviso, confirmar, na_tela, texto};
+use super::sessao::Pendente;
 use super::tema::{aplicar, tema};
 use crate::preferencias::Preferencias;
 use crate::servicos::{Ajustes, Falha, Filtro, Qual, Servicos};
@@ -83,10 +82,8 @@ pub struct Raiz {
     pub(super) foco_menu: FocusHandle,
     /// Ha' `janela.log` para onde mandar a pessoa.
     com_registro: bool,
-    /// Quantas exclusoes pedidas numa lista ainda nao voltaram. A pessoa pode ja' estar em outra tela.
-    excluindo: Rc<Cell<usize>>,
-    /// Encerrar a sessao do Windows agora perderia o que esta' na ficha.
-    pub(super) por_salvar: Arc<AtomicBool>,
+    /// O que impede de fechar a janela, e a sessao do Windows, sem perder nada.
+    pub(super) pendente: Arc<Pendente>,
     _abertura: Task<()>,
     _tela: Vec<Subscription>,
 }
@@ -133,8 +130,7 @@ impl Raiz {
             grupo_aberto: true,
             foco_menu: cx.focus_handle(),
             com_registro,
-            excluindo: Rc::default(),
-            por_salvar: Arc::default(),
+            pendente: Arc::default(),
             _abertura: abertura,
             _tela: Vec::new(),
         }
@@ -211,7 +207,7 @@ impl Raiz {
                         filtro,
                         pagina,
                         escolhido,
-                        self.excluindo.clone(),
+                        self.pendente.clone(),
                         window,
                         cx,
                     )
@@ -247,7 +243,7 @@ impl Raiz {
             }
             _ => false,
         };
-        self.por_salvar.store(sim, Ordering::Relaxed);
+        self.pendente.por_salvar.store(sim, Ordering::Relaxed);
     }
 
     fn ouvir<T>(
@@ -266,7 +262,7 @@ impl Raiz {
 
     /// A janela pode se fechar agora? Se nao, a pergunta ja' fica na tela.
     pub(super) fn pode_fechar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.excluindo.get() > 0 {
+        if self.pendente.excluindo() {
             // se ela falhar, e' nesta janela que a pessoa fica sabendo
             esperar("excluindo", window, cx);
             return false;

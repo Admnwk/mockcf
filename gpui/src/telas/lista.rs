@@ -4,9 +4,9 @@
 
 //! A lista de um cadastro, montada pelo dicionario: busca, filtros, grade e paginas.
 
-use std::cell::Cell;
 use std::collections::BTreeSet;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use gpui_kit::assets::IconName;
@@ -32,6 +32,7 @@ use super::pecas::{
 };
 use super::raiz::{Destino, Recado};
 use super::relacao::{Escolheu, Relacao};
+use super::sessao::Pendente;
 use super::tema::tema;
 use super::{
     Abaixo, Abrir, Acima, Atualizar, Buscar, Excluir, Novo, PaginaAnterior, PaginaSeguinte,
@@ -68,8 +69,8 @@ pub(super) struct Lista {
     descer_ao_chegar: bool,
     /// Os registros com a exclusao a caminho: quem demora nao se exclui duas vezes.
     saindo: BTreeSet<i64>,
-    /// Quantas delas, desta lista e das anteriores, a janela ainda espera para poder fechar.
-    excluindo: Rc<Cell<usize>>,
+    /// Conta as desta lista e das anteriores: a janela as espera para poder fechar.
+    pendente: Arc<Pendente>,
     espera: Option<Task<()>>,
     digitado: String,
     relogio: Option<Task<()>>,
@@ -114,7 +115,7 @@ impl Lista {
         filtro: Filtro,
         pagina: i64,
         pedido: Option<i64>,
-        excluindo: Rc<Cell<usize>>,
+        pendente: Arc<Pendente>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -162,7 +163,7 @@ impl Lista {
             leitura: None,
             descer_ao_chegar: false,
             saindo: BTreeSet::new(),
-            excluindo,
+            pendente,
             espera: None,
             digitado: String::new(),
             relogio: None,
@@ -361,12 +362,12 @@ impl Lista {
         self.saindo.insert(id);
         cx.notify();
         let pedido = self.servicos.excluir(self.qual, r);
-        let excluindo = self.excluindo.clone();
-        excluindo.set(excluindo.get() + 1);
+        let pendente = self.pendente.clone();
+        pendente.excluindo.fetch_add(1, Ordering::Relaxed);
         // solta: a exclusao termina e avisa mesmo se a pessoa for para outra tela
         cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            excluindo.set(excluindo.get() - 1);
+            pendente.excluindo.fetch_sub(1, Ordering::Relaxed);
             let ficou = r.is_err();
             na_tela(cx.update(|window, cx| match r {
                 Ok(recado) => avisar_certo(recado, window, cx),
