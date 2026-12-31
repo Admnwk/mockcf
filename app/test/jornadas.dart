@@ -139,6 +139,13 @@ void jornadas() {
     await p.ateNomes(doNucleo(soAtivos: false).take(20).toList());
     await p.tocar('so-ativos');
     await p.ateNomes(doNucleo(soAtivos: true).take(20).toList());
+    // trocar um filtro antes de a busca digitada ter ido não a perde
+    await p.digitar('busca', 'zz ninguem');
+    await p.tocar('so-ativos');
+    await p.ateTexto('Nada neste filtro.');
+    await p.buscar('');
+    await p.tocar('so-ativos');
+    await p.ateNomes(doNucleo(soAtivos: true).take(20).toList());
   });
 
   testWidgets('criar, alterar e excluir um contato', (t) async {

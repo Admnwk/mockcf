@@ -127,8 +127,10 @@ class _ListaState extends State<Lista> {
     }
   }
 
-  void _filtrar(_Filtro f) {
+  /// O texto sai sempre da caixa: trocar um filtro cancela a espera da busca, e o que se digitou não pode se perder com ela.
+  void _filtrar({required bool soAtivos, required Escolha? relacao}) {
     _espera?.cancel();
+    final f = (q: _busca.text.trim(), soAtivos: soAtivos, relacao: relacao);
     if (f == _filtro) return;
     _filtro = f;
     _escolhido = null;
@@ -142,15 +144,12 @@ class _ListaState extends State<Lista> {
     _espera = Timer(const Duration(milliseconds: 200), _buscar);
   }
 
-  void _buscar() => _filtrar((
-    q: _busca.text.trim(),
-    soAtivos: _filtro.soAtivos,
-    relacao: _filtro.relacao,
-  ));
+  void _buscar() =>
+      _filtrar(soAtivos: _filtro.soAtivos, relacao: _filtro.relacao);
 
   void _limpar() {
     _busca.clear();
-    _filtrar(_semFiltro);
+    _filtrar(soAtivos: false, relacao: null);
   }
 
   Future<void> _escolherRelacao(nucleo.Campo c) async {
@@ -160,7 +159,7 @@ class _ListaState extends State<Lista> {
   }
 
   void _trocarRelacao(Escolha? escolha) =>
-      _filtrar((q: _filtro.q, soAtivos: _filtro.soAtivos, relacao: escolha));
+      _filtrar(soAtivos: _filtro.soAtivos, relacao: escolha);
 
   Future<void> _abrir(int? id) async {
     // a busca ainda por fazer valeria só depois de a ficha já ter aberto com o filtro velho
@@ -319,8 +318,7 @@ class _ListaState extends State<Lista> {
         key: const ValueKey('so-ativos'),
         label: const Text('Só ativos'),
         selected: _filtro.soAtivos,
-        onSelected: (v) =>
-            _filtrar((q: _filtro.q, soAtivos: v, relacao: _filtro.relacao)),
+        onSelected: (v) => _filtrar(soAtivos: v, relacao: _filtro.relacao),
       ),
     ],
   );
