@@ -54,7 +54,7 @@
 import { Notify, type QSelect } from "quasar";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { foiCancelado, pedir, textoDoErro, type Categoria } from "@/api/cliente";
-import { limpo, semAcento, type Acerto } from "@/regras";
+import { chaveBusca, limpo, type Acerto } from "@/regras";
 import EtiquetaCor from "./EtiquetaCor.vue";
 import NovaCategoria from "./NovaCategoria.vue";
 
@@ -139,7 +139,7 @@ function escolher(o: Opcao | null): void {
 }
 
 function chaveDe(nome: string): string {
-  return semAcento(limpo(nome));
+  return chaveBusca(nome);
 }
 
 function avisarEscrito(texto: string): void {

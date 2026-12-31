@@ -70,7 +70,7 @@ import { ErroApi, pedir, textoDoErro, type Mudanca, type Parametro } from "@/api
 import Aviso from "@/componentes/Aviso.vue";
 import { aindaSalvando, confirmar, haDialogo } from "@/componentes/confirmar";
 import { falhaDosParametros, parametros, relerParametros, trocarParametros } from "@/estado";
-import { passou, semAcento } from "@/regras";
+import { chaveBusca, passou } from "@/regras";
 
 /** O tamanho que o programa aceita num parâmetro de texto. */
 const TEXTO_MAXIMO = 60;
@@ -89,10 +89,10 @@ const campoBusca = ref<QInput | null>(null);
 
 const guias = computed(() => [...new Set(parametros.value.map((p) => p.guia))]);
 const guia = computed(() => guias.value.find((g) => g === rota.query.guia) ?? guias.value[0] ?? "");
-const busca = computed(() => semAcento(texto.value ?? ""));
+const busca = computed(() => chaveBusca(texto.value ?? ""));
 const visiveis = computed(() =>
   parametros.value.filter((p) =>
-    busca.value ? semAcento(`${p.titulo} ${p.chave} ${p.explicacao}`).includes(busca.value) : p.guia === guia.value,
+    busca.value ? chaveBusca(`${p.titulo} ${p.chave} ${p.explicacao}`).includes(busca.value) : p.guia === guia.value,
   ),
 );
 const mudancas = computed<Mudanca[]>(() =>
