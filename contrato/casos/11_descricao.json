@@ -6,10 +6,252 @@
       "pede": "GET /dicionario",
       "status": 200,
       "confere": {
-        "/0/nome": "contatos",
-        "/1/nome": "categorias",
-        "/0/campos/0/nome": "nome",
-        "/0/campos/0/obrigatorio": true
+        "": [
+          {
+            "nome": "contatos",
+            "rotulo": "Contatos",
+            "novo": "Novo contato",
+            "vazio": "Nenhum contato ainda.",
+            "busca": "nome, cidade, telefone ou CEP",
+            "campo_ativo": "ativo",
+            "filtros": [
+              "categoria_id"
+            ],
+            "campos": [
+              {
+                "nome": "nome",
+                "rotulo": "Nome",
+                "grupo": "Identificação",
+                "tipo": "texto",
+                "na_lista": true,
+                "na_ficha": true,
+                "obrigatorio": true,
+                "maximo": 120,
+                "ajuda": null,
+                "relacao": null
+              },
+              {
+                "nome": "telefone",
+                "rotulo": "Telefone",
+                "grupo": "Identificação",
+                "tipo": "telefone",
+                "na_lista": true,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": null,
+                "ajuda": "DDD e número.",
+                "relacao": null
+              },
+              {
+                "nome": "categoria_id",
+                "rotulo": "Categoria",
+                "grupo": "Identificação",
+                "tipo": "relacao",
+                "na_lista": true,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": null,
+                "ajuda": "Digite para procurar ou criar uma nova.",
+                "relacao": "categorias"
+              },
+              {
+                "nome": "ativo",
+                "rotulo": "Ativo",
+                "grupo": "Identificação",
+                "tipo": "liga",
+                "na_lista": false,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": null,
+                "ajuda": null,
+                "relacao": null
+              },
+              {
+                "nome": "cep",
+                "rotulo": "CEP",
+                "grupo": "Endereço",
+                "tipo": "cep",
+                "na_lista": false,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": null,
+                "ajuda": "Preenche o endereço. Experimente 13015-000.",
+                "relacao": null
+              },
+              {
+                "nome": "logradouro",
+                "rotulo": "Logradouro",
+                "grupo": "Endereço",
+                "tipo": "texto",
+                "na_lista": false,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": 120,
+                "ajuda": null,
+                "relacao": null
+              },
+              {
+                "nome": "bairro",
+                "rotulo": "Bairro",
+                "grupo": "Endereço",
+                "tipo": "texto",
+                "na_lista": false,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": 120,
+                "ajuda": null,
+                "relacao": null
+              },
+              {
+                "nome": "cidade",
+                "rotulo": "Cidade",
+                "grupo": "Endereço",
+                "tipo": "texto",
+                "na_lista": true,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": 120,
+                "ajuda": null,
+                "relacao": null
+              },
+              {
+                "nome": "uf",
+                "rotulo": "UF",
+                "grupo": "Endereço",
+                "tipo": "uf",
+                "na_lista": true,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": 2,
+                "ajuda": null,
+                "relacao": null
+              }
+            ]
+          },
+          {
+            "nome": "categorias",
+            "rotulo": "Categorias",
+            "novo": "Nova categoria",
+            "vazio": "Nenhuma categoria ainda.",
+            "busca": "nome",
+            "campo_ativo": "ativa",
+            "filtros": [],
+            "campos": [
+              {
+                "nome": "nome",
+                "rotulo": "Nome",
+                "grupo": "Identificação",
+                "tipo": "texto",
+                "na_lista": true,
+                "na_ficha": true,
+                "obrigatorio": true,
+                "maximo": 60,
+                "ajuda": null,
+                "relacao": null
+              },
+              {
+                "nome": "cor",
+                "rotulo": "Cor da etiqueta",
+                "grupo": "Identificação",
+                "tipo": "cor",
+                "na_lista": true,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": null,
+                "ajuda": null,
+                "relacao": null
+              },
+              {
+                "nome": "ativa",
+                "rotulo": "Ativa",
+                "grupo": "Identificação",
+                "tipo": "liga",
+                "na_lista": false,
+                "na_ficha": true,
+                "obrigatorio": false,
+                "maximo": null,
+                "ajuda": null,
+                "relacao": null
+              },
+              {
+                "nome": "uso",
+                "rotulo": "Contatos",
+                "grupo": "Identificação",
+                "tipo": "numero",
+                "na_lista": true,
+                "na_ficha": false,
+                "obrigatorio": false,
+                "maximo": null,
+                "ajuda": null,
+                "relacao": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "faz": "parametros, com o valor de fabrica",
+      "pede": "GET /parametros",
+      "status": 200,
+      "confere": {
+        "": {
+          "$tamanho": 4
+        },
+        "/0/chave": "empresa_nome",
+        "/0/guia": "Empresa",
+        "/0/titulo": "Nome da empresa",
+        "/0/explicacao": "Aparece no menu e no título da janela. Em branco, volta para o nome de fábrica.",
+        "/0/tipo": "texto",
+        "/0/opcoes": [],
+        "/0/padrao": "Mock CF",
+        "/0/valor": "Mock CF",
+        "/1/chave": "por_pagina",
+        "/1/guia": "Cadastro",
+        "/1/titulo": "Registros por página",
+        "/1/explicacao": "Quantas linhas a lista mostra de uma vez.",
+        "/1/tipo": "opcao",
+        "/1/opcoes": [
+          {
+            "valor": "10",
+            "rotulo": "10"
+          },
+          {
+            "valor": "20",
+            "rotulo": "20"
+          },
+          {
+            "valor": "50",
+            "rotulo": "50"
+          }
+        ],
+        "/1/padrao": "20",
+        "/1/valor": "20",
+        "/2/chave": "mascara_telefone",
+        "/2/guia": "Cadastro",
+        "/2/titulo": "Máscara de telefone",
+        "/2/explicacao": "Mostra (11) 90000-0001 em vez de 11900000001. É só apresentação: o banco guarda os dígitos.",
+        "/2/tipo": "liga",
+        "/2/opcoes": [],
+        "/2/padrao": "sim",
+        "/2/valor": "sim",
+        "/3/chave": "tema_padrao",
+        "/3/guia": "Aparência",
+        "/3/titulo": "Tema padrão",
+        "/3/explicacao": "O tema de quem abre pela primeira vez. Quem já trocou pelo botão do menu fica com a própria escolha.",
+        "/3/tipo": "opcao",
+        "/3/opcoes": [
+          {
+            "valor": "escuro",
+            "rotulo": "Escuro"
+          },
+          {
+            "valor": "claro",
+            "rotulo": "Claro"
+          }
+        ],
+        "/3/padrao": "escuro",
+        "/3/valor": "escuro"
       }
     },
     {
@@ -38,7 +280,8 @@
         },
         "/versao": {
           "$existe": true
-        }
+        },
+        "/troca_de_chaves": null
       }
     }
   ]

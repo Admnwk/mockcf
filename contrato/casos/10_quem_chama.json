@@ -65,6 +65,163 @@
       }
     },
     {
+      "faz": "nem a mesma porta por outro protocolo",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "cabecalhos": {
+        "origin": "https://127.0.0.1:{porta}"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nem outra pagina do mesmo site",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "cabecalhos": {
+        "sec-fetch-site": "same-site"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "outra origem nao cria",
+      "pede": "POST /contatos",
+      "cabecalhos": {
+        "origin": "http://site.example"
+      },
+      "corpo": {
+        "nome": "Zz De Fora",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nem altera",
+      "pede": "PUT /contatos/{id}",
+      "cabecalhos": {
+        "origin": "http://site.example"
+      },
+      "corpo": {
+        "nome": "Zz De Fora",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nem cria categoria",
+      "pede": "POST /categorias",
+      "cabecalhos": {
+        "origin": "http://site.example"
+      },
+      "corpo": {
+        "nome": "Zz De Fora",
+        "cor": "acento",
+        "ativa": true
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nem mexe nos parametros",
+      "pede": "PUT /parametros",
+      "cabecalhos": {
+        "origin": "http://site.example"
+      },
+      "corpo": [],
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nem marcada como de fora ela cria",
+      "pede": "POST /contatos",
+      "cabecalhos": {
+        "sec-fetch-site": "cross-site"
+      },
+      "corpo": {
+        "nome": "Zz De Fora",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "acha uma categoria",
+      "pede": "GET /categorias?q=parceiro",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      },
+      "guarda": {
+        "g": "/itens/0/id",
+        "r": "/itens/0/rev"
+      }
+    },
+    {
+      "faz": "nem altera categoria",
+      "pede": "PUT /categorias/{g}",
+      "cabecalhos": {
+        "origin": "http://site.example"
+      },
+      "corpo": {
+        "nome": "Zz De Fora",
+        "cor": "acento",
+        "ativa": true,
+        "rev": "$r"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
+      "faz": "nem exclui categoria",
+      "pede": "DELETE /categorias/{g}?rev={r}",
+      "cabecalhos": {
+        "origin": "http://site.example"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "origem_recusada"
+      }
+    },
+    {
       "faz": "nome de fora apontado para ca' nao le",
       "pede": "GET /contatos",
       "cabecalhos": {
@@ -87,6 +244,47 @@
       }
     },
     {
+      "faz": "nem cria",
+      "pede": "POST /contatos",
+      "cabecalhos": {
+        "host": "site.example"
+      },
+      "corpo": {
+        "nome": "Zz De Fora",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "host_recusado"
+      }
+    },
+    {
+      "faz": "nem um nome de fora que comeca igual",
+      "pede": "GET /contatos",
+      "cabecalhos": {
+        "host": "127.0.0.1.site.example"
+      },
+      "status": 403,
+      "confere": {
+        "/erro/codigo": "host_recusado"
+      }
+    },
+    {
+      "faz": "nada de fora foi gravado",
+      "pede": "GET /contatos?q=zz%20de%20fora",
+      "status": 200,
+      "confere": {
+        "/total": 0
+      }
+    },
+    {
       "faz": "o alvo continua la'",
       "pede": "GET /contatos/{id}",
       "status": 200,
@@ -102,8 +300,65 @@
       }
     },
     {
+      "faz": "a propria tela altera",
+      "pede": "PUT /contatos/{id}",
+      "cabecalhos": {
+        "origin": "{base}",
+        "sec-fetch-site": "same-origin"
+      },
+      "corpo": {
+        "nome": "Zz Alvo Novo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/nome": "Zz Alvo Novo",
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "a propria tela cria",
+      "pede": "POST /contatos",
+      "cabecalhos": {
+        "origin": "{base}",
+        "sec-fetch-site": "same-origin"
+      },
+      "corpo": {
+        "nome": "Zz Da Tela",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "guarda": {
+        "n": "/id"
+      }
+    },
+    {
+      "faz": "e exclui, tambem pelo nome localhost",
+      "pede": "DELETE /contatos/{n}?rev=1",
+      "cabecalhos": {
+        "host": "localhost:{porta}",
+        "origin": "http://localhost:{porta}"
+      },
+      "status": 204
+    },
+    {
       "faz": "limpa",
-      "pede": "DELETE /contatos/{id}?rev=1",
+      "pede": "DELETE /contatos/{id}?rev=2",
       "status": 204
     },
     {

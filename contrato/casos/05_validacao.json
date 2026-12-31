@@ -48,10 +48,75 @@
       }
     },
     {
+      "faz": "letra com um caractere que nao aparece",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Z​",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome"
+      }
+    },
+    {
+      "faz": "letra com uma juncao",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Z‍",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome"
+      }
+    },
+    {
+      "faz": "so' acentos soltos",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "́́",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome"
+      }
+    },
+    {
       "faz": "nome comprido demais",
       "pede": "POST /contatos",
       "corpo": {
-        "nome": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+        "nome": {
+          "$repete": [
+            "Z",
+            121
+          ]
+        },
         "telefone": "",
         "cep": "",
         "logradouro": "",
@@ -148,7 +213,12 @@
         "cep": "",
         "logradouro": "",
         "bairro": "",
-        "cidade": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "cidade": {
+          "$repete": [
+            "c",
+            121
+          ]
+        },
         "uf": "",
         "categoria_id": null,
         "ativo": true
@@ -161,6 +231,153 @@
           "$existe": true
         }
       }
+    },
+    {
+      "faz": "logradouro tambem",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "",
+        "logradouro": {
+          "$repete": [
+            "é",
+            121
+          ]
+        },
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "texto_longo",
+        "/erro/campo": "logradouro"
+      }
+    },
+    {
+      "faz": "e bairro",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": {
+          "$repete": [
+            "b",
+            121
+          ]
+        },
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "texto_longo",
+        "/erro/campo": "bairro"
+      }
+    },
+    {
+      "faz": "no limite cabe, contando letra e nao byte",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": {
+          "$repete": [
+            "É",
+            120
+          ]
+        },
+        "telefone": "",
+        "cep": "",
+        "logradouro": {
+          "$repete": [
+            "é",
+            120
+          ]
+        },
+        "bairro": {
+          "$repete": [
+            "ã",
+            120
+          ]
+        },
+        "cidade": {
+          "$repete": [
+            "ç",
+            120
+          ]
+        },
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "confere": {
+        "/nome": {
+          "$repete": [
+            "É",
+            120
+          ]
+        },
+        "/logradouro": {
+          "$repete": [
+            "é",
+            120
+          ]
+        },
+        "/bairro": {
+          "$repete": [
+            "ã",
+            120
+          ]
+        },
+        "/cidade": {
+          "$repete": [
+            "ç",
+            120
+          ]
+        }
+      },
+      "guarda": {
+        "longo": "/id"
+      }
+    },
+    {
+      "faz": "limpa o comprido",
+      "pede": "DELETE /contatos/{longo}?rev=1",
+      "status": 204
+    },
+    {
+      "faz": "nome de duas letras cabe",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zé",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "confere": {
+        "/nome": "Zé"
+      },
+      "guarda": {
+        "curto": "/id"
+      }
+    },
+    {
+      "faz": "limpa o curto",
+      "pede": "DELETE /contatos/{curto}?rev=1",
+      "status": 204
     },
     {
       "faz": "categoria que nao existe",
@@ -242,6 +459,44 @@
       }
     },
     {
+      "faz": "campo do tipo errado",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": "sim"
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "campo vazio nao e' campo ausente",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": null,
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
       "faz": "JSON quebrado",
       "pede": "POST /contatos",
       "corpo": "{\"nome\": ",
@@ -269,6 +524,65 @@
       "status": 415,
       "confere": {
         "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "corpo vazio",
+      "pede": "POST /contatos",
+      "corpo": "",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "corpo de 64 KB ainda e' lido",
+      "pede": "POST /contatos",
+      "corpo": {
+        "$repete": [
+          "a",
+          65536
+        ]
+      },
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "um byte a mais e' recusado pelo tamanho",
+      "pede": "POST /contatos",
+      "corpo": {
+        "$repete": [
+          "a",
+          65537
+        ]
+      },
+      "status": 413,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "JSON que diz o alfabeto e' aceito",
+      "pede": "POST /contatos",
+      "cabecalhos": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "corpo": {
+        "nome": "Z",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto"
       }
     },
     {

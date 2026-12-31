@@ -19,6 +19,32 @@
       }
     },
     {
+      "faz": "acento separado da letra, como alguns sistemas mandam",
+      "pede": "GET /contatos?q=U%CC%81rsula",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/nome": "Úrsula Araucária"
+      }
+    },
+    {
+      "faz": "pedaco do meio do nome",
+      "pede": "GET /contatos?q=araucar",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      }
+    },
+    {
+      "faz": "categoria sem acento nem caixa",
+      "pede": "GET /categorias?q=PARC%C3%89IRO",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/nome": "Parceiro"
+      }
+    },
+    {
       "faz": "CEP com hifen",
       "pede": "GET /contatos?q=13015-000",
       "status": 200,

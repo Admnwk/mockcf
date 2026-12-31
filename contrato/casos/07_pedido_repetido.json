@@ -42,6 +42,27 @@
       }
     },
     {
+      "faz": "escrito de outro jeito ainda e' o mesmo",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": " Zz  Clique Duplo ",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": "clique-duplo-0001"
+      },
+      "status": 200,
+      "confere": {
+        "/id": "$id",
+        "/rev": 1
+      }
+    },
+    {
       "faz": "a mesma chave com outros dados nao finge que gravou",
       "pede": "POST /contatos",
       "corpo": {
@@ -90,6 +111,136 @@
       }
     },
     {
+      "faz": "chave de 7 letras",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Duplo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": {
+          "$repete": [
+            "a",
+            7
+          ]
+        }
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "chave_invalida"
+      }
+    },
+    {
+      "faz": "chave de 65 letras",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Duplo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": {
+          "$repete": [
+            "a",
+            65
+          ]
+        }
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "chave_invalida"
+      }
+    },
+    {
+      "faz": "chave com letra que nao vale",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Duplo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": "clique_duplo_0001"
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "chave_invalida"
+      }
+    },
+    {
+      "faz": "chave de 8 letras vale",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Chave Curta",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": {
+          "$repete": [
+            "a",
+            8
+          ]
+        }
+      },
+      "status": 201,
+      "guarda": {
+        "k8": "/id"
+      }
+    },
+    {
+      "faz": "chave de 64 letras vale",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Chave Longa",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": {
+          "$repete": [
+            "a",
+            64
+          ]
+        }
+      },
+      "status": 201,
+      "guarda": {
+        "k64": "/id"
+      }
+    },
+    {
+      "faz": "limpa a de 8",
+      "pede": "DELETE /contatos/{k8}?rev=1",
+      "status": 204
+    },
+    {
+      "faz": "limpa a de 64",
+      "pede": "DELETE /contatos/{k64}?rev=1",
+      "status": 204
+    },
+    {
       "faz": "limpa",
       "pede": "DELETE /contatos/{id}?rev=1",
       "status": 204
@@ -134,6 +285,20 @@
       "status": 409,
       "confere": {
         "/erro/codigo": "chave_usada"
+      }
+    },
+    {
+      "faz": "categoria: chave malformada",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Clique",
+        "cor": "acento",
+        "ativa": true,
+        "chave": "x"
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "chave_invalida"
       }
     },
     {
