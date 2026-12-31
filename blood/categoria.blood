@@ -1,0 +1,124 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// O cadastro de categorias.
+namespace mockcf
+
+pub const CATEGORIA_NOME_MAXIMO: u64 = 60
+
+/// A cor da etiqueta. E' um papel, nao um valor: quem decide o tom e' o tema da tela.
+priv const CORES: str = "acento marca ok alerta ruim"
+
+pub fn cor_existe(cor: str) -> bool { std.text.split(CORES, " ").contains(cor) }
+
+@derive(std.Json, sql.Row)
+pub struct Categoria {
+    pub id: i64,
+    pub nome: str,
+    pub cor: str,
+    pub ativa: bool,
+    /// Quantos contatos usam a categoria.
+    pub uso: i64,
+    pub rev: i64,
+}
+
+/// O que se manda para criar ou alterar. Todo campo do cadastro e' obrigatorio.
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct CategoriaEntrada {
+    pub nome: str,
+    pub cor: str,
+    pub ativa: bool,
+    /// So' ao criar: repetir o mesmo pedido devolve o registro ja' criado.
+    pub chave: Option<str>,
+    /// So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo.
+    pub rev: Option<i64>,
+}
+
+pub struct CategoriaFiltro { pub q: str, pub so_ativas: bool }
+
+priv const CATEGORIA_COLUNAS: str = "SELECT g.id, g.nome, g.cor, g.ativa, g.rev, (SELECT COUNT(*) FROM contatos c WHERE c.categoria_id = g.id) AS uso FROM categorias g"
+
+priv fn onde_categoria(f: CategoriaFiltro) -> sql.Query {
+    let onde = sql"WHERE 1 = 1"
+    if f.so_ativas { onde = sql"$onde AND g.ativa = 1" }
+    let q = chave_busca(f.q)
+    if q.is_empty() { onde } else { sql"$onde AND instr(g.nome_busca, $q) > 0" }
+}
+
+pub fn listar_categorias(f: CategoriaFiltro, por_pagina: i64, pedida: i64) -> Lista<Categoria> needs { sql.Db } fails { Erro, sql.Error } {
+    let por_pagina = por_pagina_valido(por_pagina)?
+    let pedida = pagina_valida(pedida)?
+    let onde = onde_categoria(f)
+    // as duas leituras na mesma transacao: o total e as linhas sao do mesmo instante
+    sql.tx { mut tx =>
+        let total = tx.scalar<i64>(sql"SELECT COUNT(*) FROM categorias g $onde")?
+        let r = recortar(total, por_pagina, pedida)
+        let itens = tx.query_as<Categoria>(sql"${sql.frag(CATEGORIA_COLUNAS)} $onde ORDER BY g.nome_busca, g.id LIMIT $por_pagina OFFSET ${r.pular}")?
+        Lista<Categoria> { itens, total, pagina: r.pagina, por_pagina, paginas: r.paginas }
+    }?
+}
+
+pub fn vizinhos_da_categoria(id: i64, f: CategoriaFiltro) -> Vizinhos needs { sql.Db } fails { Erro, sql.Error } {
+    let onde = onde_categoria(f)
+    sql.tx { mut tx =>
+        let _ = ler_categoria(tx, id)?
+        vizinhos_de(tx, sql"SELECT g.id AS id, ROW_NUMBER() OVER w AS n, LAG(g.id) OVER w AS antes, LEAD(g.id) OVER w AS depois FROM categorias g $onde WINDOW w AS (ORDER BY g.nome_busca, g.id)", id)?
+    }?
+}
+
+pub fn abrir_categoria(id: i64) -> Categoria needs { sql.Db } fails { Erro, sql.Error } {
+    sql.tx { mut tx => ler_categoria(tx, id)? }?
+}
+
+priv fn ler_categoria(tx: sql.Tx, id: i64) -> Categoria needs { sql.Db } fails { Erro, sql.Error } {
+    tx.query_opt<Categoria>(sql"${sql.frag(CATEGORIA_COLUNAS)} WHERE g.id = $id")? ?? fail nao_encontrado()
+}
+
+/// Confere e grava na mesma transacao. O `UNIQUE` da tabela e' a segunda trava.
+priv fn conferir_nome_livre(tx: sql.Tx, nome_busca: str, menos: i64) needs { sql.Db } fails { Erro, sql.Error } {
+    if tx.scalar<bool>(sql"SELECT EXISTS (SELECT 1 FROM categorias WHERE nome_busca = $nome_busca AND id <> $menos)")? {
+        fail categoria_repetida()
+    }
+}
+
+/// Devolve o registro e se ele nasceu agora (`false`: o pedido repetido achou o que ja' existia).
+pub fn criar_categoria(e: CategoriaEntrada) -> (Categoria, bool) needs { sql.Db } fails { Erro, sql.Error } {
+    let nome = nome_valido(e.nome, CATEGORIA_NOME_MAXIMO)?
+    let chave = chave_valida(e.chave)?
+    let busca = chave_busca(nome)
+    sql.tx_write { mut tx =>
+        if repetido(tx, sql"SELECT id FROM categorias", chave)? is .Some(id) {
+            let ja = ler_categoria(tx, id)?
+            // so' o mesmo pedido pode ouvir que deu certo
+            if ja.nome != nome || ja.cor != e.cor || ja.ativa != e.ativa { fail chave_usada() }
+            (ja, false)
+        } else {
+            conferir_nome_livre(tx, busca, 0)?
+            let nova = tx.returning_one<Nascido>(sql"INSERT INTO categorias (nome, nome_busca, cor, ativa, chave) VALUES ($nome, $busca, ${e.cor}, ${e.ativa}, $chave) RETURNING id")?
+            (ler_categoria(tx, nova.id)?, true)
+        }
+    }?
+}
+
+pub fn alterar_categoria(id: i64, e: CategoriaEntrada) -> Categoria needs { sql.Db } fails { Erro, sql.Error } {
+    let nome = nome_valido(e.nome, CATEGORIA_NOME_MAXIMO)?
+    let rev = rev_obrigatoria(e.rev)?
+    let busca = chave_busca(nome)
+    sql.tx_write { mut tx =>
+        if ler_categoria(tx, id)?.rev != rev { fail rev_antiga() }
+        conferir_nome_livre(tx, busca, id)?
+        let _ = tx.exec(sql"UPDATE categorias SET nome = $nome, nome_busca = $busca, cor = ${e.cor}, ativa = ${e.ativa}, rev = rev + 1 WHERE id = $id")?
+        ler_categoria(tx, id)?
+    }?
+}
+
+pub fn excluir_categoria(id: i64, rev: i64) needs { sql.Db } fails { Erro, sql.Error } {
+    sql.tx_write { mut tx =>
+        let atual = ler_categoria(tx, id)?
+        if atual.rev != rev { fail rev_antiga() }
+        if atual.uso > 0 { fail categoria_em_uso(atual.uso) }
+        let _ = tx.exec(sql"DELETE FROM categorias WHERE id = $id")?
+    }?
+}

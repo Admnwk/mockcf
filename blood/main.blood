@@ -1,0 +1,57 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// O programa: abre o banco e atende em 127.0.0.1 ate' Ctrl+C.
+namespace mockcf
+
+@derive(cli.Command)
+priv struct Opcoes {
+    @cli.Command(default: "8641", value_name: "PORTA", help: "porta em 127.0.0.1") porta: u16,
+    @cli.Command(default: "dados", value_name: "PASTA", help: "pasta do banco") dados: str,
+    @cli.Command(default: "../web/dist", value_name: "PASTA", help: "a tela ja' montada") tela: str,
+}
+
+/// O banco desta implementacao. Outro nome, para nunca abrir por engano o do programa em Rust: cada um anota do seu jeito
+/// quais migracoes ja' rodou.
+priv const ARQUIVO: str = "mockcf-blood.db"
+
+priv fn recado(texto: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln("mockcf: $texto") }
+
+priv fn atender_na_porta(o: Opcoes, tela: Tela) -> u8 needs { sql.Db, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } {
+    try {
+        let ouvinte = http.listen(o.porta)?
+        defer { std.sys.Net.close(move ouvinte) ?? () }
+        let sinais = std.sys.Signals.open([.Int, .Term])?
+        defer { sinais.close() ?? () }
+        std.sys.Stdio.eprintln("mockcf em http://127.0.0.1:${o.porta}/app/ (Ctrl+C para parar)")
+        provide { App.Mock(tela) } { http.serve_on_signals(ouvinte, sinais, http.ServeOptions {}, { _ => .Continue })? }
+        0
+    } catch {
+        std.sys.IoError { kind, .. } => { recado("nao consegui atender na porta ${o.porta} ($kind). O mockcf ja' esta' aberto?"); 1 },
+        _ => { recado("duas rotas iguais na tabela"); 1 },
+    }
+}
+
+priv fn abrir(o: Opcoes, tela: Tela) -> u8 needs { std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { sql.Error } {
+    provide { sql.sqlite.Open(std.path.join(o.dados, ARQUIVO), .{}) } {
+        // sem isto, as ultimas gravacoes se perdem numa queda de energia
+        sql.sqlite.Sqlite.pragma_exec("synchronous = FULL")?
+        preparar_banco()?
+        atender_na_porta(o, tela)
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let o = try { cli.parse<Opcoes>(std.os.args())? } catch { u => return cli.report(u) }
+    provide { std.sys.Host } {
+        let tela = try { std.sys.Fs.make_dir_all(o.dados)?; Tela.ler(o.tela)? } catch {
+            std.sys.IoError { kind, .. } => { recado("nao consegui usar as pastas pedidas ($kind)"); return 1 },
+        }
+        try { abrir(o, tela)? } catch {
+            sql.Error.Busy => { recado("o banco esta' aberto em outro programa"); 1 },
+            sql.Error.MigrationMismatch { .. } => { recado("o banco e' de outra versao do programa"); 1 },
+            _ => { recado("nao consegui abrir o banco"); 1 },
+        }
+    }
+}

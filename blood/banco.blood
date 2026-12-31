@@ -1,0 +1,95 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// A estrutura do banco e a primeira abertura.
+namespace mockcf
+
+/// A mesma de `crates/core/migracoes/0001_inicio.sql`; um teste confere que as duas sao iguais.
+pub const ESTRUTURA: str = r#"-- `nome_busca` e `cidade_busca` guardam o texto sem acento e em minusculas: servem para procurar, ordenar e impedir nome
+-- repetido. Quem preenche e' o programa, sempre junto com o campo original.
+-- `chave` e' o identificador que a tela sorteia ao abrir a ficha nova: repetir o pedido nao grava de novo.
+-- `rev` sobe a cada alteracao: quem grava em cima de uma versao antiga e' recusado.
+CREATE TABLE categorias (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome       TEXT    NOT NULL CHECK (length(nome) BETWEEN 2 AND 60),
+    nome_busca TEXT    NOT NULL UNIQUE,
+    cor        TEXT    NOT NULL CHECK (cor IN ('acento', 'marca', 'ok', 'alerta', 'ruim')),
+    ativa      INTEGER NOT NULL CHECK (ativa IN (0, 1)),
+    chave      TEXT    UNIQUE,
+    rev        INTEGER NOT NULL DEFAULT 1
+) STRICT;
+
+CREATE TABLE contatos (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome         TEXT    NOT NULL CHECK (length(nome) BETWEEN 2 AND 120),
+    nome_busca   TEXT    NOT NULL,
+    telefone     TEXT    NOT NULL CHECK (length(telefone) IN (0, 10, 11)),
+    cep          TEXT    NOT NULL CHECK (length(cep) IN (0, 8)),
+    logradouro   TEXT    NOT NULL,
+    bairro       TEXT    NOT NULL,
+    cidade       TEXT    NOT NULL,
+    cidade_busca TEXT    NOT NULL,
+    uf           TEXT    NOT NULL CHECK (length(uf) IN (0, 2)),
+    categoria_id INTEGER REFERENCES categorias (id) ON DELETE RESTRICT,
+    ativo        INTEGER NOT NULL CHECK (ativo IN (0, 1)),
+    chave        TEXT    UNIQUE,
+    rev          INTEGER NOT NULL DEFAULT 1
+) STRICT;
+CREATE INDEX contatos_ordem ON contatos (nome_busca, id);
+CREATE INDEX contatos_categoria ON contatos (categoria_id);
+
+CREATE TABLE ceps (
+    cep        TEXT PRIMARY KEY CHECK (length(cep) = 8),
+    logradouro TEXT NOT NULL,
+    bairro     TEXT NOT NULL,
+    cidade     TEXT NOT NULL,
+    uf         TEXT NOT NULL CHECK (length(uf) = 2)
+) STRICT;
+
+CREATE TABLE parametros (
+    chave TEXT PRIMARY KEY,
+    valor TEXT    NOT NULL,
+    rev   INTEGER NOT NULL DEFAULT 1
+) STRICT;
+
+-- Marca que os dados de exemplo ja' entraram: quem apagar tudo nao os ve voltar.
+CREATE TABLE sementes (
+    nome TEXT PRIMARY KEY
+) STRICT;
+"#
+
+/// Deixa o banco pronto: estrutura na versao do programa, parametros criados e dados de exemplo na primeira vez.
+pub fn preparar_banco() needs { sql.Db } fails { sql.Error } {
+    let _ = sql.migrate([sql.Migration { version: 1, name: "inicio", up: ESTRUTURA }])?
+    sql.tx_write { mut tx =>
+        garantir_parametros(tx)?
+        semear(tx)?
+    }?
+}
+
+/// O registro que um pedido anterior com a mesma `chave` criou.
+pub fn repetido(tx: sql.Tx, tabela: sql.Query, chave: Option<str>) -> Option<i64> needs { sql.Db } fails { sql.Error } {
+    let .Some(c) = chave else { return .None }
+    tx.scalar_opt<i64>(sql"$tabela WHERE chave = $c")?
+}
+
+@derive(std.Json, sql.Row)
+pub struct Resumo { pub contatos: i64, pub ativos: i64, pub categorias: i64 }
+
+pub fn ler_resumo() -> Resumo needs { sql.Db } fails { sql.Error } {
+    sql"""
+        SELECT (SELECT COUNT(*) FROM contatos) AS contatos, (SELECT COUNT(*) FROM contatos WHERE ativo = 1) AS ativos,
+        (SELECT COUNT(*) FROM categorias) AS categorias
+        """.query_one<Resumo>()?
+}
+
+/// Endereco da tabela local. Sao dados de exemplo: nenhum pedido sai da maquina.
+@derive(std.Json, sql.Row)
+pub struct Cep { pub cep: str, pub logradouro: str, pub bairro: str, pub cidade: str, pub uf: str }
+
+pub fn buscar_cep(cep: str) -> Cep needs { sql.Db } fails { Erro, sql.Error } {
+    let cep = cep_valido(cep)?
+    sql"SELECT cep, logradouro, bairro, cidade, uf FROM ceps WHERE cep = $cep".query_opt<Cep>()?
+        ?? fail Erro { codigo: "cep_nao_encontrado", mensagem: "CEP não encontrado na tabela de exemplo.", campo: .None }
+}

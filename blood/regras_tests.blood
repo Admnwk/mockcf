@@ -1,0 +1,100 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// As regras puras, contra os mesmos casos das outras implementacoes, e o que so' existe aqui.
+namespace mockcf
+
+priv fn ler_arquivo(caminho: str) -> str needs { std.sys.Fs } { std.sys.Fs.read_text(caminho) ?? "" }
+
+priv fn com_texto(move r: Result<str, Erro>) -> Result<Option<str>, Erro> {
+    match move r { .Ok(s) => .Ok(.Some(s)), .Err(e) => .Err(e) }
+}
+
+priv fn campo_numero(v: std.json.Value, campo: str) -> i64 { (v.get(campo) ?? std.json.Value.Null).as_i64() ?? -1 }
+
+/// Roda cada par `[entrada, saida]` do grupo. A saida `{"erro": codigo}` espera a recusa.
+priv fn conferir_grupo(grupo: str, minimo: u64, regra: str -> Result<Option<str>, Erro>) needs { std.sys.Fs, std.test.Asserts } {
+    let casos = std.json.Value.parse(ler_arquivo("../contrato/regras.json")) ?? std.json.Value.Null
+    let .Some(lista) = casos.get_view(grupo) else { assert false; return }
+    // um grupo que encolheu, ou que nao foi lido, nao pode passar calado
+    assert lista.len() >= minimo
+    for i in 0..lista.len() {
+        let .Some(caso) = lista.at_view(i) else { assert false; return }
+        let entrada = (caso.at(0) ?? std.json.Value.Null).as_str() ?? "?"
+        let esperado = caso.at(1) ?? std.json.Value.Null
+        match regra(entrada) {
+            .Ok(.Some(s)) => std.test.assert_eq("$grupo: $entrada", s, esperado.as_str() ?? "(outro)"),
+            .Ok(.None) => std.test.assert_eq("$grupo: $entrada", true, esperado.is_null()),
+            .Err(e) => std.test.assert_eq("$grupo: $entrada", e.codigo, (esperado.get("erro") ?? std.json.Value.Null).as_str() ?? "(aceito)"),
+        }
+    }
+}
+
+test "regra: limpar" { provide { std.sys.SystemFs } { conferir_grupo("limpar", 9) { s => .Ok(.Some(limpar(s))) } } }
+test "regra: chave de busca" { provide { std.sys.SystemFs } { conferir_grupo("chave_busca", 7) { s => .Ok(.Some(chave_busca(s))) } } }
+test "regra: busca numerica" { provide { std.sys.SystemFs } { conferir_grupo("busca_numerica", 7) { s => .Ok(busca_numerica(s)) } } }
+test "regra: telefone" { provide { std.sys.SystemFs } { conferir_grupo("telefone", 8) { s => com_texto(try telefone_valido(s)) } } }
+test "regra: cep" { provide { std.sys.SystemFs } { conferir_grupo("cep", 4) { s => com_texto(try cep_valido(s)) } } }
+test "regra: uf" { provide { std.sys.SystemFs } { conferir_grupo("uf", 4) { s => com_texto(try uf_valida(s)) } } }
+test "regra: nome" { provide { std.sys.SystemFs } { conferir_grupo("nome", 8) { s => com_texto(try nome_valido(s, 120)) } } }
+
+test "regra: recortar" {
+    let texto = provide { std.sys.SystemFs } { ler_arquivo("../contrato/regras.json") }
+    let casos = std.json.Value.parse(texto)?
+    let lista = casos.get("recortar")?
+    assert lista.len() >= 4
+    for i in 0..lista.len() {
+        let caso = lista.at(i)?
+        let pedido = caso.at(0)?
+        let r = recortar(campo_numero(pedido, "total"), campo_numero(pedido, "por_pagina"), campo_numero(pedido, "pagina"))
+        let quer = caso.at(1)?
+        assert r == Recorte { pagina: campo_numero(quer, "pagina"), paginas: campo_numero(quer, "paginas"), pular: campo_numero(quer, "pular") }
+    }
+}
+
+test "a estrutura do banco e' a mesma do programa em Rust" {
+    let lido = provide { std.sys.SystemFs } { ler_arquivo("../crates/core/migracoes/0001_inicio.sql") }
+    let deles = lido.replace("\r\n", "\n")
+    assert deles.len() > 1000
+    assert ESTRUTURA.trim() == deles.trim()
+}
+
+test "acento em qualquer ordem da' a mesma letra" {
+    // e + circunflexo + ponto embaixo, nas duas ordens
+    assert limpar("e\u{302}\u{323}") == "\u{1ec7}"
+    assert limpar("e\u{323}\u{302}") == "\u{1ec7}"
+    assert chave_busca("\u{1ec7}") == "e"
+    // silaba coreana montada pelas partes
+    assert limpar("\u{1112}\u{1161}\u{11ab}") == "\u{d55c}"
+}
+
+test "so' o endereco deste computador" {
+    for bom in ["127.0.0.1", "127.0.0.1:8641", "localhost", "localhost:80"] { assert e_local(bom) }
+    for ruim in ["", "site.example", "127.0.0.1.site.example", "localhost:80:80", "localhost:x", "a@127.0.0.1", "127.0.0.1:99999"] {
+        assert !e_local(ruim)
+    }
+}
+
+test "o padrao de cada parametro passa na propria conferencia" {
+    for p in catalogo() { assert valor_do_parametro(p, p.padrao)? == p.padrao }
+}
+
+test "abrir de novo nao repete os exemplos" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        preparar_banco()?
+        preparar_banco()?
+        let r = ler_resumo()?
+        assert r.contatos == 45 && r.ativos == 41 && r.categorias == 6
+    }
+}
+
+test "recusa no meio desfaz o que ja' tinha gravado" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        preparar_banco()?
+        let mudancas = [Mudanca { chave: "empresa_nome", valor: "Zz", rev: 1 }, Mudanca { chave: "tema_padrao", valor: "azul", rev: 1 }]
+        let codigo = try { let _ = gravar_parametros(mudancas)?; "gravou" } catch { Erro { codigo, .. } => codigo, _ => ? }
+        assert codigo == "valor_invalido"
+        assert listar_parametros()?[0].valor == "Mock CF"
+    }
+}

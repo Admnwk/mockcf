@@ -1,0 +1,75 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// A descricao dos cadastros. A tela monta a lista e a ficha a partir daqui: campo novo aparece sem escrever tela.
+namespace mockcf
+
+@derive(std.Json)
+pub struct Campo {
+    pub nome: str,
+    pub rotulo: str,
+    pub grupo: str,
+    /// `texto`, `telefone`, `cep`, `uf`, `liga`, `cor`, `relacao` (o id de outro cadastro) ou `numero` (calculado aqui).
+    pub tipo: str,
+    pub na_lista: bool = false,
+    pub na_ficha: bool = true,
+    pub obrigatorio: bool = false,
+    pub maximo: Option<u64> = .None,
+    pub ajuda: Option<str> = .None,
+    pub relacao: Option<str> = .None,
+}
+
+@derive(std.Json)
+pub struct Cadastro {
+    pub nome: str,
+    pub rotulo: str,
+    pub novo: str,
+    pub vazio: str,
+    pub busca: str,
+    /// O campo de liga e desliga que o filtro "so' ativos" usa.
+    pub campo_ativo: str,
+    /// Os campos que filtram a lista, alem da busca.
+    pub filtros: Vec<str>,
+    pub campos: Vec<Campo>,
+}
+
+pub fn cadastros() -> Vec<Cadastro> {
+    [
+        Cadastro {
+            nome: "contatos",
+            rotulo: "Contatos",
+            novo: "Novo contato",
+            vazio: "Nenhum contato ainda.",
+            busca: "nome, cidade, telefone ou CEP",
+            campo_ativo: "ativo",
+            filtros: ["categoria_id"],
+            campos: [
+                Campo { nome: "nome", rotulo: "Nome", grupo: "Identificação", tipo: "texto", na_lista: true, obrigatorio: true, maximo: .Some(CONTATO_NOME_MAXIMO) },
+                Campo { nome: "telefone", rotulo: "Telefone", grupo: "Identificação", tipo: "telefone", na_lista: true, ajuda: .Some("DDD e número.") },
+                Campo { nome: "categoria_id", rotulo: "Categoria", grupo: "Identificação", tipo: "relacao", na_lista: true, ajuda: .Some("Digite para procurar ou criar uma nova."), relacao: .Some("categorias") },
+                Campo { nome: "ativo", rotulo: "Ativo", grupo: "Identificação", tipo: "liga" },
+                Campo { nome: "cep", rotulo: "CEP", grupo: "Endereço", tipo: "cep", ajuda: .Some("Preenche o endereço. Experimente 13015-000.") },
+                Campo { nome: "logradouro", rotulo: "Logradouro", grupo: "Endereço", tipo: "texto", maximo: .Some(CONTATO_TEXTO_MAXIMO) },
+                Campo { nome: "bairro", rotulo: "Bairro", grupo: "Endereço", tipo: "texto", maximo: .Some(CONTATO_TEXTO_MAXIMO) },
+                Campo { nome: "cidade", rotulo: "Cidade", grupo: "Endereço", tipo: "texto", na_lista: true, maximo: .Some(CONTATO_TEXTO_MAXIMO) },
+                Campo { nome: "uf", rotulo: "UF", grupo: "Endereço", tipo: "uf", na_lista: true, maximo: .Some(2) },
+            ],
+        },
+        Cadastro {
+            nome: "categorias",
+            rotulo: "Categorias",
+            novo: "Nova categoria",
+            vazio: "Nenhuma categoria ainda.",
+            busca: "nome",
+            campo_ativo: "ativa",
+            filtros: [],
+            campos: [
+                Campo { nome: "nome", rotulo: "Nome", grupo: "Identificação", tipo: "texto", na_lista: true, obrigatorio: true, maximo: .Some(CATEGORIA_NOME_MAXIMO) },
+                Campo { nome: "cor", rotulo: "Cor da etiqueta", grupo: "Identificação", tipo: "cor", na_lista: true },
+                Campo { nome: "ativa", rotulo: "Ativa", grupo: "Identificação", tipo: "liga" },
+                Campo { nome: "uso", rotulo: "Contatos", grupo: "Identificação", tipo: "numero", na_lista: true, na_ficha: false },
+            ],
+        },
+    ]
+}

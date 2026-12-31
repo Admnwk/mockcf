@@ -1,0 +1,121 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Parametros do sistema. O catalogo (o que existe, o padrao, a explicacao) mora no codigo; o banco guarda so' o valor.
+namespace mockcf
+
+priv const EMPRESA_MAXIMO: u64 = 60
+
+@derive(std.Json)
+pub struct Opcao { pub valor: str, pub rotulo: str }
+
+@derive(std.Json)
+pub struct Parametro {
+    pub chave: str,
+    pub guia: str,
+    pub titulo: str,
+    pub explicacao: str,
+    /// `texto`, `opcao` (um dos valores de `opcoes`) ou `liga` (`sim` ou `nao`).
+    pub tipo: str,
+    pub opcoes: Vec<Opcao>,
+    pub padrao: str,
+    pub valor: str,
+    pub rev: i64,
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Mudanca { pub chave: str, pub valor: str, pub rev: i64 }
+
+@derive(sql.Row)
+priv struct Gravado { valor: str, rev: i64 }
+
+/// O catalogo, com o valor de fabrica no lugar do gravado.
+pub fn catalogo() -> Vec<Parametro> {
+    [
+        Parametro {
+            chave: "empresa_nome", guia: "Empresa", titulo: "Nome da empresa",
+            explicacao: "Aparece no menu e no título da janela. Em branco, volta para o nome de fábrica.",
+            tipo: "texto", opcoes: [], padrao: "Mock CF", valor: "Mock CF", rev: 1,
+        },
+        Parametro {
+            chave: "por_pagina", guia: "Cadastro", titulo: "Registros por página",
+            explicacao: "Quantas linhas a lista mostra de uma vez.",
+            tipo: "opcao",
+            opcoes: [Opcao { valor: "10", rotulo: "10" }, Opcao { valor: "20", rotulo: "20" }, Opcao { valor: "50", rotulo: "50" }],
+            padrao: "20", valor: "20", rev: 1,
+        },
+        Parametro {
+            chave: "mascara_telefone", guia: "Cadastro", titulo: "Máscara de telefone",
+            explicacao: "Mostra (11) 90000-0001 em vez de 11900000001. É só apresentação: o banco guarda os dígitos.",
+            tipo: "liga", opcoes: [], padrao: "sim", valor: "sim", rev: 1,
+        },
+        Parametro {
+            chave: "tema_padrao", guia: "Aparência", titulo: "Tema padrão",
+            explicacao: "O tema de quem abre pela primeira vez. Quem já trocou pelo botão do menu fica com a própria escolha.",
+            tipo: "opcao",
+            opcoes: [Opcao { valor: "escuro", rotulo: "Escuro" }, Opcao { valor: "claro", rotulo: "Claro" }],
+            padrao: "escuro", valor: "escuro", rev: 1,
+        },
+    ]
+}
+
+/// O valor no formato do banco, ou por que ele nao serve.
+pub fn valor_do_parametro(p: Parametro, valor: str) -> str fails { Erro } {
+    let limpo = limpar(valor)
+    if p.tipo == "texto" && limpo.is_empty() { return p.padrao.clone() }
+    let serve = if p.tipo == "texto" {
+        std.text.char_count(limpo) <= EMPRESA_MAXIMO
+    } else if p.tipo == "liga" {
+        limpo == "sim" || limpo == "nao"
+    } else {
+        p.opcoes.any({ o => o.valor == limpo })
+    }
+    if !serve { fail invalido(p.chave, "valor_invalido", "Valor inválido para \"${p.titulo}\".") }
+    limpo
+}
+
+/// Cria no banco o que o catalogo tem de novo, com o valor padrao.
+pub fn garantir_parametros(tx: sql.Tx) needs { sql.Db } fails { sql.Error } {
+    for p in catalogo() {
+        let _ = tx.exec(sql"INSERT INTO parametros (chave, valor) VALUES (${p.chave}, ${p.padrao}) ON CONFLICT DO NOTHING")?
+    }
+}
+
+priv fn ler_parametros(tx: sql.Tx) -> Vec<Parametro> needs { sql.Db } fails { sql.Error } {
+    let todos = catalogo()
+    for p in mut todos {
+        let g = tx.query_one<Gravado>(sql"SELECT valor, rev FROM parametros WHERE chave = ${p.chave}")?
+        p.valor = g.valor.clone()
+        p.rev = g.rev
+    }
+    todos
+}
+
+pub fn listar_parametros() -> Vec<Parametro> needs { sql.Db } fails { sql.Error } {
+    sql.tx { mut tx => ler_parametros(tx)? }?
+}
+
+/// Quantas linhas a lista mostra quando o pedido nao diz.
+pub fn por_pagina_padrao() -> i64 needs { sql.Db } fails { Erro, sql.Error } {
+    let valor = sql"SELECT valor FROM parametros WHERE chave = 'por_pagina'".scalar<str>()?
+    std.num.parse_i64(valor) ?? fail invalido("por_pagina", "valor_invalido", "O parâmetro \"Registros por página\" está com um valor inválido.")
+}
+
+/// Grava tudo ou nada: um valor recusado ou uma versao antiga desfaz os outros.
+pub fn gravar_parametros(mudancas: [Mudanca]) -> Vec<Parametro> needs { sql.Db } fails { Erro, sql.Error } {
+    let todos = catalogo()
+    sql.tx_write { mut tx =>
+        for m in mudancas {
+            let .Some(i) = todos.find_index({ p => p.chave == m.chave }) else {
+                fail invalido("chave", "parametro_desconhecido", "Este parâmetro não existe.")
+            }
+            let valor = valor_do_parametro(todos[i], m.valor)?
+            if tx.exec(sql"UPDATE parametros SET valor = $valor, rev = rev + 1 WHERE chave = ${m.chave} AND rev = ${m.rev}")? == 0 {
+                fail rev_antiga()
+            }
+        }
+        ler_parametros(tx)?
+    }?
+}

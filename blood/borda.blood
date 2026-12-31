@@ -1,0 +1,124 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// O que vale para todo pedido: numero, conferencia de quem chama, cabecalhos de protecao e o corpo unico de erro.
+namespace mockcf
+
+/// O maior corpo aceito. A maior ficha cabe em menos de 4 KB.
+pub const CORPO_MAXIMO: u64 = 65536
+
+priv const POLITICA: str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+/// Um pedido recusado antes de chegar nas regras.
+pub struct Falha { pub status: u16, pub codigo: str, pub mensagem: str }
+
+@derive(std.Json)
+priv struct Detalhe { codigo: str, mensagem: str, campo: Option<str>, id: str }
+
+@derive(std.Json)
+priv struct Envelope { erro: Detalhe }
+
+pub fn resposta_de_erro(status: u16, codigo: str, mensagem: str, campo: Option<str>, id: str) -> http.Response {
+    let erro = Detalhe { codigo: codigo.clone(), mensagem: mensagem.clone(), campo: campo.clone(), id: id.clone() }
+    http.Response.json(status, Envelope { erro })
+}
+
+/// O status de cada erro das regras.
+pub fn status_do_erro(codigo: str) -> u16 {
+    match codigo {
+        "nao_encontrado" | "cep_nao_encontrado" => 404,
+        "rev_antiga" | "chave_usada" | "categoria_repetida" | "categoria_em_uso" => 409,
+        _ => 422,
+    }
+}
+
+pub fn pedido_invalido(status: u16) -> Falha {
+    Falha { status, codigo: "pedido_invalido", mensagem: "O pedido veio com um campo faltando, sobrando ou no formato errado." }
+}
+
+/// `127.0.0.1` ou `localhost`, com ou sem porta.
+pub fn e_local(destino: str) -> bool {
+    let partes = std.text.split(destino, ":")
+    if partes.len() > 2 || (partes[0] != "127.0.0.1" && partes[0] != "localhost") { return false }
+    if partes.len() == 1 { return true }
+    let porta: Option<u16> = try std.num.parse_u16(partes[1])
+    porta.is_some()
+}
+
+/// Sem login, a protecao contra outro site e' esta: o endereco pedido tem de ser o deste computador (barra um nome de
+/// fora apontado para 127.0.0.1), e quem grava tem de ser a propria tela ou um programa sem navegador.
+pub fn conferir_origem(req: http.Request) fails { Falha } {
+    let recusado = Falha { status: 403, codigo: "host_recusado", mensagem: "Endereço não aceito." }
+    let host = req.header("host") ?? ""
+    // endereco completo na linha do pedido vale mais que o `Host`: nenhum navegador manda assim a um servidor local
+    let alvo = req.head.target.off.to_u64()
+    let completo = alvo >= req.rx.len() || req.rx.view_of()[alvo] != '/'
+    if completo || !e_local(host) { fail recusado }
+    if req.method() is .Get | .Head { return }
+    let origem_ok = if req.header("origin") is .Some(o) { o == "http://$host" } else { true }
+    let site_ok = if req.header("sec-fetch-site") is .Some(s) { s == "same-origin" } else { true }
+    if !origem_ok || !site_ok {
+        fail Falha { status: 403, codigo: "origem_recusada", mensagem: "Este pedido não veio da própria tela." }
+    }
+}
+
+/// O corpo em JSON. Texto que nem JSON e' vale 400; JSON com campo faltando, sobrando ou de outro tipo, 422.
+pub fn ler_corpo<T: std.Json>(req: http.Request) -> T fails { Falha } {
+    let tipo = std.text.lower(req.header("content-type") ?? "")
+    if std.text.trim(std.text.split(tipo, ";")[0]) != "application/json" { fail pedido_invalido(415) }
+    if req.body_bytes().len() > CORPO_MAXIMO { fail pedido_invalido(413) }
+    try { std.json.decode_bytes<T>(req.body_bytes())? } catch {
+        std.json.Bad { .. } => fail pedido_invalido(if (try std.json.Value.parse_bytes(req.body_bytes())).is_ok() { 422 } else { 400 }),
+    }
+}
+
+/// `categoria_id` pode ser `null`, mas tem de vir: o leitor de JSON trata os dois casos igual.
+pub fn exigir_campo(req: http.Request, campo: str) fails { Falha } {
+    let corpo = std.json.Value.parse_bytes(req.body_bytes()) ?? fail pedido_invalido(400)
+    if corpo.get_view(campo) is .None { fail pedido_invalido(422) }
+}
+
+/// Os pares da consulta. Nome fora de `aceitos`, ou repetido, e' recusado: filtro escrito errado nao vira lista inteira.
+pub fn ler_consulta(req: http.Request, aceitos: str) -> Vec<(str, str)> fails { Falha } {
+    let texto = std.bytes.to_str(req.query()) ?? fail pedido_invalido(400)
+    let pares = http.parse_query_pairs(texto) ?? fail pedido_invalido(400)
+    let nomes = std.text.split(aceitos, " ")
+    let vistos: Vec<str> = []
+    for par in pares {
+        if !nomes.contains(par.0) || vistos.contains(par.0) { fail pedido_invalido(400) }
+        vistos.push(par.0.clone())
+    }
+    pares
+}
+
+pub fn texto_de(pares: [(str, str)], nome: str) -> Option<str> {
+    for par in pares { if par.0 == nome { return .Some(par.1.clone()) } }
+    .None
+}
+
+pub fn numero_de(pares: [(str, str)], nome: str) -> Option<i64> fails { Falha } {
+    let .Some(t) = texto_de(pares, nome) else { return .None }
+    .Some(std.num.parse_i64(t) ?? fail pedido_invalido(400))
+}
+
+pub fn liga_de(pares: [(str, str)], nome: str) -> bool fails { Falha } {
+    let t = texto_de(pares, nome) ?? "false"
+    if t != "true" && t != "false" { fail pedido_invalido(400) }
+    t == "true"
+}
+
+pub fn id_do_caminho(req: http.Request) -> i64 fails { Falha } {
+    std.num.parse_i64(req.param(0) ?? "") ?? fail pedido_invalido(400)
+}
+
+pub fn proteger(move r: http.Response, id: str, na_api: bool) -> http.Response {
+    let p = r.with_header("content-security-policy", POLITICA)
+        .with_header("x-content-type-options", "nosniff")
+        .with_header("x-frame-options", "DENY")
+        .with_header("referrer-policy", "no-referrer")
+        .with_header("cross-origin-opener-policy", "same-origin")
+        .with_header("cross-origin-resource-policy", "same-origin")
+        .with_header("x-request-id", id)
+    if na_api { p.with_header("cache-control", "no-store") } else { p }
+}
