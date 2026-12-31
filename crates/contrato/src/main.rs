@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use mockcf_contrato::Descricao;
+use mockcf_contrato::{Descricao, Executor};
 
 /// `mockcf-contrato <endereco> [pasta dos cenarios]`: o endereco e' o de um servidor recem-criado, com os dados de exemplo.
 /// O `openapi.json` fica na pasta de cima.
@@ -27,8 +27,10 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let descricao = match Descricao::ler(&pasta.join("../openapi.json")) {
-        Ok(d) => d,
+    let executor = Descricao::ler(&pasta.join("../openapi.json"))
+        .and_then(|descricao| Executor::novo(&base, descricao));
+    let mut executor = match executor {
+        Ok(e) => e,
         Err(e) => {
             eprintln!("{e}");
             return ExitCode::FAILURE;
@@ -36,7 +38,7 @@ fn main() -> ExitCode {
     };
     let mut falhas = 0;
     for c in &cenarios {
-        match mockcf_contrato::rodar(base.trim_end_matches('/'), &descricao, c) {
+        match executor.rodar(c) {
             Ok(()) => println!("ok      {}", c.nome),
             Err(e) => {
                 falhas += 1;

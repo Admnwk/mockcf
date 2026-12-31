@@ -118,43 +118,74 @@ const DE_DENTRO: [&str; 10] = [
 
 type Guardado = BTreeMap<String, Value>;
 
-/// Roda um cenario contra `base` (`http://127.0.0.1:8641`). Para no primeiro passo que nao confere.
-pub fn rodar(base: &str, descricao: &Descricao, cenario: &Cenario) -> Result<(), FalhaContrato> {
-    // sem intermediario e sem seguir desvio: quem responde e' o proprio servidor, na primeira resposta
-    let agente: Agent = Agent::config_builder()
-        .http_status_as_error(false)
-        .proxy(None)
-        .max_redirects(0)
-        .timeout_global(Some(Duration::from_secs(15)))
-        .build()
-        .into();
-    let porta = base
-        .strip_prefix("http://")
-        .and_then(|b| b.split_once(':'))
-        .and_then(|(_, p)| p.parse::<u16>().ok())
-        .ok_or_else(|| FalhaContrato::Endereco(base.to_owned()))?;
-    let mut guardado = Guardado::from([
-        ("base".to_owned(), json!(base)),
-        ("porta".to_owned(), json!(porta.to_string())),
-    ]);
-    let mut numeros = BTreeSet::new();
-    for passo in &cenario.passos {
-        um_passo(&agente, base, descricao, passo, &mut guardado)
-            .and_then(|numero| {
-                // com o numero repetido, o erro da tela nao leva a um pedido so' no registro
-                if numeros.contains(&numero) {
-                    return Err(format!("o x-request-id {numero} ja' foi de outro pedido"));
-                }
-                numeros.insert(numero);
-                Ok(())
-            })
+/// Roda os cenarios contra um servidor e lembra os numeros que ele ja' deu aos pedidos, de um cenario para o outro.
+#[derive(Debug)]
+pub struct Executor {
+    agente: Agent,
+    base: String,
+    porta: u16,
+    descricao: Descricao,
+    numeros: BTreeSet<String>,
+}
+
+impl Executor {
+    /// `base` e' o endereco do servidor, como `http://127.0.0.1:8641`.
+    pub fn novo(base: &str, descricao: Descricao) -> Result<Self, FalhaContrato> {
+        let base = base.trim_end_matches('/');
+        let porta = base
+            .strip_prefix("http://")
+            .and_then(|b| b.split_once(':'))
+            .and_then(|(_, p)| p.parse().ok())
+            .ok_or_else(|| FalhaContrato::Endereco(base.to_owned()))?;
+        // sem intermediario e sem seguir desvio: quem responde e' o proprio servidor, na primeira resposta
+        let agente = Agent::config_builder()
+            .http_status_as_error(false)
+            .proxy(None)
+            .max_redirects(0)
+            .timeout_global(Some(Duration::from_secs(15)))
+            .build()
+            .into();
+        Ok(Self {
+            agente,
+            base: base.to_owned(),
+            porta,
+            descricao,
+            numeros: BTreeSet::new(),
+        })
+    }
+
+    /// Para no primeiro passo que nao confere.
+    pub fn rodar(&mut self, cenario: &Cenario) -> Result<(), FalhaContrato> {
+        let mut guardado = Guardado::from([
+            ("base".to_owned(), json!(self.base)),
+            ("porta".to_owned(), json!(self.porta.to_string())),
+        ]);
+        for passo in &cenario.passos {
+            um_passo(
+                &self.agente,
+                &self.base,
+                &self.descricao,
+                passo,
+                &mut guardado,
+            )
+            .and_then(|numero| self.numero_novo(numero))
             .map_err(|causa| FalhaContrato::Passo {
                 cenario: cenario.nome.clone(),
                 passo: passo.faz.clone(),
                 causa,
             })?;
+        }
+        Ok(())
     }
-    Ok(())
+
+    /// Com o numero repetido, o erro da tela nao leva a um pedido so' no registro.
+    fn numero_novo(&mut self, numero: String) -> Result<(), String> {
+        if self.numeros.contains(&numero) {
+            return Err(format!("o x-request-id {numero} ja' foi de outro pedido"));
+        }
+        self.numeros.insert(numero);
+        Ok(())
+    }
 }
 
 /// Devolve o numero que o servidor deu ao pedido.
@@ -384,6 +415,9 @@ fn regra(nome: &str, quer: &Value, veio: Option<&Value>) -> Result<bool, String>
 
 #[cfg(test)]
 mod testes {
+    use std::io::{Read as _, Write as _};
+    use std::net::TcpListener;
+
     use super::*;
 
     #[test]
@@ -476,24 +510,70 @@ mod testes {
         }
     }
 
+    fn executor(base: &str) -> Result<Executor, FalhaContrato> {
+        let pasta = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../contrato"));
+        Executor::novo(base, Descricao::ler(&pasta.join("openapi.json")).unwrap())
+    }
+
     #[test]
     fn endereco_sem_porta_e_recusado() {
-        let nada = Cenario {
-            nome: "nada".to_owned(),
-            passos: Vec::new(),
-        };
-        let pasta = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../contrato"));
-        let descricao = Descricao::ler(&pasta.join("openapi.json")).unwrap();
-        let vai = |base: &str| rodar(base, &descricao, &nada).is_ok();
-        assert!(vai("http://127.0.0.1:8641"));
+        assert!(executor("http://127.0.0.1:8641/").is_ok());
         for ruim in [
             "http://localhost",
             "127.0.0.1:8641",
             "https://127.0.0.1:8641",
             "http://127.0.0.1:x",
         ] {
-            assert!(!vai(ruim), "{ruim}");
+            assert!(executor(ruim).is_err(), "{ruim}");
         }
+    }
+
+    /// Um servidor que responde sempre o mesmo erro 404, com os numeros dados, um por pedido.
+    fn servidor(numeros: &'static [&'static str]) -> String {
+        let ouvinte = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", ouvinte.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for numero in numeros {
+                let (mut c, _) = ouvinte.accept().unwrap();
+                let mut lido = Vec::new();
+                while !lido.ends_with(b"\r\n\r\n") {
+                    let mut b = [0];
+                    c.read_exact(&mut b).unwrap();
+                    lido.push(b[0]);
+                }
+                let erro = json!({"codigo": "x", "mensagem": "Nada.", "campo": null, "id": numero});
+                let corpo = json!({ "erro": erro }).to_string();
+                let mut r = format!(
+                    "HTTP/1.1 404 Not Found\r\nconnection: close\r\ncontent-length: {}\r\n",
+                    corpo.len()
+                );
+                for (nome, valor) in CABECALHOS.into_iter().chain([
+                    ("content-type", "application/json"),
+                    ("content-security-policy", "frame-ancestors 'none'"),
+                    ("x-request-id", numero),
+                ]) {
+                    r += &format!("{nome}: {valor}\r\n");
+                }
+                write!(c, "{r}\r\n{corpo}").unwrap();
+            }
+        });
+        base
+    }
+
+    #[test]
+    fn numero_de_pedido_repetido_e_recusado_tambem_entre_cenarios() {
+        let cenario = |passos: usize| -> Cenario {
+            let passo = json!({"faz": "pede", "pede": "GET /nada", "status": 404});
+            serde_json::from_value(json!({"nome": "nada", "passos": vec![passo; passos]})).unwrap()
+        };
+        let repetido = |r: Result<(), FalhaContrato>| {
+            r.is_err_and(|e| e.to_string().contains("ja' foi de outro pedido"))
+        };
+        let mut e = executor(&servidor(&["a1", "a2", "a1"])).unwrap();
+        e.rodar(&cenario(2)).unwrap();
+        assert!(repetido(e.rodar(&cenario(1))));
+        let mut e = executor(&servidor(&["a1", "a1"])).unwrap();
+        assert!(repetido(e.rodar(&cenario(2))));
     }
 
     #[test]
