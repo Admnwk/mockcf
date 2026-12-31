@@ -202,15 +202,7 @@ impl Ficha {
                 Controle::Relacao(estado)
             }
             tipo => {
-                let maximo = c.maximo;
-                let estado = cx.new(|cx| {
-                    let i = InputState::new(window, cx);
-                    match maximo {
-                        // o que passa do limite nem entra, como no `maxlength` da tela web
-                        Some(n) => i.validate(move |s, _| s.chars().count() <= n),
-                        None => i,
-                    }
-                });
+                let estado = cx.new(|cx| InputState::new(window, cx));
                 assinaturas.push(cx.subscribe_in(
                     &estado,
                     window,
@@ -311,6 +303,7 @@ impl Ficha {
                             id: r.valor(c.nome).as_i64()?,
                             nome: em_texto(c, r, &self.ajustes),
                             cor: ler_cor(r.valor(&regras::par_da_relacao(c.nome, "cor"))),
+                            desativada: false,
                         })
                     });
                     rel.update(cx, |rel, cx| rel.definir(opcao, window, cx));
@@ -341,6 +334,17 @@ impl Ficha {
         self.registro = None;
         self.lugar = None;
         self.falha = Some(f);
+    }
+
+    #[cfg(test)]
+    pub(super) fn relacao(&self) -> Entity<Relacao> {
+        self.campos
+            .iter()
+            .find_map(|(_, controle)| match controle {
+                Controle::Relacao(r) => Some(r.clone()),
+                _ => None,
+            })
+            .unwrap()
     }
 
     #[cfg(test)]
@@ -520,6 +524,14 @@ impl Ficha {
         self.salvar(window, cx);
     }
 
+    /// Outra pessoa excluiu este registro: a ficha passa a ser a de um novo, com o que esta' digitado.
+    fn salvar_como_novo(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.id = None;
+        self.registro = None;
+        self.lugar = None;
+        self.salvar_como_outro(window, cx);
+    }
+
     fn ver_atual(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.sujo(cx) {
             self.ler(window, cx);
@@ -612,7 +624,7 @@ impl Ficha {
         self.lugar.as_ref().and_then(|l| qual(&l.vizinhos))
     }
 
-    /// Poe a mascara ao sair do campo, se o que foi digitado esta' completo.
+    /// Ao sair do campo, tira o espaco que veio na colagem e poe a mascara, se o que foi digitado esta' completo.
     fn arrumar(
         &self,
         tipo: TipoCampo,
@@ -630,7 +642,7 @@ impl Ficha {
                 }
             }),
             TipoCampo::Cep => regras::cep_inteiro(&digitado).map(|d| regras::formatar_cep(&d)),
-            _ => None,
+            _ => Some(regras::limpar(&digitado)),
         };
         if let Some(p) = pronto.filter(|p| *p != digitado.as_ref()) {
             estado.update(cx, |i, cx| i.set_value(p, window, cx));
@@ -843,6 +855,7 @@ impl Ficha {
 
     fn faixa_de_falha(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let f = self.falha.as_ref()?;
+        let mut como_novo = None;
         let acao = match f.codigo {
             "rev_antiga" => Some(
                 Button::new("ver-atual")
@@ -856,11 +869,21 @@ impl Ficha {
                         cx.listener(|this, _, window, cx| this.salvar_como_outro(window, cx)),
                     ),
             ),
-            "nao_encontrado" => Some(Button::new("sair").label("Voltar à lista").on_click(
-                cx.listener(|this, _, _, cx| {
-                    cx.emit(Recado::Sair(this.lista_de_volta()));
-                }),
-            )),
+            "nao_encontrado" => {
+                como_novo = self.pronta.then(|| {
+                    Button::new("salvar-novo")
+                        .label("Salvar como novo")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.salvar_como_novo(window, cx);
+                        }))
+                });
+                // com algo digitado, a moldura pergunta antes de sair
+                Some(
+                    Button::new("sair")
+                        .label("Voltar à lista")
+                        .on_click(cx.listener(|this, _, _, cx| this.voltar(cx))),
+                )
+            }
             _ if !self.pronta => Some(
                 Button::new("tentar")
                     .label("Tentar de novo")
@@ -868,7 +891,9 @@ impl Ficha {
             ),
             _ => None,
         };
-        let faixa = div().mb_3().child(aviso(f, acao, cx));
+        let faixa = div()
+            .mb_3()
+            .child(aviso(f, como_novo.into_iter().chain(acao), cx));
         Some(self.rolavel(FAIXA, faixa).into_any_element())
     }
 
@@ -879,7 +904,16 @@ impl Ficha {
             (_, TipoCampo::Cep | TipoCampo::Uf) => 2,
             _ => 3,
         };
-        let erro = self.erros.get(c.nome).cloned().map(SharedString::from);
+        let nao_cabe = || match controle {
+            Controle::Texto(i) => regras::passou(&i.read(cx).value(), c.maximo),
+            _ => None,
+        };
+        let erro = self
+            .erros
+            .get(c.nome)
+            .cloned()
+            .or_else(nao_cabe)
+            .map(SharedString::from);
         let ajuda = match c.tipo {
             TipoCampo::Cep => self.aviso_cep.clone(),
             _ => None,

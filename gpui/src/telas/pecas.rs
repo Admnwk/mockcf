@@ -8,7 +8,6 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::label::Label;
 use gpui_kit::component::notification::{Notification, NotificationType};
 use gpui_kit::component::{Icon, Sizable as _, WindowExt as _, h_flex};
-use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
     SharedString, Stateful, Styled as _, Window, div, px,
@@ -98,8 +97,12 @@ pub(super) fn cartao(cx: &App) -> Div {
         .rounded(px(10.))
 }
 
-/// O que deu errado, com o botao do que fazer.
-pub(super) fn aviso(falha: &Falha, acao: Option<Button>, cx: &App) -> Stateful<Div> {
+/// O que deu errado, com os botoes do que fazer.
+pub(super) fn aviso(
+    falha: &Falha,
+    acoes: impl IntoIterator<Item = Button>,
+    cx: &App,
+) -> Stateful<Div> {
     let t = tema(cx);
     h_flex()
         .id("aviso")
@@ -112,7 +115,7 @@ pub(super) fn aviso(falha: &Falha, acao: Option<Button>, cx: &App) -> Stateful<D
         .bg(t.alerta_fundo)
         .text_color(t.alerta_texto)
         .child(texto(falha.mensagem.clone(), t.alerta_texto).flex_1())
-        .when_some(acao, |d, b| d.child(b.small().outline()))
+        .children(acoes.into_iter().map(|b| b.small().outline()))
 }
 
 pub(super) fn icone(nome: gpui_kit::assets::IconName) -> Icon {

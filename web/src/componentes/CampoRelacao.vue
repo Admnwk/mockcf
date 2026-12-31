@@ -1,6 +1,7 @@
 <template>
   <q-select
     v-bind="$attrs"
+    ref="campo"
     outlined
     dense
     clearable
@@ -8,7 +9,7 @@
     hide-selected
     fill-input
     input-debounce="150"
-    maxlength="60"
+    maxlength="200"
     option-value="id"
     option-label="nome"
     :model-value="escolhida"
@@ -24,7 +25,10 @@
     <template #option="{ itemProps, opt }">
       <q-item v-bind="itemProps">
         <q-item-section>
-          <span><EtiquetaCor :cor="opt.cor">{{ opt.nome }}</EtiquetaCor></span>
+          <span>
+            <EtiquetaCor :cor="opt.cor">{{ opt.nome }}</EtiquetaCor>
+            <span v-if="!opt.ativa" class="inativo">desativada</span>
+          </span>
         </q-item-section>
       </q-item>
     </template>
@@ -46,14 +50,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import type { QSelect } from "quasar";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { foiCancelado, pedir, textoDoErro, type Categoria } from "@/api/cliente";
+import { semAcento } from "@/regras";
 import EtiquetaCor from "./EtiquetaCor.vue";
 import NovaCategoria from "./NovaCategoria.vue";
 
 defineOptions({ inheritAttrs: false });
 
-type Opcao = Pick<Categoria, "id" | "nome" | "cor">;
+type Opcao = Pick<Categoria, "id" | "nome" | "cor" | "ativa">;
 
 const props = defineProps<{
   /** O cadastro de onde vêm as opções. */
@@ -62,11 +68,14 @@ const props = defineProps<{
   id: number | null;
   nome: string;
   criar?: boolean;
+  /** Oferece também as desativadas: num filtro, os registros delas continuam lá. */
+  todas?: boolean;
   ajuda?: string;
   erro?: string;
 }>();
 const emit = defineEmits<{ escolheu: [Opcao | null] }>();
 
+const campo = ref<QSelect | null>(null);
 const opcoes = ref<Opcao[]>([]);
 const total = ref(0);
 const digitado = ref("");
@@ -84,7 +93,7 @@ async function procurar(texto: string, mostrar: (f: () => void) => void): Promis
   let achadas: { itens: Opcao[]; total: number } = { itens: [], total: 0 };
   let problema = "";
   try {
-    const consulta = { q: texto, so_ativos: true, por_pagina: 50 };
+    const consulta = { q: texto, so_ativos: !props.todas, por_pagina: 50 };
     achadas = await pedir("GET", `/${props.relacao}`, { consulta, sinal: meu.signal });
   } catch (e) {
     if (foiCancelado(e)) return;
@@ -103,8 +112,30 @@ function abrirNova(): void {
 }
 
 function escolher(o: Opcao | null): void {
+  digitado.value = "";
   emit("escolheu", o);
 }
+
+/**
+ * Quem escreve o nome inteiro e sai sem escolher quis aquele. Qualquer outro texto volta ao que está escolhido: o campo nunca
+ * mostra o que não vai ser gravado.
+ */
+function aoSair(e: FocusEvent): void {
+  if (!(e.target instanceof HTMLInputElement)) return;
+  // o clique numa opção também tira o foco daqui: quem escolhe é ele
+  if (e.relatedTarget instanceof Element && e.relatedTarget.closest(".q-menu, .q-dialog")) return;
+  const texto = semAcento(e.target.value);
+  if (texto === semAcento(props.nome)) return;
+  const iguais = texto === semAcento(digitado.value) ? opcoes.value.filter((o) => semAcento(o.nome) === texto) : [];
+  const [unica] = iguais;
+  const escolheu = iguais.length === 1 ? unica : undefined;
+  if (escolheu) escolher(escolheu);
+  campo.value?.updateInputValue(escolheu?.nome ?? props.nome, true);
+}
+
+// o `blur` do componente só vem quando o foco sai também do botão de limpar
+onMounted(() => (campo.value?.$el as HTMLElement).addEventListener("focusout", aoSair));
+onBeforeUnmount(() => (campo.value?.$el as HTMLElement).removeEventListener("focusout", aoSair));
 </script>
 
 <style>

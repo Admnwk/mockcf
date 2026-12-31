@@ -9,6 +9,15 @@ pub use mockcf_core::dicionario::par_da_relacao;
 pub use mockcf_core::mascara::{cep_inteiro, formatar_cep, formatar_telefone, telefone_inteiro};
 pub use mockcf_core::pagina::{da_posicao as pagina_da_posicao, faixa};
 use mockcf_core::texto;
+pub use mockcf_core::texto::limpar;
+
+/// O recado de quem passou do limite do campo. Recusar a colagem inteira, ou corta-la, perderia texto sem ninguem ver.
+pub fn passou(s: &str, maximo: Option<usize>) -> Option<String> {
+    let letras = texto::limpar(s).chars().count();
+    maximo
+        .filter(|m| letras > *m)
+        .map(|m| format!("Este campo pode ter até {m} letras, e aqui há {letras}."))
+}
 
 /// A linha que fica escolhida ao andar `passo` linhas, sem sair da lista. Na lista vazia, 0: nenhuma linha tem esse
 /// lugar, e nada fica escolhido.
@@ -45,11 +54,24 @@ mod testes {
     }
 
     #[test]
+    fn o_limite_conta_o_texto_limpo() {
+        assert_eq!(passou(" SP ", Some(2)), None);
+        assert_eq!(passou(&"x".repeat(500), None), None);
+        assert_eq!(
+            passou("Ana Maria", Some(3)).as_deref(),
+            Some("Este campo pode ter até 3 letras, e aqui há 9.")
+        );
+    }
+
+    #[test]
     fn a_letra_acha_sem_ligar_para_acento() {
         let nomes = ["Abel", "Ágata", "Úrsula"];
         assert_eq!(linha_que_comeca(nomes.into_iter(), "ag"), Some(1));
         assert_eq!(linha_que_comeca(nomes.into_iter(), "U"), Some(2));
         assert_eq!(linha_que_comeca(nomes.into_iter(), "x"), None);
         assert_eq!(linha_que_comeca(nomes.into_iter(), " "), None);
+        let nomes = ["Ana Alfa", "Ana Maria"];
+        assert_eq!(linha_que_comeca(nomes.into_iter(), "ana "), Some(0));
+        assert_eq!(linha_que_comeca(nomes.into_iter(), "ana m"), Some(1));
     }
 }

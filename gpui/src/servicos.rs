@@ -185,6 +185,8 @@ pub struct Opcao {
     pub id: i64,
     pub nome: String,
     pub cor: Option<Cor>,
+    /// Veio da procura como desativada.
+    pub desativada: bool,
 }
 
 impl From<Categoria> for Opcao {
@@ -193,6 +195,7 @@ impl From<Categoria> for Opcao {
             id: c.id,
             nome: c.nome,
             cor: Some(c.cor),
+            desativada: !c.ativa,
         }
     }
 }
@@ -384,14 +387,15 @@ impl Servicos {
         self.rodar(async move { Ok(cep::buscar(&banco, &cep).await?) })
     }
 
-    /// As categorias ativas que casam com `q`, e quantas sao ao todo.
+    /// As categorias que casam com `q`, e quantas sao ao todo.
     pub fn categorias(
         &self,
         q: String,
+        so_ativas: bool,
     ) -> impl Future<Output = Result<(Vec<Opcao>, i64), Falha>> + use<> {
         let banco = self.banco.clone();
         self.rodar(async move {
-            let f = categoria::Filtro { q, so_ativas: true };
+            let f = categoria::Filtro { q, so_ativas };
             let l = categoria::listar(&banco, &f, 50, 1).await?;
             Ok((l.itens.into_iter().map(Opcao::from).collect(), l.total))
         })

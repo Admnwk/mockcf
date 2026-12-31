@@ -13,6 +13,18 @@
 * Na tela web, com o programa fechado ou trocado por outra versão, o clique no menu diz o que houve e oferece recarregar.
 * Na tela web, se o programa não responde em 20 segundos, a tela para de esperar e diz o que fazer. Antes, a ficha ficava presa.
 * Na tela web, Ctrl+S sem nada mudado não grava.
+* **Ficha que outra pessoa excluiu.** O que está digitado não se perde: a tela oferece "Salvar como novo", e pergunta antes de sair.
+  Vale nas três telas.
+* **Colar um texto comprido** não corta mais o fim, nem recusa a colagem, calado: o texto fica e o campo diz qual é o limite e quantas
+  letras há. O espaço em volta sai sozinho. Vale nas três telas.
+* O filtro da lista também oferece as categorias desativadas: os contatos delas continuam lá. Vale nas três telas.
+* Na tela web e na janela: dois cliques rápidos em "Próxima página" andam duas; Enter logo depois de digitar a busca espera a lista
+  nova, em vez de abrir uma linha da antiga; a exclusão que demora não se repete; e digitar o nome na lista aceita espaço.
+* Na tela web, escrever o nome da categoria e sair do campo a escolhe. Outro texto volta ao que estava escolhido: o campo não
+  mostra mais o que não vai ser gravado.
+* Na tela web, os parâmetros mudados em outra aba aparecem ao trocar de tela, Esc volta para a lista também com o cursor na
+  categoria ou na cor, e uma busca que falha não deixa na tela as linhas da anterior.
+* Na tela web, no tablet, o primeiro toque num grupo do menu o abre. Na tela estreita, Esc fecha só o menu.
 
 ## 0.2.0
 

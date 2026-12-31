@@ -16,11 +16,14 @@
     <Aviso v-if="falha" :texto="falha.texto">
       <q-btn v-if="falha.codigo === 'rev_antiga'" flat dense label="Ver a versão atual" @click="verAtual" />
       <q-btn v-else-if="chaveGasta(falha.codigo)" flat dense label="Salvar como outro cadastro" @click="salvarComoOutro" />
-      <q-btn v-else-if="falha.codigo === 'nao_encontrado'" flat dense label="Voltar à lista" @click="sairSemPerguntar" />
+      <template v-else-if="falha.codigo === 'nao_encontrado'">
+        <q-btn v-if="pronta" flat dense label="Salvar como novo" @click="salvarComoNovo" />
+        <q-btn flat dense label="Voltar à lista" @click="voltar" />
+      </template>
       <q-btn v-else-if="!pronta" flat dense label="Tentar de novo" @click="ler" />
     </Aviso>
 
-    <q-form v-if="pronta" novalidate :inert="gravando" @submit="salvar">
+    <q-form v-if="pronta" novalidate :inert="gravando" @submit="salvar()">
       <fieldset v-for="g in grupos" :key="g.nome" class="cartao grupo">
         <legend>{{ g.nome }}</legend>
         <div class="campos">
@@ -58,11 +61,10 @@
               dense
               :autofocus="novo && c.nome === 'nome'"
               :label="c.obrigatorio ? `${c.rotulo} *` : c.rotulo"
-              :maxlength="c.maximo ?? undefined"
               :inputmode="c.tipo === 'telefone' ? 'tel' : c.tipo === 'cep' ? 'numeric' : undefined"
               :hint="(c.tipo === 'cep' && avisoCep) || c.ajuda || undefined"
-              :error="!!erros[c.nome]"
-              :error-message="erros[c.nome]"
+              :error="!!erroDe(c)"
+              :error-message="erroDe(c)"
               autocomplete="off"
               @update:model-value="aoDigitar(c)"
               @blur="arrumar(c)"
@@ -103,7 +105,7 @@ import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import { aindaSalvando, algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
 import { CORES, emTexto } from "@/componentes/valores";
 import { cadastro, porPagina } from "@/estado";
-import { cepInteiro, encaixarEndereco, filtroNaConsulta, lerFiltro, telefoneInteiro, type Endereco } from "@/regras";
+import { cepInteiro, encaixarEndereco, filtroNaConsulta, lerFiltro, limpo, passou, telefoneInteiro, type Endereco } from "@/regras";
 
 const props = defineProps<{ cadastro: string; id: number | null }>();
 const rota = useRoute();
@@ -230,7 +232,13 @@ async function atualizarPosicao(id: number): Promise<void> {
 /** A resposta do primeiro envio se perdeu e a pessoa mudou os dados: só ela sabe se quer mesmo dois cadastros. */
 async function salvarComoOutro(): Promise<void> {
   chave = crypto.randomUUID();
-  await salvar();
+  await salvar(true);
+}
+
+/** Outra pessoa excluiu o registro desta ficha. A chave é a mesma até gravar: repetir não cria dois. */
+async function salvarComoNovo(): Promise<void> {
+  chave ||= crypto.randomUUID();
+  await salvar(true);
 }
 
 async function verAtual(): Promise<void> {
@@ -238,9 +246,16 @@ async function verAtual(): Promise<void> {
   await ler();
 }
 
-async function salvar(): Promise<void> {
-  if (gravando.value || !pronta.value || (!novo.value && !sujo.value)) return;
+async function salvar(comoNovo = false): Promise<void> {
+  if (gravando.value || !pronta.value) return;
   const foco = document.activeElement;
+  // sair do campo acerta o que ficou pela metade: a máscara, e o nome escrito no combo sem escolher
+  if (foco instanceof HTMLElement) foco.blur();
+  const criando = novo.value || comoNovo;
+  if (!criando && !sujo.value) {
+    if (foco instanceof HTMLElement) foco.focus({ preventScroll: true });
+    return;
+  }
   gravando.value = true;
   falha.value = null;
   erros.value = {};
@@ -253,7 +268,6 @@ async function salvar(): Promise<void> {
         return;
       }
     }
-    const criando = props.id === null;
     const corpo = { ...modelo.value, ...(criando ? { chave } : { rev: registro.value?.rev }) };
     const salvo = criando
       ? await pedir<Registro>("POST", `/${props.cadastro}`, { corpo })
@@ -345,10 +359,16 @@ function aoDigitar(c: Campo): void {
   if (c.tipo === "cep") aoDigitarCep(String(modelo.value[c.nome] ?? ""));
 }
 
-/** Põe a máscara ao sair do campo, se o que foi digitado está completo. */
+/** A recusa do programa, ou o aviso de que o texto não cabe. */
+function erroDe(c: Campo): string {
+  return erros.value[c.nome] || passou(String(modelo.value[c.nome]), c.maximo);
+}
+
+/** Ao sair do campo, tira o espaço que veio na colagem e põe a máscara, se o que foi digitado está completo. */
 function arrumar(c: Campo): void {
+  const texto = limpo(String(modelo.value[c.nome]));
+  modelo.value[c.nome] = texto;
   if (c.tipo !== "telefone" && c.tipo !== "cep") return;
-  const texto = String(modelo.value[c.nome] ?? "");
   const digitos = c.tipo === "cep" ? cepInteiro(texto) : telefoneInteiro(texto);
   if (digitos) modelo.value[c.nome] = emTexto(c, { [c.nome]: digitos } as Registro);
 }
@@ -418,7 +438,8 @@ function aoTeclar(e: KeyboardEvent): void {
     if (!haDialogo()) void salvar();
     return;
   }
-  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || algoPorCima()) return;
+  // o combo fechado dá o Esc por tratado sem fazer nada com ele
+  if ((e.defaultPrevented && e.key !== "Escape") || e.ctrlKey || e.metaKey || e.altKey || algoPorCima()) return;
   if (e.key === "Escape") voltar();
   else if (e.key === "PageUp") irPara(vizinhos.value?.anterior);
   else if (e.key === "PageDown") irPara(vizinhos.value?.proximo);

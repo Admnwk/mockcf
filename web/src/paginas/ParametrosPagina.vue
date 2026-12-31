@@ -45,7 +45,7 @@
               :options="p.opcoes"
               :aria-label="p.titulo"
             />
-            <q-input v-else v-model="valores[p.chave]" outlined dense maxlength="60" :placeholder="p.padrao" :aria-label="p.titulo" />
+            <q-input v-else v-model="valores[p.chave]" outlined dense :placeholder="p.padrao" :aria-label="p.titulo" :error="!!naoCabe(p)" :error-message="naoCabe(p)" />
           </div>
         </div>
         <div v-if="!visiveis.length" class="vazio">Nenhuma opção com esse nome.</div>
@@ -67,11 +67,16 @@ import { ErroApi, pedir, textoDoErro, type Mudanca, type Parametro } from "@/api
 import Aviso from "@/componentes/Aviso.vue";
 import { aindaSalvando, confirmar, haDialogo } from "@/componentes/confirmar";
 import { parametros, trocarParametros } from "@/estado";
-import { semAcento } from "@/regras";
+import { passou, semAcento } from "@/regras";
+
+/** O tamanho que o programa aceita num parâmetro de texto. */
+const TEXTO_MAXIMO = 60;
 
 const rota = useRoute();
 const roteador = useRouter();
 
+/** Os parâmetros sobre os quais a pessoa está mexendo. */
+const base = ref<readonly Parametro[]>([]);
 const valores = ref<Record<string, string>>({});
 const texto = ref<string | null>("");
 const falha = ref("");
@@ -88,16 +93,33 @@ const visiveis = computed(() =>
   ),
 );
 const mudancas = computed<Mudanca[]>(() =>
-  parametros.value
+  base.value
     .filter((p) => (valores.value[p.chave] ?? "") !== p.valor)
     .map((p) => ({ chave: p.chave, valor: valores.value[p.chave] ?? "", rev: p.rev })),
 );
 const rotuloSalvar = computed(() => (mudancas.value.length > 1 ? `Salvar ${mudancas.value.length} mudanças` : "Salvar"));
 
-function encher(): void {
-  valores.value = Object.fromEntries(parametros.value.map((p) => [p.chave, p.valor]));
+function naoCabe(p: Parametro): string {
+  return passou(valores.value[p.chave] ?? p.valor, TEXTO_MAXIMO);
 }
-watch(parametros, encher, { immediate: true });
+
+function encher(): void {
+  base.value = parametros.value;
+  valores.value = Object.fromEntries(base.value.map((p) => [p.chave, p.valor]));
+}
+// com mudança por salvar, o que chega de fora não entra por baixo: a versão nova com o valor velho gravaria por cima do outro
+watch(
+  parametros,
+  () => {
+    if (!mudancas.value.length) encher();
+  },
+  { immediate: true },
+);
+
+function aceitar(lista: Parametro[]): void {
+  trocarParametros(lista);
+  encher();
+}
 
 function trocarGuia(g: string): void {
   if (!g) return;
@@ -111,7 +133,7 @@ async function salvar(): Promise<void> {
   falha.value = "";
   antiga.value = false;
   try {
-    trocarParametros(await pedir<Parametro[]>("PUT", "/parametros", { corpo: mudancas.value }));
+    aceitar(await pedir<Parametro[]>("PUT", "/parametros", { corpo: mudancas.value }));
     Notify.create({ type: "positive", message: "Salvo." });
   } catch (e) {
     antiga.value = e instanceof ErroApi && e.codigo === "rev_antiga";
@@ -124,7 +146,7 @@ async function salvar(): Promise<void> {
 async function reler(): Promise<void> {
   if (mudancas.value.length && !(await confirmar("Descartar as mudanças?", "O que você mudou some, e os parâmetros voltam como estão gravados agora.", "Descartar"))) return;
   try {
-    trocarParametros(await pedir<Parametro[]>("GET", "/parametros"));
+    aceitar(await pedir<Parametro[]>("GET", "/parametros"));
     falha.value = "";
     antiga.value = false;
   } catch (e) {
@@ -139,12 +161,14 @@ onBeforeRouteLeave(() => {
 });
 
 function aoTeclar(e: KeyboardEvent): void {
-  if (!(e.ctrlKey || e.metaKey) || haDialogo()) return;
+  if (!(e.ctrlKey || e.metaKey)) return;
   const tecla = e.key.toLowerCase();
-  if (tecla === "k") campoBusca.value?.focus();
-  else if (tecla === "s") void salvar();
-  else return;
+  if (tecla !== "k" && tecla !== "s") return;
+  // mesmo com um diálogo por cima: sem isto, o navegador abriria o "Salvar página" dele
   e.preventDefault();
+  if (haDialogo()) return;
+  if (tecla === "k") campoBusca.value?.focus();
+  else void salvar();
 }
 function aoFechar(e: BeforeUnloadEvent): void {
   if (mudancas.value.length) e.preventDefault();

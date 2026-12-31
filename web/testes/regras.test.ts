@@ -9,8 +9,10 @@ import {
   formatarCep,
   formatarTelefone,
   lerFiltro,
+  limpo,
   linhaQueComeca,
   parDaRelacao,
+  passou,
   semAcento,
   telefoneInteiro,
 } from "../src/regras";
@@ -44,7 +46,20 @@ describe("textos", () => {
     expect(linhaQueComeca(nomes, "ER")).toBe(1);
     expect(linhaQueComeca(nomes, "z")).toBe(-1);
     expect(linhaQueComeca(nomes, " ")).toBe(-1);
+    // no meio do nome o espaço vale: sem ele ninguém chega ao sobrenome
+    expect(linhaQueComeca(["Ana Alfa", "Ana Maria"], "ana ")).toBe(0);
+    expect(linhaQueComeca(["Ana Alfa", "Ana Maria"], "ana m")).toBe(1);
     expect(semAcento(" ÇÃO ")).toBe("cao");
+  });
+
+  it("o limite conta o texto limpo, e o recado diz os dois números", () => {
+    expect(limpo("  Ana \t  Maria\n")).toBe("Ana Maria");
+    expect(limpo("Ande\u0301")).toBe("And\u00e9");
+    expect(passou(" SP ", 2)).toBe("");
+    expect(passou("x".repeat(500), null)).toBe("");
+    // um emoji é uma letra só
+    expect(passou("😀😀", 2)).toBe("");
+    expect(passou("Ana Maria", 3)).toBe("Este campo pode ter até 3 letras, e aqui há 9.");
   });
 
   it("acha o par de uma relação", () => {

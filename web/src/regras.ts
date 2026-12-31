@@ -30,6 +30,17 @@ export function cepInteiro(s: string): string | null {
   return /^[\d\s.-]+$/.test(s) && d.length === 8 ? d : null;
 }
 
+/** O texto sem espaço nas pontas nem repetido, como o programa o grava. */
+export function limpo(s: string): string {
+  return s.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+/** O recado de quem passou do limite do campo. Cortar calado o que foi colado perderia o fim sem ninguém ver. */
+export function passou(s: string, maximo: number | null | undefined): string {
+  const letras = [...limpo(s)].length;
+  return maximo && letras > maximo ? `Este campo pode ter até ${maximo} letras, e aqui há ${letras}.` : "";
+}
+
 const PARTES_DO_ENDERECO = ["logradouro", "bairro", "cidade", "uf"] as const;
 export type Endereco = Record<(typeof PARTES_DO_ENDERECO)[number], string>;
 
@@ -95,7 +106,7 @@ export function andar(atual: number, passo: number, total: number): number {
   return total === 0 ? -1 : Math.min(total - 1, Math.max(0, atual + passo));
 }
 
-/** A primeira linha cujo nome começa com o que foi digitado, sem ligar para acento. `-1`: nenhuma. */
+/** A primeira linha cujo nome começa com o que foi digitado, sem ligar para acento nem para espaço nas pontas. `-1`: nenhuma. */
 export function linhaQueComeca(nomes: readonly string[], digitado: string): number {
   const alvo = semAcento(digitado);
   return alvo ? nomes.findIndex((n) => semAcento(n).startsWith(alvo)) : -1;

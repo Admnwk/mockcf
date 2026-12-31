@@ -4,6 +4,7 @@
 
 //! A lista de um cadastro, montada pelo dicionario: busca, filtros, grade e paginas.
 
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use gpui_kit::assets::IconName;
@@ -15,9 +16,10 @@ use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Anchor, AnyElement, AppContext as _, ClickEvent, Context, Div, Entity, EventEmitter,
-    FocusHandle, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
-    ParentElement as _, Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Task, TestSupportExt as _, Window, div, px,
+    FocusHandle, Focusable as _, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent,
+    MouseButton, ParentElement as _, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, TestSupportExt as _, Window,
+    div, px,
 };
 use mockcf_core::dicionario::{Cadastro, Campo, TipoCampo};
 use mockcf_core::pagina;
@@ -60,6 +62,10 @@ pub(super) struct Lista {
     foco: FocusHandle,
     rolagem: ScrollHandle,
     leitura: Option<Task<()>>,
+    /// A pessoa mandou descer para as linhas antes de a lista do texto novo chegar.
+    descer_ao_chegar: bool,
+    /// Os registros com a exclusao a caminho: quem demora nao se exclui duas vezes.
+    saindo: BTreeSet<i64>,
     espera: Option<Task<()>>,
     digitado: String,
     relogio: Option<Task<()>>,
@@ -149,6 +155,8 @@ impl Lista {
             foco,
             rolagem: ScrollHandle::new(),
             leitura: None,
+            descer_ao_chegar: false,
+            saindo: BTreeSet::new(),
             espera: None,
             digitado: String::new(),
             relogio: None,
@@ -165,7 +173,14 @@ impl Lista {
             .listar(self.qual, self.filtro.clone(), self.pagina);
         self.leitura = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
-            na_tela(this.update_in(cx, |this, _, cx| this.chegou(r, cx)));
+            na_tela(this.update_in(cx, |this, window, cx| {
+                let desce = std::mem::take(&mut this.descer_ao_chegar) && r.is_ok();
+                this.chegou(r, cx);
+                // so' leva o foco de quem ainda esta' na busca
+                if desce && this.busca.read(cx).focus_handle(cx).is_focused(window) {
+                    this.foco.focus(window, cx);
+                }
+            }));
         }));
         cx.notify();
     }
@@ -182,6 +197,8 @@ impl Lista {
                     .take()
                     .and_then(|id| lista.itens.iter().position(|r| r.id() == id));
                 self.sel = pedida.unwrap_or_else(|| regras::andar(self.sel, 0, lista.itens.len()));
+                self.saindo
+                    .retain(|id| lista.itens.iter().any(|r| r.id() == *id));
                 self.lista = Some(lista);
                 self.rolagem.scroll_to_item(self.sel);
                 self.ajustes = ajustes.clone();
@@ -232,17 +249,25 @@ impl Lista {
     ) {
         match evento {
             InputEvent::Change => {
+                self.descer_ao_chegar = false;
                 self.espera = Some(cx.spawn_in(window, async move |this, cx| {
                     cx.background_executor().timer(ESPERA_BUSCA).await;
                     na_tela(this.update_in(cx, |this, window, cx| this.aplicar_busca(window, cx)));
                 }));
             }
-            InputEvent::PressEnter { .. } => {
-                self.espera = None;
-                self.aplicar_busca(window, cx);
-                self.escolher(0, window, cx);
-            }
+            InputEvent::PressEnter { .. } => self.descer(0, window, cx),
             _ => {}
+        }
+    }
+
+    /// Da busca para as linhas. Com texto que a lista ainda nao mostra, espera por ela: a linha de agora e' de outra busca.
+    fn descer(&mut self, linha: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.espera = None;
+        self.aplicar_busca(window, cx);
+        if self.leitura.is_some() && self.filtro_lido.as_ref() != Some(&self.filtro) {
+            self.descer_ao_chegar = true;
+        } else {
+            self.escolher(linha, window, cx);
         }
     }
 
@@ -283,7 +308,8 @@ impl Lista {
             self.refiltrar(window, cx);
             return;
         }
-        if pagina >= 1 && pagina <= l.paginas && pagina != l.pagina {
+        // com a leitura a caminho, conta da pagina pedida, e nao da que esta' na tela
+        if pagina >= 1 && pagina <= l.paginas && pagina != self.pagina {
             self.pagina = pagina;
             self.ler(window, cx);
         }
@@ -306,6 +332,9 @@ impl Lista {
     }
 
     fn excluir(&mut self, r: Registro, window: &mut Window, cx: &mut Context<Self>) {
+        if self.saindo.contains(&r.id()) {
+            return;
+        }
         let lista = cx.weak_entity();
         confirmar(
             "Excluir",
@@ -321,15 +350,24 @@ impl Lista {
     }
 
     fn excluir_ja(&mut self, r: &Registro, window: &mut Window, cx: &mut Context<Self>) {
+        let id = r.id();
+        self.saindo.insert(id);
+        cx.notify();
         let pedido = self.servicos.excluir(self.qual, r);
         // solta: a exclusao termina e avisa mesmo se a pessoa for para outra tela
         cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
+            let ficou = r.is_err();
             na_tela(cx.update(|window, cx| match r {
                 Ok(recado) => avisar_certo(recado, window, cx),
                 Err(f) => avisar_erro(f.mensagem, window, cx),
             }));
-            na_tela(this.update_in(cx, |this, window, cx| this.ler(window, cx)));
+            na_tela(this.update_in(cx, |this, window, cx| {
+                if ficou {
+                    this.saindo.remove(&id);
+                }
+                this.ler(window, cx);
+            }));
         })
         .detach();
     }
@@ -343,7 +381,9 @@ impl Lista {
         if m.control
             || m.alt
             || m.platform
-            || letra.chars().all(|c| c.is_whitespace() || c.is_control())
+            || letra.chars().all(char::is_control)
+            // no meio do nome o espaco e' letra; sozinho, nao procura nada
+            || (letra.trim().is_empty() && self.digitado.is_empty())
         {
             return;
         }
@@ -372,7 +412,7 @@ impl Lista {
                     .min_w(px(180.))
                     // a seta desce do campo para a primeira linha
                     .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
-                        this.escolher(this.sel, window, cx);
+                        this.descer(this.sel, window, cx);
                         cx.stop_propagation();
                     }))
                     .child(
@@ -472,6 +512,7 @@ impl Lista {
             .border_b_1()
             .border_color(t.borda)
             .when(escolhida, |d| d.bg(t.superficie_2))
+            .when(self.saindo.contains(&id), |d| d.opacity(0.5))
             .hover(move |s| s.bg(t.superficie_2))
             .child(
                 div()
@@ -578,7 +619,7 @@ impl Lista {
     fn rodape(&self, l: &pagina::Lista<Registro>, cx: &mut Context<Self>) -> impl IntoElement {
         let t = tema(cx);
         let (de, ate) = regras::faixa(l.pagina, l.por_pagina, l.itens.len());
-        let (atual, ultima) = (l.pagina, l.paginas);
+        let (atual, ultima) = (self.pagina, l.paginas);
         let seta =
             |id: &'static str, nome: IconName, rotulo: &'static str, para: i64, vale: bool| {
                 Button::new(id)
@@ -624,7 +665,7 @@ impl Lista {
                         atual - 1,
                         atual > 1,
                     ))
-                    .child(texto(format!("{atual} / {ultima}"), t.texto).px_2())
+                    .child(texto(format!("{} / {ultima}", l.pagina), t.texto).px_2())
                     .child(seta(
                         "pag-proxima",
                         IconName::ChevronRight,

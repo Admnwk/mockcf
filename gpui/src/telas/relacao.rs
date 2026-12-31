@@ -11,7 +11,7 @@ use gpui_kit::component::IndexPath;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::combobox::{Combobox, ComboboxEvent, ComboboxState};
 use gpui_kit::component::searchable_list::{SearchableListDelegate, SearchableListItem};
-use gpui_kit::component::{Sizable as _, v_flex};
+use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _, Render,
@@ -19,7 +19,7 @@ use gpui_kit::{
 };
 
 use super::nova_categoria;
-use super::pecas::{etiqueta, na_tela};
+use super::pecas::{etiqueta, na_tela, texto};
 use super::tema::tema;
 use crate::servicos::{Falha, Opcao, Servicos};
 
@@ -31,10 +31,13 @@ impl SearchableListItem for Opcao {
     }
 
     fn render(&self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        match self.cor {
+        let nome = match self.cor {
             Some(cor) => etiqueta(self.nome.clone(), cor, cx),
             None => div().child(self.nome.clone()),
-        }
+        };
+        h_flex().gap_2().child(nome).when(self.desativada, |d| {
+            d.child(texto("desativada", tema(cx).texto_fraco).text_xs())
+        })
     }
 
     fn value(&self) -> &i64 {
@@ -49,6 +52,7 @@ struct Opcoes {
     servicos: Servicos,
     dona: WeakEntity<Relacao>,
     vez: Rc<Cell<u64>>,
+    so_ativas: bool,
 }
 
 impl SearchableListDelegate for Opcoes {
@@ -85,6 +89,7 @@ impl SearchableListDelegate for Opcoes {
             self.dona.clone(),
             vez,
             q.to_owned(),
+            self.so_ativas,
             window,
             cx,
         )
@@ -105,7 +110,8 @@ pub(super) struct Relacao {
     vez: Rc<Cell<u64>>,
     falha: Option<Falha>,
     rotulo: &'static str,
-    /// Oferece criar o que nao achou.
+    /// Na ficha: oferece criar o que nao achou, e so' as ativas. No filtro valem todas: os registros das desativadas
+    /// continuam la'.
     cria: bool,
     travada: bool,
     _carga: Task<()>,
@@ -130,6 +136,7 @@ impl Relacao {
             servicos: servicos.clone(),
             dona: cx.weak_entity(),
             vez: vez.clone(),
+            so_ativas: cria,
         };
         let inicial = opcoes.escolhida.iter().map(|_| IndexPath::new(0)).collect();
         let estado = cx.new(|cx| ComboboxState::new(opcoes, inicial, window, cx).searchable(true));
@@ -139,6 +146,7 @@ impl Relacao {
             cx.weak_entity(),
             vez.clone(),
             String::new(),
+            cria,
             window,
             cx,
         );
@@ -190,6 +198,7 @@ impl Relacao {
             servicos: self.servicos.clone(),
             dona: cx.weak_entity(),
             vez: self.vez.clone(),
+            so_ativas: self.cria,
         };
         self.estado
             .update(cx, |e, cx| e.set_items(opcoes, window, cx));
@@ -200,12 +209,13 @@ impl Relacao {
         dona: WeakEntity<Self>,
         contador: Rc<Cell<u64>>,
         q: String,
+        so_ativas: bool,
         window: &mut Window,
         cx: &mut App,
     ) -> Task<()> {
         let vez = contador.get() + 1;
         contador.set(vez);
-        let pedido = servicos.categorias(q.clone());
+        let pedido = servicos.categorias(q.clone(), so_ativas);
         window.spawn(cx, async move |cx| {
             let r = pedido.await;
             na_tela(dona.update_in(cx, |this, window, cx| {
@@ -240,6 +250,28 @@ impl Relacao {
         }
         self.trocar_itens(window, cx);
         cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(super) fn procurar_ja(&mut self, q: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self._carga = Self::procurar(
+            &self.servicos,
+            cx.weak_entity(),
+            self.vez.clone(),
+            q.to_owned(),
+            self.cria,
+            window,
+            cx,
+        );
+    }
+
+    /// O que a procura oferece.
+    #[cfg(test)]
+    pub(super) fn oferecidas(&self) -> Vec<(String, bool)> {
+        self.itens
+            .iter()
+            .map(|o| (o.nome.clone(), o.desativada))
+            .collect()
     }
 
     fn ouvir(

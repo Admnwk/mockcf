@@ -26,7 +26,7 @@ export function haDialogo(): boolean {
   return document.querySelector(".q-dialog") !== null;
 }
 
-/** Há um diálogo ou uma lista aberta por cima? Os atalhos da tela esperam. */
+/** Há um diálogo, uma lista ou a gaveta do menu aberta por cima? Os atalhos da tela esperam. */
 export function algoPorCima(): boolean {
-  return document.querySelector(".q-dialog, .q-menu") !== null;
+  return document.querySelector(".q-dialog, .q-menu, .menu.aberto") !== null;
 }

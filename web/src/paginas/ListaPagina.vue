@@ -9,15 +9,14 @@
           outlined
           dense
           clearable
-          debounce="200"
           type="search"
           maxlength="120"
           class="busca"
           :aria-label="`Buscar por ${cad.busca}`"
           :placeholder="`Buscar por ${cad.busca}`"
-          @update:model-value="(v) => filtrar({ q: String(v ?? '') })"
-          @keydown.down.prevent="escolher(sel < 0 ? 0 : sel, true)"
-          @keydown.enter.prevent="escolher(0, true)"
+          @update:model-value="aoDigitar"
+          @keydown.down.prevent="descer(sel)"
+          @keydown.enter.prevent="descer(0)"
         >
           <template #prepend><q-icon :name="matSearch" /></template>
           <template #append><span class="tecla gt-xs" aria-hidden="true">/</span></template>
@@ -27,6 +26,7 @@
           :id="filtro.campos[c.nome] ?? null"
           :key="c.nome"
           class="filtro"
+          todas
           :relacao="c.relacao ?? ''"
           :rotulo="c.rotulo"
           :nome="nomeDoFiltro(c.nome)"
@@ -58,7 +58,8 @@
             <tr
               v-for="(r, i) in lista.itens"
               :key="r.id"
-              :class="{ sel: i === sel }"
+              :class="{ sel: i === sel, saindo: saindo.has(r.id) }"
+              :aria-busy="saindo.has(r.id)"
               @click="escolher(i)"
               @dblclick="abrir(r)"
             >
@@ -93,11 +94,11 @@
       <div v-if="lista" class="rodape">
         <span role="status"><b>{{ linhas.de }}–{{ linhas.ate }}</b> de <b>{{ lista.total }}</b></span>
         <nav aria-label="Páginas">
-          <q-btn flat round dense :icon="matFirstPage" aria-label="Primeira página" :disable="lista.pagina <= 1" @click="irPara(1)" />
-          <q-btn flat round dense :icon="matChevronLeft" aria-label="Página anterior" title="Page Up" :disable="lista.pagina <= 1" @click="irPara(lista.pagina - 1)" />
+          <q-btn flat round dense :icon="matFirstPage" aria-label="Primeira página" :disable="pedida <= 1" @click="irPara(1)" />
+          <q-btn flat round dense :icon="matChevronLeft" aria-label="Página anterior" title="Page Up" :disable="pedida <= 1" @click="irPara(pedida - 1)" />
           <span class="q-px-sm">{{ lista.pagina }} / {{ lista.paginas }}</span>
-          <q-btn flat round dense :icon="matChevronRight" aria-label="Próxima página" title="Page Down" :disable="lista.pagina >= lista.paginas" @click="irPara(lista.pagina + 1)" />
-          <q-btn flat round dense :icon="matLastPage" aria-label="Última página" :disable="lista.pagina >= lista.paginas" @click="irPara(lista.paginas)" />
+          <q-btn flat round dense :icon="matChevronRight" aria-label="Próxima página" title="Page Down" :disable="pedida >= lista.paginas" @click="irPara(pedida + 1)" />
+          <q-btn flat round dense :icon="matLastPage" aria-label="Última página" :disable="pedida >= lista.paginas" @click="irPara(lista.paginas)" />
         </nav>
       </div>
     </div>
@@ -141,6 +142,10 @@ const lista = ref<Lista | null>(null);
 const lendo = ref(false);
 const falha = ref("");
 const sel = ref(-1);
+/** A página pedida por último. Com a leitura a caminho, o clique seguinte conta dela, e não da que está na tela. */
+const pedida = ref(1);
+/** Os registros com a exclusão a caminho: quem demora não se exclui duas vezes. */
+const saindo = ref(new Set<number>());
 const texto = ref<string | null>(filtro.value.q);
 /** O nome da relação escolhida em cada filtro, com o id a que pertence. */
 const nomes = ref<Record<string, { id: number; nome: string }>>({});
@@ -155,6 +160,10 @@ const paraNovo = computed<RouteLocationRaw>(() => ({
 }));
 
 let controle: AbortController | null = null;
+/** O filtro da lista que está na tela. */
+let filtroLido = "";
+/** A pessoa mandou descer para as linhas antes de a lista do texto novo chegar. */
+let descerAoChegar = false;
 
 async function ler(): Promise<void> {
   controle?.abort();
@@ -162,22 +171,35 @@ async function ler(): Promise<void> {
   controle = meu;
   lendo.value = true;
   falha.value = "";
+  pedida.value = lerNumero(rota.query, "pagina") ?? 1;
+  const f = filtro.value;
   try {
-    const f = filtro.value;
-    const consulta = { ...f.campos, q: f.q, so_ativos: f.soAtivos, pagina: lerNumero(rota.query, "pagina") };
+    const consulta = { ...f.campos, q: f.q, so_ativos: f.soAtivos, pagina: pedida.value };
     const nova = await pedir<Lista>("GET", `/${props.cadastro}`, { consulta, sinal: meu.signal });
     if (controle !== meu) return;
-    const pedida = nova.itens.findIndex((r) => r.id === lerNumero(rota.query, "sel"));
+    const escolhida = nova.itens.findIndex((r) => r.id === lerNumero(rota.query, "sel"));
     lista.value = nova;
-    sel.value = pedida >= 0 ? pedida : andar(Math.max(sel.value, 0), 0, nova.itens.length);
-    void mostrarLinha(false);
+    filtroLido = JSON.stringify(f);
+    sel.value = escolhida >= 0 ? escolhida : andar(Math.max(sel.value, 0), 0, nova.itens.length);
+    // só leva o foco de quem ainda está na busca
+    void mostrarLinha(descerAoChegar && document.activeElement?.closest(".busca") !== null);
   } catch (e) {
     if (foiCancelado(e) || controle !== meu) return;
+    // linhas de outro filtro não podem passar pelas deste
+    if (filtroLido !== JSON.stringify(f)) lista.value = null;
     falha.value = textoDoErro(e);
   } finally {
-    if (controle === meu) lendo.value = false;
+    if (controle === meu) {
+      lendo.value = false;
+      descerAoChegar = false;
+      // a página que não veio não conta: a próxima se conta da que está na tela
+      pedida.value = lista.value?.pagina ?? 1;
+    }
   }
 }
+
+/** O filtro cujo nome não veio e já foi avisado: cada letra da busca tenta de novo, mas o recado é um só. */
+const avisados: Record<string, number> = {};
 
 /** O nome da relação filtrada, quando a tela abre já com o filtro no endereço. */
 async function lerNomes(): Promise<void> {
@@ -188,6 +210,8 @@ async function lerNomes(): Promise<void> {
       const { nome } = await pedir<Registro>("GET", `/${c.relacao}/${id}`);
       if (filtro.value.campos[c.nome] === id) nomes.value[c.nome] = { id, nome };
     } catch (e) {
+      if (avisados[c.nome] === id) continue;
+      avisados[c.nome] = id;
       Notify.create({ type: "negative", message: `${c.rotulo} do filtro: ${textoDoErro(e)}` });
     }
   }
@@ -205,7 +229,7 @@ watch(
   () => (rota.name === "lista" ? JSON.stringify([filtro.value, lerNumero(rota.query, "pagina")]) : null),
   (chave) => {
     if (chave === null) return;
-    if ((texto.value ?? "").trim() !== filtro.value.q) texto.value = filtro.value.q;
+    if (textoDaBusca() !== filtro.value.q) texto.value = filtro.value.q;
     void ler();
     void lerNomes();
   },
@@ -216,10 +240,35 @@ function nestaLista(): boolean {
   return rota.name === "lista" && rota.params.cadastro === meuCadastro;
 }
 
+function textoDaBusca(): string {
+  return String(texto.value ?? "").trim();
+}
+
+let espera = 0;
+
+/** A busca espera a pessoa parar de digitar. */
+function aoDigitar(): void {
+  descerAoChegar = false;
+  window.clearTimeout(espera);
+  espera = window.setTimeout(buscar, 200);
+}
+
+function buscar(): void {
+  if (textoDaBusca() !== filtro.value.q) filtrar({});
+}
+
+/** Da busca para as linhas. Com texto que a lista ainda não mostra, espera por ela: a linha de agora é de outra busca. */
+function descer(linha: number): void {
+  buscar();
+  if (lendo.value || textoDaBusca() !== filtro.value.q) descerAoChegar = true;
+  else escolher(Math.max(linha, 0), true);
+}
+
 function filtrar(muda: Partial<Filtro>): void {
-  // a busca espera a pessoa parar de digitar, e pode avisar depois de ela já ter saído daqui
   if (!nestaLista()) return;
-  const f = { ...filtro.value, ...muda };
+  // o texto sai sempre da caixa: trocar um filtro cancela a espera, e o que se digitou não pode se perder com ela
+  window.clearTimeout(espera);
+  const f = { ...filtro.value, q: textoDaBusca(), ...muda };
   sel.value = 0;
   void roteador.replace({ query: filtroNaConsulta(f) });
 }
@@ -235,11 +284,22 @@ function filtrarRelacao(campo: string, o: { id: number; nome: string } | null): 
 function limpar(): void {
   texto.value = "";
   nomes.value = {};
-  filtrar({ q: "", soAtivos: false, campos: {} });
+  filtrar({ soAtivos: false, campos: {} });
 }
 
 function irPara(pagina: number): void {
-  if (!lista.value || pagina < 1 || pagina > lista.value.paginas || pagina === lista.value.pagina) return;
+  if (!lista.value || pagina < 1 || pagina > lista.value.paginas || pagina === pedida.value) return;
+  // a lista na tela ainda é a da busca anterior: antes de andar, lê a do texto novo
+  if (textoDaBusca() !== filtro.value.q) {
+    buscar();
+    return;
+  }
+  // pedir de novo a página que falhou não muda o endereço: lê direto
+  if (pagina === (lerNumero(rota.query, "pagina") ?? 1)) {
+    void ler();
+    return;
+  }
+  pedida.value = pagina;
   void roteador.replace({ query: { ...filtroNaConsulta(filtro.value), pagina } });
 }
 
@@ -255,13 +315,16 @@ async function abrir(r: Registro): Promise<void> {
 }
 
 async function excluir(r: Registro): Promise<void> {
+  if (saindo.value.has(r.id)) return;
   if (!(await confirmar("Excluir", `Excluir "${r.nome}"? Não dá para desfazer.`, "Excluir"))) return;
+  saindo.value.add(r.id);
   try {
     Notify.create({ type: "positive", message: await excluirRegistro(props.cadastro, r) });
   } catch (e) {
     Notify.create({ type: "negative", message: textoDoErro(e) });
   }
-  await ler();
+  if (nestaLista()) await ler();
+  saindo.value.delete(r.id);
 }
 
 function escolher(i: number, focar = false): void {
@@ -299,8 +362,8 @@ function aoTeclar(e: KeyboardEvent): void {
     ArrowUp: () => escolher(sel.value - 1, true),
     Home: () => escolher(0, true),
     End: () => escolher(Number.MAX_SAFE_INTEGER, true),
-    PageDown: () => irPara((lista.value?.pagina ?? 0) + 1),
-    PageUp: () => irPara((lista.value?.pagina ?? 0) - 1),
+    PageDown: () => irPara(pedida.value + 1),
+    PageUp: () => irPara(pedida.value - 1),
     Delete: () => void (atual && excluir(atual)),
   };
   const acao = acoes[e.key];
@@ -312,7 +375,9 @@ function aoTeclar(e: KeyboardEvent): void {
     if (alvo?.closest("button, a") || !atual) return;
     e.preventDefault();
     void abrir(atual);
-  } else if (e.key.length === 1 && e.key !== " ") {
+  } else if (e.key.length === 1 && (e.key !== " " || digitado)) {
+    // no meio do nome o espaço é letra; sozinho, continua a rolar a página
+    if (e.key === " ") e.preventDefault();
     procurarLetra(e.key);
   }
 }
@@ -321,6 +386,7 @@ onMounted(() => window.addEventListener("keydown", aoTeclar));
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", aoTeclar);
   window.clearTimeout(relogio);
+  window.clearTimeout(espera);
   controle?.abort();
 });
 </script>
@@ -396,10 +462,8 @@ onBeforeUnmount(() => {
 .grade .nome:hover {
   text-decoration: underline;
 }
-.inativo {
-  margin-left: 8px;
-  font-size: 12px;
-  color: var(--texto-fraco);
+.grade tr.saindo {
+  opacity: 0.5;
 }
 .rodape {
   display: flex;

@@ -34,7 +34,23 @@ export function carregar(): Promise<void> {
   return carga.value;
 }
 
+/** Conta as trocas: a leitura pedida antes de uma gravação não desfaz o que ela trouxe. */
+let trocas = 0;
+
+/** Outra aba, ou outro programa no mesmo banco, pode ter mudado os parâmetros: cada tela que abre os lê de novo. */
+export async function relerParametros(): Promise<void> {
+  const antes = trocas;
+  try {
+    const lista = await pedir<Parametro[]>("GET", "/parametros");
+    if (trocas === antes) trocarParametros(lista);
+  } catch (e) {
+    // a tela que abriu faz o próprio pedido e mostra a falha; aqui valem os parâmetros de antes
+    console.warn("os parâmetros não vieram", e);
+  }
+}
+
 export function trocarParametros(lista: Parametro[]): void {
+  trocas++;
   dados.parametros = lista;
   aplicarTema();
 }

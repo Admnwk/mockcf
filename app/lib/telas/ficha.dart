@@ -6,7 +6,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chave.dart';
@@ -347,6 +346,16 @@ class _FichaState extends State<Ficha> {
     _salvar();
   }
 
+  /// Outra pessoa excluiu este registro: a ficha passa a ser a de um novo, com o que está digitado.
+  void _salvarComoNovo() {
+    setState(() {
+      _id = null;
+      _registro = null;
+      _vizinhos = null;
+    });
+    _salvarComoOutro();
+  }
+
   Future<void> _excluir() async {
     final r = _registro;
     if (r == null || _gravando) return;
@@ -485,7 +494,7 @@ class _FichaState extends State<Ficha> {
     _avisoCep = 'Endereço preenchido pela tabela de exemplo.';
   }
 
-  /// Põe a máscara ao sair do campo, se o que foi digitado está completo.
+  /// Ao sair do campo, tira o espaço que veio na colagem e põe a máscara, se o que foi digitado está completo.
   void _arrumar(Campo c) {
     if (_focos[c.nome]!.hasFocus) return;
     final campo = _textos[c.nome]!;
@@ -501,7 +510,7 @@ class _FichaState extends State<Ficha> {
         final d? => formatarCep(digitos: d),
         null => null,
       },
-      _ => null,
+      _ => limpo(campo.text),
     };
     if (pronto != null && pronto != campo.text) {
       setState(() => campo.text = pronto);
@@ -611,15 +620,23 @@ class _FichaState extends State<Ficha> {
         'salvar-outro',
         _salvarComoOutro,
       ),
-      'nao_encontrado' => (
-        'Voltar à lista',
-        'sair',
-        () => Navigator.pop(context),
-      ),
+      'nao_encontrado' => ('Voltar à lista', 'sair', _sair),
       _ when !_pronta => ('Tentar de novo', 'tentar', () => _ler(_id!)),
       _ => (null, null, null),
     };
-    return Aviso(falha.texto, acao: acao, chave: chave, aoTocar: aoTocar);
+    return Aviso(
+      falha.texto,
+      acao: acao,
+      chave: chave,
+      aoTocar: aoTocar,
+      antes: falha.codigo == 'nao_encontrado' && _pronta
+          ? (
+              acao: 'Salvar como novo',
+              chave: 'salvar-novo',
+              aoTocar: _salvarComoNovo,
+            )
+          : null,
+    );
   }
 
   Widget _botoes() => BarraDeBaixo(
@@ -698,7 +715,8 @@ class _FichaState extends State<Ficha> {
   InputDecoration _decoracao(Campo c, {Widget? sufixo}) => InputDecoration(
     labelText: c.obrigatorio ? '${c.rotulo} *' : c.rotulo,
     helperText: (c.tipo == TipoCampo.cep ? _avisoCep : null) ?? c.ajuda,
-    errorText: _erros[c.nome],
+    errorText: _erros[c.nome] ?? passou(_textos[c.nome]?.text ?? '', c.maximo),
+    errorMaxLines: 3,
     suffixIcon: sufixo,
   );
 
@@ -719,9 +737,6 @@ class _FichaState extends State<Ficha> {
       _ => TextCapitalization.words,
     },
     textInputAction: TextInputAction.next,
-    inputFormatters: [
-      if (c.maximo case final maximo?) LengthLimitingTextInputFormatter(maximo),
-    ],
     decoration: _decoracao(c),
     onChanged: (texto) => _aoDigitar(c, texto),
   );

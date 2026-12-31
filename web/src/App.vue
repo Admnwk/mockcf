@@ -3,7 +3,7 @@
     <MenuLateral v-model:aberto="menuAberto" />
     <div class="palco">
       <header class="barra-celular">
-        <q-btn flat round dense :icon="matMenu" aria-label="Abrir o menu" @click="menuAberto = true" />
+        <q-btn ref="botaoMenu" flat round dense :icon="matMenu" aria-label="Abrir o menu" @click="menuAberto = true" />
         <span>{{ empresa }}</span>
       </header>
       <main>
@@ -24,16 +24,19 @@
 
 <script setup lang="ts">
 import { matMenu } from "@quasar/extras/material-icons";
-import { onMounted, ref, watch } from "vue";
-import type { RouteLocationNormalizedLoaded } from "vue-router";
+import type { QBtn } from "quasar";
+import { nextTick, onMounted, ref, watch } from "vue";
+import { useRoute, type RouteLocationNormalizedLoaded } from "vue-router";
 import { textoDoErro } from "@/api/cliente";
 import Aviso from "@/componentes/Aviso.vue";
 import MenuLateral from "@/componentes/MenuLateral.vue";
-import { carregar, empresa } from "@/estado";
+import { carregar, empresa, relerParametros } from "@/estado";
 
+const rota = useRoute();
 const pronto = ref(false);
 const falha = ref("");
 const menuAberto = ref(false);
+const botaoMenu = ref<QBtn | null>(null);
 
 function chaveDaTela(r: RouteLocationNormalizedLoaded): string {
   return [r.name, r.params.cadastro, r.params.id].map(String).join("/");
@@ -49,6 +52,19 @@ async function iniciar(): Promise<void> {
   }
 }
 watch(empresa, (nome) => (document.title = nome || "mockcf"));
+// a gaveta que se fecha leva o foco com ela: ele volta para o botão que a abriu
+watch(menuAberto, async (aberto) => {
+  if (aberto) return;
+  await nextTick();
+  const foco = document.activeElement;
+  if (!foco || foco === document.body || foco.closest(".menu")) (botaoMenu.value?.$el as HTMLElement | undefined)?.focus();
+});
+watch(
+  () => chaveDaTela(rota),
+  () => {
+    if (pronto.value) void relerParametros();
+  },
+);
 onMounted(iniciar);
 </script>
 
