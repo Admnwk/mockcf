@@ -126,10 +126,11 @@ priv fn atender(rota: Rota, req: http.Request) -> http.Response needs { sql.Db }
 priv fn rotear(rotas: [(http.Method, str, Rota)], tela: Tela, caminho: str, req: http.Request) -> http.Response needs { sql.Db } fails { Falha, Erro, sql.Error } {
     conferir_origem(req)?
     if req.route_id.to_u64() < rotas.len() { return atender(rotas[req.route_id.to_u64()].2, req)? }
-    if req.match_status == 405 {
+    let da_tela = tela.responder(caminho)
+    if req.method() is .Get | .Head { if da_tela is .Some(r) { return r.clone() } }
+    if req.match_status == 405 || da_tela.is_some() {
         fail Falha { status: 405, codigo: "metodo_recusado", mensagem: "Este endereço não aceita esse tipo de pedido." }
     }
-    if req.method() is .Get | .Head { if tela.responder(caminho) is .Some(r) { return r.clone() } }
     let mensagem = if caminho.starts_with("/api/") { "Este endereço não existe na API." } else { "Este endereço não existe." }
     fail Falha { status: 404, codigo: "rota_desconhecida", mensagem }
 }
@@ -139,7 +140,7 @@ priv fn numero_do_pedido() -> str needs { std.sys.Random } {
     if bytes.is_empty() { "sem-numero" } else { std.text.to_hex(bytes) }
 }
 
-/// Todo pedido passa por aqui. O detalhe do banco vai para o registro, com o numero do pedido; a tela recebe so' o recado.
+/// Todo pedido que a biblioteca HTTP aceita passa por aqui (o malformado ela mesma recusa). O detalhe do banco vai para o registro, com o numero do pedido; a tela recebe so' o recado.
 pub layer App.Mock(tela: Tela): http.App needs { sql.Db, std.sys.Random, std.sys.Stdio } {
     let rotas: Vec<(http.Method, str, Rota)> = tabela()
 

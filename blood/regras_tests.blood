@@ -65,8 +65,65 @@ test "acento em qualquer ordem da' a mesma letra" {
     assert limpar("e\u{302}\u{323}") == "\u{1ec7}"
     assert limpar("e\u{323}\u{302}") == "\u{1ec7}"
     assert chave_busca("\u{1ec7}") == "e"
-    // silaba coreana montada pelas partes
+    // silaba coreana montada pelas partes, e a que ja' vem com duas delas juntas
     assert limpar("\u{1112}\u{1161}\u{11ab}") == "\u{d55c}"
+    assert limpar("\u{ac00}\u{11a8}") == "\u{ac01}"
+    assert chave_busca("\u{ac01}") == "\u{1100}\u{1161}\u{11a8}"
+}
+
+test "acento junta com a letra por cima de outro so' quando o padrao deixa" {
+    // o til embaixo (ogonek, classe 202) junta; o agudo (230) passa por cima dele
+    assert limpar("a\u{328}\u{301}") == "\u{105}\u{301}"
+    assert limpar("b\u{328}\u{301}") == "b\u{328}\u{301}"
+    // a linha por cima (230) nao junta com o `a` e bloqueia o agudo, da mesma classe
+    assert limpar("a\u{305}\u{301}") == "a\u{305}\u{301}"
+    // o ponto embaixo (220) nao junta com o `o` grego e nao bloqueia o agudo (230)
+    assert limpar("\u{3bf}\u{323}\u{301}") == "\u{3cc}\u{323}"
+}
+
+test "milhares de acentos seguidos saem na ordem" {
+    let b = std.text.Builder.new()
+    b.push_str("Zz")
+    for _i in 0..16000 { b.push_str("\u{301}") }
+    for _i in 0..16000 { b.push_str("\u{323}") }
+    let v = letras(limpar(b.finish()))
+    assert v.len() == 32001
+    assert v[1] == 0x1e93 && v[2] == 0x323 && v[32000] == 0x301
+}
+
+test "metade de um caractere e' recusada, e o par inteiro nao" {
+    for bom in [r#"{"a":"\ud83d\ude00"}"#, r#"{"a":"\\ud83d"}"#, r#"{"a":"\u00e9"}"#, "{}"] { assert !meio_caractere(std.bytes.of_str(bom)) }
+    for ruim in [r#"{"a":"\ud83d"}"#, r#"{"a":"\ude00"}"#, r#"{"a":"\ud83dx\ude00"}"#, r#"{"a":"\ud83d\ud83d\ude00"}"#, r#"\ud83d"#] {
+        assert meio_caractere(std.bytes.of_str(ruim))
+    }
+}
+
+/// O status de um pedido escrito byte a byte.
+priv fn status_de(pedido: str) -> u16 needs { http.App } {
+    http.call_raw(std.bytes.of_str(pedido.replace("\n", "\r\n")), http.Config {}).status
+}
+
+test "quem chama: so' a propria tela grava" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.Random.Fixed, std.sys.Stdio.Null } {
+        preparar_banco()?
+        provide { App.Mock(Tela { arquivos: [] }) } {
+            let apagar = "DELETE /api/v1/contatos/1?rev=9 HTTP/1.1\nHost: 127.0.0.1:8641\n"
+            // 409 e' a versao antiga: o pedido passou pela conferencia e chegou nas regras
+            for bom in ["", "Origin: http://127.0.0.1:8641\n", "Sec-Fetch-Site: same-origin\n"] { assert status_de("$apagar$bom\n") == 409 }
+            for ruim in ["Origin: http://127.0.0.1:9999\n", "Origin: http://127.0.0.1\n", "Origin: https://127.0.0.1:8641\n", "Origin: null\n",
+                "Sec-Fetch-Site: same-site\n", "Sec-Fetch-Site: none\n"] { assert status_de("$apagar$ruim\n") == 403 }
+            // o cabecalho que nem texto e' nao pode contar como ausente
+            let cru = std.bytes.Bytes.new()
+            cru.push_str("$apagar".replace("\n", "\r\n"))
+            cru.push_str("Origin: ")
+            cru.push_byte(0xff)
+            cru.push_str("\r\n\r\n")
+            assert http.call_raw(cru.view_of(), http.Config {}).status == 403
+            assert status_de("DELETE /api/v1/contatos/1?rev=9 HTTP/1.1\nHost: site.example\n\n") == 403
+            assert status_de("GET http://127.0.0.1/api/v1/saude HTTP/1.1\nHost: 127.0.0.1\n\n") == 403
+            assert status_de("POST /app/ HTTP/1.1\nHost: 127.0.0.1\nContent-Length: 0\n\n") == 405
+        }
+    }
 }
 
 test "so' o endereco deste computador" {
@@ -94,6 +151,15 @@ test "abrir de novo nao repete os exemplos" {
     }
 }
 
+test "banco de um programa mais novo e' recusado" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        preparar_banco()?
+        let _ = sql"INSERT INTO schema_migrations (version, name, checksum) VALUES (2, 'depois', 'x')".exec()?
+        let abriu = try { preparar_banco()?; true } catch { sql.Error.MigrationMismatch { version } => { assert version == 2; false }, _ => ? }
+        assert !abriu
+    }
+}
+
 test "recusa no meio desfaz o que ja' tinha gravado" {
     provide { std.sys.Clock.Test, sql.sqlite.Memory } {
         preparar_banco()?
@@ -101,5 +167,20 @@ test "recusa no meio desfaz o que ja' tinha gravado" {
         let codigo = try { let _ = gravar_parametros(mudancas)?; "gravou" } catch { Erro { codigo, .. } => codigo, _ => ? }
         assert codigo == "valor_invalido"
         assert listar_parametros()?[0].valor == "Mock CF"
+    }
+}
+
+test "sem saber onde o programa esta', nao inventa a pasta do banco" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("aqui.exe", "")?
+        assert pasta_do_programa("C:/programas/mockcf.exe") == Option.Some("C:/programas")
+        assert pasta_do_programa(r"..\programas\mockcf.exe") == Option.Some("../programas")
+        // existe, mas foi chamado de outra pasta
+        std.sys.Fs.make_dir_all("sub")?
+        std.sys.write_text("sub/mockcf.exe", "")?
+        assert pasta_do_programa("sub/mockcf.exe") == Option.Some("sub")
+        assert pasta_do_programa("aqui") == Option.Some(".")
+        assert pasta_do_programa("do_path") == Option<str>.None
+        assert pasta_do_programa("") == Option<str>.None
     }
 }

@@ -44,22 +44,32 @@ priv fn separar(c: u32, mut saida: Vec<u32>) {
     saida.push(c)
 }
 
+/// Passa os acentos do grupo para a saida, na ordem.
+priv fn soltar(mut grupo: Vec<u64>, mut saida: Vec<u32>) {
+    if grupo.len() > 1 { grupo.sort() }
+    for g in grupo { saida.push((g % 0x20_0000).to_u32()) }
+    grupo.clear()
+}
+
 /// NFD: tudo separado, com os acentos de cada letra na ordem do padrao.
 pub fn nfd(texto: [u32]) -> Vec<u32> {
     let s: Vec<u32> = []
     for c in texto { separar(c, mut s) }
-    // ordena so' dentro de cada grupo de acentos: quem tem classe 0 nao sai do lugar
-    for i in 1..s.len() {
-        let classe = na_faixa(CLASSE, s[i])
-        let j = i
-        while classe != 0 && j > 0 && na_faixa(CLASSE, s[j - 1]) > classe {
-            let antes = s[j - 1]
-            s[j - 1] = s[j]
-            s[j] = antes
-            j -= 1
+    // ordena so' dentro de cada grupo de acentos: quem tem classe 0 nao sai do lugar. A chave leva a classe, a posicao (para
+    // manter a ordem de quem empata) e o caractere: milhares de acentos seguidos nao podem prender o servidor
+    let saida: Vec<u32> = []
+    let grupo: Vec<u64> = []
+    for c in s {
+        let classe = na_faixa(CLASSE, c).to_u64()
+        if classe == 0 {
+            soltar(mut grupo, mut saida)
+            saida.push(c)
+        } else {
+            grupo.push(classe * 0x1000_0000_0000_00 + grupo.len() * 0x20_0000 + c.to_u64())
         }
     }
-    s
+    soltar(mut grupo, mut saida)
+    saida
 }
 
 /// O caractere que junta `a` e `b`, ou 0.

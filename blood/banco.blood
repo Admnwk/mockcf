@@ -62,6 +62,9 @@ CREATE TABLE sementes (
 /// Deixa o banco pronto: estrutura na versao do programa, parametros criados e dados de exemplo na primeira vez.
 pub fn preparar_banco() needs { sql.Db } fails { sql.Error } {
     let _ = sql.migrate([sql.Migration { version: 1, name: "inicio", up: ESTRUTURA }])?
+    // banco de um programa mais novo: gravar nele com as regras de hoje poderia estragar o que so' o outro entende
+    let gravada = sql"SELECT COALESCE(MAX(version), 0) FROM schema_migrations".scalar<i64>()?
+    if gravada > 1 { fail sql.Error.MigrationMismatch { version: gravada } }
     sql.tx_write { mut tx =>
         garantir_parametros(tx)?
         semear(tx)?

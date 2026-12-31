@@ -46,18 +46,25 @@ pub fn e_local(destino: str) -> bool {
     porta.is_some()
 }
 
+/// O cabecalho, ou `None` se nao veio. Ilegivel nao e' ausente: vira um texto que nao serve em nenhuma conferencia.
+priv fn cabecalho(req: http.Request, nome: str) -> Option<str> {
+    if req.header(nome) is .Some(v) { return .Some(v.clone()) }
+    let onde: Option<std.bytes.Span> = try http.header(req.rx.view_of(), req.head, nome)
+    if onde is .None { .None } else { .Some("?") }
+}
+
 /// Sem login, a protecao contra outro site e' esta: o endereco pedido tem de ser o deste computador (barra um nome de
 /// fora apontado para 127.0.0.1), e quem grava tem de ser a propria tela ou um programa sem navegador.
 pub fn conferir_origem(req: http.Request) fails { Falha } {
     let recusado = Falha { status: 403, codigo: "host_recusado", mensagem: "Endereço não aceito." }
-    let host = req.header("host") ?? ""
+    let host = cabecalho(req, "host") ?? ""
     // endereco completo na linha do pedido vale mais que o `Host`: nenhum navegador manda assim a um servidor local
     let alvo = req.head.target.off.to_u64()
     let completo = alvo >= req.rx.len() || req.rx.view_of()[alvo] != '/'
     if completo || !e_local(host) { fail recusado }
     if req.method() is .Get | .Head { return }
-    let origem_ok = if req.header("origin") is .Some(o) { o == "http://$host" } else { true }
-    let site_ok = if req.header("sec-fetch-site") is .Some(s) { s == "same-origin" } else { true }
+    let origem_ok = if cabecalho(req, "origin") is .Some(o) { o == "http://$host" } else { true }
+    let site_ok = if cabecalho(req, "sec-fetch-site") is .Some(s) { s == "same-origin" } else { true }
     if !origem_ok || !site_ok {
         fail Falha { status: 403, codigo: "origem_recusada", mensagem: "Este pedido não veio da própria tela." }
     }
@@ -69,10 +76,27 @@ pub fn e_json(cabecalho: str) -> bool {
     tipo == "application/json" || (tipo.starts_with("application/") && tipo.ends_with("+json"))
 }
 
+/// Ha' um `\ud83d` sem o par dele? O leitor de JSON poria um `?` no lugar, e o nome seria gravado estragado.
+pub fn meio_caractere(corpo: [u8]) -> bool {
+    let i: u64 = 0
+    // `true` logo depois da primeira metade: agora so' serve a segunda
+    let espera = false
+    while i < corpo.len() {
+        let escape = corpo[i] == '\\' && i + 1 < corpo.len()
+        let codigo: u32 = if escape && corpo[i + 1] == 'u' { std.json.decode_hex4(corpo, i + 2) ?? 0 } else { 0 }
+        let segunda = codigo >= 0xdc00 && codigo <= 0xdfff
+        if segunda != espera { return true }
+        espera = codigo >= 0xd800 && codigo <= 0xdbff
+        i += if codigo != 0 { 6 } else if escape { 2 } else { 1 }
+    }
+    espera
+}
+
 /// O corpo em JSON. Texto que nem JSON e' vale 400; JSON com campo faltando, sobrando ou de outro tipo, 422.
 pub fn ler_corpo<T: std.Json>(req: http.Request) -> T fails { Falha } {
     if !e_json(req.header("content-type") ?? "") { fail pedido_invalido(415) }
     if req.body_bytes().len() > CORPO_MAXIMO { fail pedido_invalido(413) }
+    if meio_caractere(req.body_bytes()) { fail pedido_invalido(400) }
     try { std.json.decode_bytes<T>(req.body_bytes())? } catch {
         std.json.Bad { .. } => fail pedido_invalido(if (try std.json.Value.parse_bytes(req.body_bytes())).is_ok() { 422 } else { 400 }),
     }

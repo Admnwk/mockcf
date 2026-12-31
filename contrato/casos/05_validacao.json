@@ -251,6 +251,15 @@
       }
     },
     {
+      "faz": "metade de um emoji nao vira nome estragado",
+      "pede": "POST /contatos",
+      "corpo": "{\"nome\": \"Zz Um \\ud83d\", \"telefone\": \"\", \"cep\": \"\", \"logradouro\": \"\", \"bairro\": \"\", \"cidade\": \"\", \"uf\": \"\", \"categoria_id\": null, \"ativo\": true}",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
       "faz": "corpo que nao e' JSON",
       "pede": "POST /contatos",
       "cabecalhos": {
