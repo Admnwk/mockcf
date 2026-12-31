@@ -84,3 +84,5 @@ jobs:
         run: bazel test //...
       - name: Os casos do contrato
         run: python3 conferir.py bazel-bin/casos/casos
+      - name: Os defeitos plantados, que a prova tem de recusar
+        run: python3 plantar.py
