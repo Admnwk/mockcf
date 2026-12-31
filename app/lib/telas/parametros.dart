@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +10,11 @@ import '../falhas.dart';
 import '../menu.dart';
 import '../pecas/pecas.dart';
 import '../ponte/api.dart';
+import '../registro.dart';
 import '../tema.dart';
+
+/// O tamanho que o núcleo aceita num parâmetro de texto.
+const _textoMaximo = 60;
 
 /// Os parâmetros do sistema, agrupados por guia. Gravam juntos ou não gravam.
 class Parametros extends StatefulWidget {
@@ -298,8 +301,11 @@ class ParametrosState extends State<Parametros> {
               key: ValueKey(p.chave),
               controller: _textos[p.chave],
               readOnly: _gravando,
-              inputFormatters: [LengthLimitingTextInputFormatter(60)],
-              decoration: InputDecoration(hintText: p.padrao),
+              decoration: InputDecoration(
+                hintText: p.padrao,
+                errorText: passou(_valores[p.chave]!, _textoMaximo),
+                errorMaxLines: 3,
+              ),
               onChanged: (v) => _mudar(p, v),
             )
           else

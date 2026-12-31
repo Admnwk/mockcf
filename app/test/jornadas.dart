@@ -223,7 +223,16 @@ void jornadas() {
     await p.ateTexto('Outra pessoa alterou este registro.');
     await p.ate('reler', () => p.nomes().first == 'Abel Mudou');
     await p.semRecado();
+    // enquanto a exclusão não volta, a linha não se exclui de novo
+    final solta = Completer<void>();
+    p.nucleo.antes = (pedido) =>
+        pedido == 'excluir' ? solta.future : Future.value();
     await excluir();
+    await p.ate('fechar a pergunta', () => !p.existe('confirmar'));
+    await p.tocar('acoes-0');
+    await p.respirar();
+    expect(p.existe('acao-excluir'), isFalse);
+    solta.complete();
     await p.ateTexto('Excluído: Abel Mudou.');
     await p.ateFaixa('1–20 de 44');
     expect(await p.procurar('abel mudou'), isEmpty);
@@ -251,10 +260,19 @@ void jornadas() {
       expect(p.comFoco(campo), isTrue, reason: campo);
       await p.digitar(campo, '');
     }
-    // o que passa do limite nem entra
+    // o que passa do limite fica inteiro, com o aviso, e não se grava cortado
     await p.digitar('cidade', 'x' * 121);
-    expect(p.valor('cidade').length, 120);
+    expect(p.valor('cidade').length, 121);
+    expect(p.temTexto('até 120 letras, e aqui há 121'), isTrue);
+    await p.tocar('salvar');
+    await p.ateTexto('Este campo pode ter até 120 letras.');
     expect(await p.procurar('zz um'), isEmpty);
+    // o espaço que veio na colagem sai ao deixar o campo
+    await p.digitar('cidade', '');
+    await p.digitar('uf', ' SP ');
+    expect(p.temTexto('letras, e aqui'), isFalse);
+    await p.digitar('bairro', 'Centro');
+    expect(p.valor('uf'), 'SP');
   });
 
   testWidgets('categoria não repete nem some em uso', (t) async {
@@ -771,6 +789,63 @@ void jornadas() {
     await p.ate('a pergunta', () => p.existe('confirmar'));
     await p.tocar('confirmar');
     await p.ate('a lista', () => p.existe('linha-0'));
+  });
+
+  testWidgets('ficha que outro excluiu se salva como nova', (t) async {
+    final p = await Prova.nova(t);
+    final c = (await p.procurar('')).first;
+    await p.abrirLinha(0);
+    await p.digitar('cidade', 'Olinda');
+    await p.noBanco(
+      (b) => b.excluir(cadastro: 'contatos', id: c.id, rev: c.rev),
+    );
+    await p.tocar('salvar');
+    await p.ate('o aviso', () => p.existe('salvar-novo'));
+    // sair pergunta antes de jogar fora
+    await p.tocar('sair');
+    await p.ate('a pergunta', () => p.existe('cancelar'));
+    await p.tocar('cancelar');
+    await p.ate('fechar a pergunta', () => !p.existe('cancelar'));
+    expect(p.valor('cidade'), 'Olinda');
+    // nem a resposta perdida faz dois
+    p.nucleo.depois = (pedido) async {
+      if (pedido == 'salvar') throw falhaProvocada;
+    };
+    await p.tocar('salvar-novo');
+    await p.ateTexto('Falha provocada.');
+    p.nucleo.depois = null;
+    await p.salvar();
+    final novo = (await p.procurar(c.nome)).single;
+    expect((novo['cidade'], novo.id == c.id), ('Olinda', false));
+  });
+
+  testWidgets('a categoria desativada continua no filtro', (t) async {
+    final p = await Prova.nova(t);
+    final c = (await p.procurar('parceiro', cadastro: 'categorias')).single;
+    await p.noBanco(
+      (b) => b.salvar(
+        cadastro: 'categorias',
+        id: c.id,
+        corpo: jsonEncode({
+          'nome': c.nome,
+          'cor': c['cor'],
+          'ativa': false,
+          'rev': c.rev,
+        }),
+      ),
+    );
+    await p.tocar('filtro-relacao');
+    await p.ate('as opções', () => p.existe('opcao-${c.id}'));
+    expect(p.temTexto('desativada'), isTrue);
+    await p.tocar('opcao-${c.id}');
+    await p.ate('filtrar', () => !p.existe('opcao-${c.id}'));
+    expect(p.nomes(), isNotEmpty);
+    // na ficha, ela não se escolhe mais
+    await p.abrirNova();
+    await p.tocar('categoria_id');
+    await p.ate('a folha', () => p.existe('criar-relacao'));
+    await p.digitar('procurar-relacao', c.nome);
+    await p.ateTexto('Nada com esse nome.');
   });
 
   testWidgets('a relação se acha digitando e se cria ali', (t) async {

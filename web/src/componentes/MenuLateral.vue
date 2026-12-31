@@ -3,14 +3,14 @@
   <!-- o menu abre sozinho e empurra a tela; ao sair, encolhe para o trilho e a tela volta -->
   <div class="menu-trilho" :class="{ largo: expandido }">
     <nav
+      ref="nav"
       class="menu"
       :class="{ largo: expandido, aberto }"
       aria-label="Menu principal"
-      @mouseenter="sobre = true"
-      @mouseleave="sobre = false"
+      @pointerenter="sobre = $event.pointerType !== 'touch'"
+      @pointerleave="sobre = false"
       @focusin="aoFocar"
       @focusout="aoSair"
-      @keydown.esc="emit('update:aberto', false)"
     >
       <div class="menu-marca">
         <span class="menu-selo" aria-hidden="true">CF</span>
@@ -92,7 +92,7 @@ import {
   matKeyboardDoubleArrowRight,
   matLightMode,
 } from "@quasar/extras/material-icons";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { alternarTema, empresa, guardado, guardar, tema } from "@/estado";
 import { MENU, type ItemMenu } from "@/menu";
@@ -107,8 +107,11 @@ const roteador = useRouter();
 const fixo = ref(guardado(CHAVE_FIXO) === "sim");
 const sobre = ref(false);
 const comFoco = ref(false);
+/** O dedo não passa por cima: no menu estreito, o primeiro toque num grupo é que abre. */
+const tocado = ref(false);
+const nav = ref<HTMLElement | null>(null);
 const grupo = ref("");
-const expandido = computed(() => fixo.value || sobre.value || comFoco.value || props.aberto);
+const expandido = computed(() => fixo.value || sobre.value || comFoco.value || tocado.value || props.aberto);
 const rotuloTema = computed(() => (tema.value === "escuro" ? "Tema claro" : "Tema escuro"));
 
 /** A ficha de um contato também acende "Contatos"; os itens da mesma tela se separam pela guia. */
@@ -130,12 +133,48 @@ watch(
 );
 
 function alternar(id: string): void {
+  if (!expandido.value) {
+    tocado.value = true;
+    grupo.value = id;
+    return;
+  }
   grupo.value = grupo.value === id ? "" : id;
 }
 
 function navegou(): void {
+  tocado.value = false;
   emit("update:aberto", false);
 }
+
+function aoTocarFora(e: PointerEvent): void {
+  if (!(e.target instanceof Node && nav.value?.contains(e.target))) tocado.value = false;
+}
+
+/** Esc fecha a gaveta esteja o foco onde estiver, e só ela: a tecla para aqui, e a tela de trás não sai do lugar. */
+function aoTeclar(e: KeyboardEvent): void {
+  if (e.key !== "Escape" || !props.aberto) return;
+  e.preventDefault();
+  e.stopPropagation();
+  emit("update:aberto", false);
+}
+
+watch(
+  () => props.aberto,
+  async (aberto) => {
+    if (!aberto) return;
+    await nextTick();
+    nav.value?.querySelector<HTMLElement>(".menu-lista .menu-item")?.focus();
+  },
+);
+
+onMounted(() => {
+  window.addEventListener("keydown", aoTeclar, { capture: true });
+  document.addEventListener("pointerdown", aoTocarFora);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", aoTeclar, { capture: true });
+  document.removeEventListener("pointerdown", aoTocarFora);
+});
 
 /** Só o foco do teclado abre o menu: o do clique ficaria preso aberto depois de o mouse sair. */
 function aoFocar(e: FocusEvent): void {

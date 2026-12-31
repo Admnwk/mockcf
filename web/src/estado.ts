@@ -1,6 +1,6 @@
 import { Dark } from "quasar";
 import { computed, reactive, readonly, ref } from "vue";
-import { pedir, type Cadastro, type Parametro } from "@/api/cliente";
+import { pedir, textoDoErro, type Cadastro, type Parametro } from "@/api/cliente";
 
 const CHAVE_TEMA = "mockcf.tema";
 
@@ -34,7 +34,27 @@ export function carregar(): Promise<void> {
   return carga.value;
 }
 
+/** Vale só a leitura mais nova, e nenhuma desfaz a gravação que veio depois dela. */
+let vez = 0;
+
+/** Por que a última releitura não veio. Vazio: os parâmetros estão em dia. */
+export const falhaDosParametros = ref("");
+
+/** Outra aba, ou outro programa no mesmo banco, pode ter mudado os parâmetros: cada tela que abre os lê de novo. */
+export async function relerParametros(): Promise<void> {
+  const minha = ++vez;
+  try {
+    const lista = await pedir<Parametro[]>("GET", "/parametros");
+    if (minha === vez) trocarParametros(lista);
+  } catch (e) {
+    // seguem valendo os de antes. Quem os mostra é a tela de Parâmetros, e é ela que diz que não vieram
+    if (minha === vez) falhaDosParametros.value = textoDoErro(e);
+  }
+}
+
 export function trocarParametros(lista: Parametro[]): void {
+  vez++;
+  falhaDosParametros.value = "";
   dados.parametros = lista;
   aplicarTema();
 }

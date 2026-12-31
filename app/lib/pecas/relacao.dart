@@ -19,7 +19,8 @@ import 'pecas.dart';
 /// Quantas opções aparecem de uma vez. As outras se acham digitando.
 const _maximo = 50;
 
-/// Abre a folha para achar um registro de outro cadastro. Vazio: a pessoa desistiu.
+/// Abre a folha para achar um registro de outro cadastro. Vazio: a pessoa desistiu. Na ficha ([criar]) só entram os ativos; no
+/// filtro, todos: os registros de uma categoria desativada continuam lá.
 Future<Escolha?> escolherRelacao(
   BuildContext context, {
   required Campo campo,
@@ -33,6 +34,8 @@ Future<Escolha?> escolherRelacao(
   builder: (_) => _Folha(campo: campo, criar: criar),
 );
 
+typedef _Opcao = ({Escolha escolha, bool desativada});
+
 class _Folha extends StatefulWidget {
   const _Folha({required this.campo, required this.criar});
 
@@ -45,7 +48,7 @@ class _Folha extends StatefulWidget {
 
 class _FolhaState extends State<_Folha> {
   final _texto = TextEditingController();
-  List<Escolha>? _opcoes;
+  List<_Opcao>? _opcoes;
   int _total = 0;
   String? _falha;
   Timer? _espera;
@@ -69,11 +72,14 @@ class _FolhaState extends State<_Folha> {
     try {
       final l = await EscopoDoEstado.sem(context).nucleo.listar(
         cadastro: widget.campo.relacao!,
-        filtro: Filtro(q: _texto.text, soAtivos: true),
+        filtro: Filtro(q: _texto.text, soAtivos: widget.criar),
         porPagina: _maximo,
         pagina: 1,
       );
-      final opcoes = [for (final j in l.itens) escolhaDe(Registro.de(j))];
+      final opcoes = [
+        for (final r in l.itens.map(Registro.de))
+          (escolha: escolhaDe(r), desativada: r['ativa'] == false),
+      ];
       if (!mounted || vez != _vez) return;
       setState(() {
         _opcoes = opcoes;
@@ -162,7 +168,8 @@ class _FolhaState extends State<_Folha> {
                       style: TextStyle(color: c.textoFraco),
                     ),
                   ),
-                for (final o in opcoes ?? const <Escolha>[])
+                for (final (escolha: o, :desativada)
+                    in opcoes ?? const <_Opcao>[])
                   ListTile(
                     key: ValueKey('opcao-${o.id}'),
                     title: Align(
@@ -171,6 +178,12 @@ class _FolhaState extends State<_Folha> {
                           ? Text(o.nome)
                           : Etiqueta(o.nome, cor: o.cor!),
                     ),
+                    trailing: desativada
+                        ? Text(
+                            'desativada',
+                            style: TextStyle(color: c.textoFraco),
+                          )
+                        : null,
                     onTap: () => Navigator.pop(context, o),
                   ),
                 if (opcoes != null && _total > opcoes.length)

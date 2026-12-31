@@ -537,10 +537,172 @@ fn dado_invalido_e_recusado_no_campo(cx: &mut TestAppContext) {
         }
         p.digitar(campo, "");
     }
-    // o que passa do limite nem entra
+    // o que passa do limite fica inteiro, com o aviso, e nao se grava cortado
     p.digitar("cidade", &"x".repeat(121));
-    assert!(p.valor("cidade").chars().count() <= 120);
+    assert_eq!(p.valor("cidade").chars().count(), 121);
+    assert!(p.textos().contains("até 120 letras, e aqui há 121"));
+    p.tecla("ctrl-s");
+    let inicio = Instant::now();
+    while !p.textos().contains("Este campo pode ter até 120 letras.") {
+        assert!(inicio.elapsed() < Duration::from_secs(10), "sem a recusa");
+    }
     assert!(p.procurar("zz um").is_empty());
+    // o espaco que veio na colagem sai ao deixar o campo
+    p.digitar("cidade", "");
+    p.digitar("uf", " SP ");
+    assert!(!p.textos().contains("letras, e aqui"));
+    p.clicar("bairro");
+    assert_eq!(p.valor("uf"), "SP");
+}
+
+/// Dois comandos antes de a resposta chegar: cada um conta do anterior, e nao do que ainda esta' na tela.
+#[gpui_kit::test]
+fn dois_cliques_em_proxima_andam_duas_paginas(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.sem_esperar(|w, cx| w.click("pag-proxima", cx));
+    p.sem_esperar(|w, cx| w.click("pag-proxima", cx));
+    p.ate_rotulo("faixa", "41–45 de 45");
+    p.clicar("pag-primeira");
+    p.ate_rotulo("faixa", "1–20 de 45");
+    p.sem_esperar(|w, cx| w.press("pagedown", cx));
+    p.sem_esperar(|w, cx| w.press("pageup", cx));
+    p.ate("a leitura", |w, _| {
+        w.find("pag-anterior").disabled() == Some(true)
+    });
+    p.ate_rotulo("faixa", "1–20 de 45");
+}
+
+#[gpui_kit::test]
+fn enter_sem_esperar_nao_abre_a_linha_da_busca_anterior(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.sem_esperar(|w, cx| {
+        w.click("busca", cx);
+        w.input("zeca", cx);
+    });
+    p.sem_esperar(|w, cx| w.press("enter", cx));
+    p.sem_esperar(|w, cx| w.press("enter", cx));
+    p.ate_nomes(&["Zeca Cambuci"]);
+    p.tecla("enter");
+    p.ate("a ficha", |w, _| w.try_find("nome").is_some());
+    assert_eq!(p.valor("nome"), "Zeca Cambuci");
+}
+
+/// A busca que falha esvazia a lista: nem Enter, nem seta, abrem linha de outra busca.
+#[gpui_kit::test]
+fn busca_que_falha_nao_deixa_as_linhas_da_anterior(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let lista = p.lista();
+    p.digitar("busca", "zeca");
+    p.com(|w, cx| {
+        lista.update(cx, |l, cx| {
+            l.aplicar_busca(w, cx);
+            l.chegou(Err(Falha::interna("provocada")), cx);
+        });
+    });
+    assert!(p.nomes().is_empty());
+    p.sem_esperar(|w, cx| {
+        w.press("enter", cx);
+        w.press("enter", cx);
+    });
+    p.com(|_, _| {});
+    assert!(!p.existe("salvar"), "abriu uma ficha");
+    p.clicar("tentar");
+    p.ate_nomes(&["Zeca Cambuci"]);
+}
+
+#[gpui_kit::test]
+fn o_espaco_no_meio_do_nome_tambem_procura(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    for nome in ["Zz Ana Alfa", "Zz Ana Maria"] {
+        tokio()
+            .block_on(contato::criar(&p.banco, &entrada(nome)))
+            .unwrap();
+    }
+    p.buscar("zz ana");
+    p.ate_nomes(&["Zz Ana Alfa", "Zz Ana Maria"]);
+    p.tecla("down");
+    p.tecla("home");
+    for letra in ["z", "z", "space", "a", "n", "a", "space", "m"] {
+        p.tecla(letra);
+    }
+    assert_eq!(p.escolhida(), "Zz Ana Maria");
+}
+
+#[gpui_kit::test]
+fn a_exclusao_que_demora_nao_se_repete(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.tecla("delete");
+    p.sem_esperar(|w, cx| w.click("confirmar", cx));
+    p.sem_esperar(|w, cx| {
+        w.press("delete", cx);
+        assert!(!w.has_active_dialog(cx), "perguntou de novo");
+    });
+    p.ate_rotulo("faixa", "1–20 de 44");
+    // o proximo se exclui normalmente
+    p.tecla("delete");
+    assert!(p.com_dialogo());
+}
+
+#[gpui_kit::test]
+fn ficha_que_outro_excluiu_se_salva_como_nova(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    let c = p.procurar("").remove(0);
+    p.digitar("cidade", "Olinda");
+    tokio()
+        .block_on(contato::excluir(&p.banco, c.id, c.rev))
+        .unwrap();
+    p.tecla("ctrl-s");
+    p.ate("o aviso", |w, _| w.try_find("salvar-novo").is_some());
+    // sair pergunta antes de jogar fora
+    p.clicar("sair");
+    assert!(p.com_dialogo());
+    p.clicar("cancelar");
+    assert_eq!(p.valor("cidade"), "Olinda");
+    p.clicar("salvar-novo");
+    p.ate_salvo();
+    let novo = p.procurar(&c.nome).remove(0);
+    assert_eq!((novo.cidade.as_str(), novo.rev), ("Olinda", 1));
+    assert_ne!(novo.id, c.id);
+}
+
+#[gpui_kit::test]
+fn a_categoria_desativada_continua_no_filtro(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let f = categoria::Filtro {
+        q: "parceiro".to_owned(),
+        so_ativas: false,
+    };
+    let c = tokio()
+        .block_on(categoria::listar(&p.banco, &f, 10, 1))
+        .unwrap()
+        .itens
+        .remove(0);
+    let e = categoria::Entrada {
+        nome: c.nome.clone(),
+        cor: c.cor,
+        ativa: false,
+        chave: None,
+        rev: Some(c.rev),
+    };
+    tokio()
+        .block_on(categoria::alterar(&p.banco, c.id, &e))
+        .unwrap();
+    let lista = p.lista();
+    let achadas = |p: &mut Prova, relacao: &Entity<super::relacao::Relacao>| {
+        let r = relacao.clone();
+        p.com(|w, cx| r.update(cx, |r, cx| r.procurar_ja("parceiro", w, cx)));
+        let r = relacao.clone();
+        p.ate("a procura", move |_, cx| r.read(cx).procurado == "parceiro");
+        p.com(|_, cx| relacao.read(cx).oferecidas())
+    };
+    let do_filtro = p.com(|_, cx| lista.read(cx).categoria.clone().unwrap());
+    assert_eq!(achadas(&mut p, &do_filtro), [(c.nome, true)]);
+    p.tecla("insert");
+    p.ate("a ficha", |w, _| w.try_find("nome").is_some());
+    let ficha = p.ficha();
+    let da_ficha = p.com(|_, cx| ficha.read(cx).relacao());
+    assert!(achadas(&mut p, &da_ficha).is_empty());
 }
 
 #[gpui_kit::test]

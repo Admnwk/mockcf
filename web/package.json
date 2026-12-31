@@ -11,6 +11,7 @@
     "gerar:api": "openapi-typescript ../contrato/openapi.json -o src/api/tipos.ts",
     "conferir:api": "openapi-typescript ../contrato/openapi.json -o src/api/tipos.ts --check",
     "test": "vitest run --maxWorkers=2",
+    "test:telas": "playwright test",
     "build": "vue-tsc --noEmit && vite build"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@quasar/extras": "^1.18.0",
     "@quasar/vite-plugin": "^1.12.0",
     "@types/node": "^24.19.5",

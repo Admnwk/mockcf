@@ -35,7 +35,14 @@ class Etiqueta extends StatelessWidget {
 
 /// O recado de falha, com o que dá para fazer a respeito.
 class Aviso extends StatelessWidget {
-  const Aviso(this.texto, {this.acao, this.aoTocar, this.chave, super.key});
+  const Aviso(
+    this.texto, {
+    this.acao,
+    this.aoTocar,
+    this.chave,
+    this.antes,
+    super.key,
+  });
 
   final String texto;
   final String? acao;
@@ -43,6 +50,9 @@ class Aviso extends StatelessWidget {
 
   /// A chave do botão, para achá-lo num teste.
   final String? chave;
+
+  /// Outro botão, na frente do primeiro.
+  final ({String acao, String chave, VoidCallback aoTocar})? antes;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +72,12 @@ class Aviso extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(texto, style: TextStyle(color: c.ruimTexto)),
+            if (antes case final b?)
+              TextButton(
+                key: ValueKey(b.chave),
+                onPressed: b.aoTocar,
+                child: Text(b.acao),
+              ),
             if (acao case final acao?)
               TextButton(
                 key: ValueKey(chave ?? acao),

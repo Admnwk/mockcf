@@ -9,8 +9,10 @@ import {
   formatarCep,
   formatarTelefone,
   lerFiltro,
+  limpo,
   linhaQueComeca,
   parDaRelacao,
+  passou,
   semAcento,
   telefoneInteiro,
 } from "../src/regras";
@@ -44,7 +46,27 @@ describe("textos", () => {
     expect(linhaQueComeca(nomes, "ER")).toBe(1);
     expect(linhaQueComeca(nomes, "z")).toBe(-1);
     expect(linhaQueComeca(nomes, " ")).toBe(-1);
+    // no meio do nome o espaço vale: sem ele ninguém chega ao sobrenome
+    expect(linhaQueComeca(["Ana Alfa", "Ana Maria"], "ana ")).toBe(0);
+    expect(linhaQueComeca(["Ana Alfa", "Ana Maria"], "ana m")).toBe(1);
     expect(semAcento(" ÇÃO ")).toBe("cao");
+  });
+
+  it("limpa como o programa", () => {
+    const contrato = new URL("../../contrato/regras.json", import.meta.url);
+    const { limpar } = JSON.parse(readFileSync(contrato, "utf8")) as { limpar: [string, string][] };
+    expect(limpar.length).toBeGreaterThan(5);
+    for (const [entrada, saida] of limpar) expect(limpo(entrada), JSON.stringify(entrada)).toBe(saida);
+    expect(limpo("Ana\ufeffMaria")).toBe("AnaMaria");
+    expect(limpo("Ande\u0301")).toBe("And\u00e9");
+  });
+
+  it("o limite conta o texto limpo, e o recado diz os dois números", () => {
+    expect(passou(" SP ", 2)).toBe("");
+    expect(passou("x".repeat(500), null)).toBe("");
+    // um emoji é uma letra só
+    expect(passou("😀😀", 2)).toBe("");
+    expect(passou("Ana Maria", 3)).toBe("Este campo pode ter até 3 letras, e aqui há 9.");
   });
 
   it("acha o par de uma relação", () => {

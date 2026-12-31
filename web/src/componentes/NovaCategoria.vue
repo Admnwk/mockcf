@@ -6,7 +6,7 @@
           <h2 id="nova-categoria" class="titulo">Nova categoria</h2>
         </q-card-section>
         <q-card-section class="q-gutter-y-sm q-pt-none">
-          <q-input v-model="texto" outlined dense autofocus label="Nome" maxlength="60" :error="!!erro" :error-message="erro" />
+          <q-input v-model="texto" outlined dense autofocus label="Nome" :error="!!erro" :error-message="erro" />
           <q-select v-model="cor" outlined dense emit-value map-options option-value="valor" option-label="rotulo" label="Cor da etiqueta" :options="CORES" />
         </q-card-section>
         <q-card-actions align="right">

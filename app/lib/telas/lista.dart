@@ -56,6 +56,9 @@ class _ListaState extends State<Lista> {
   int? _escolhido;
   Timer? _espera;
 
+  /// Os registros com a exclusão a caminho: quem demora não se exclui duas vezes.
+  final _saindo = <int>{};
+
   /// Só a leitura mais nova vale.
   int _vez = 0;
 
@@ -190,8 +193,10 @@ class _ListaState extends State<Lista> {
   }
 
   Future<void> _excluir(Registro r) async {
+    if (_saindo.contains(r.id)) return;
     if (!await confirmarExclusao(context, r.nome)) return;
     if (!mounted) return;
+    setState(() => _saindo.add(r.id));
     String recado;
     try {
       recado = await excluirRegistro(_estado.nucleo, widget.cadastro, r);
@@ -201,6 +206,7 @@ class _ListaState extends State<Lista> {
     if (!mounted) return;
     avisar(context, recado);
     await _ler(_pagina?.dados.pagina ?? 1);
+    if (mounted) setState(() => _saindo.remove(r.id));
   }
 
   @override
@@ -361,11 +367,13 @@ class _ListaState extends State<Lista> {
       }
     }
     final escolhida = r.id == _escolhido;
+    // saindo, a linha inteira para: o toque no botão desligado cairia nela
+    final saindo = _saindo.contains(r.id);
     return KeyedSubtree(
       key: escolhida ? _linhaEscolhida : null,
       child: InkWell(
         key: ValueKey('linha-$i'),
-        onTap: () => _abrir(r.id),
+        onTap: saindo ? null : () => _abrir(r.id),
         child: Container(
           color: escolhida ? c.acentoFundo : null,
           padding: const EdgeInsets.fromLTRB(14, 8, 0, 8),
@@ -408,6 +416,7 @@ class _ListaState extends State<Lista> {
               ),
               PopupMenuButton<void>(
                 key: ValueKey('acoes-$i'),
+                enabled: !saindo,
                 tooltip: 'Ações de ${r.nome}',
                 icon: Icon(Icons.more_vert, color: c.textoFraco),
                 itemBuilder: (_) => [

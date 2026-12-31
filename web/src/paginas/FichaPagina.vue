@@ -16,11 +16,14 @@
     <Aviso v-if="falha" :texto="falha.texto">
       <q-btn v-if="falha.codigo === 'rev_antiga'" flat dense label="Ver a versão atual" @click="verAtual" />
       <q-btn v-else-if="chaveGasta(falha.codigo)" flat dense label="Salvar como outro cadastro" @click="salvarComoOutro" />
-      <q-btn v-else-if="falha.codigo === 'nao_encontrado'" flat dense label="Voltar à lista" @click="sairSemPerguntar" />
+      <template v-else-if="falha.codigo === 'nao_encontrado'">
+        <q-btn v-if="pronta" flat dense label="Salvar como novo" @click="salvarComoNovo" />
+        <q-btn flat dense label="Voltar à lista" @click="voltar" />
+      </template>
       <q-btn v-else-if="!pronta" flat dense label="Tentar de novo" @click="ler" />
     </Aviso>
 
-    <q-form v-if="pronta" novalidate :inert="gravando" @submit="salvar">
+    <q-form v-if="pronta" novalidate :inert="gravando" @submit="salvar()">
       <fieldset v-for="g in grupos" :key="g.nome" class="cartao grupo">
         <legend>{{ g.nome }}</legend>
         <div class="campos">
@@ -50,6 +53,8 @@
               :ajuda="c.ajuda ?? undefined"
               :erro="erros[c.nome]"
               @escolheu="(o) => escolherRelacao(c.nome, o)"
+              @escrito="(sim) => (escrito = sim)"
+              @acertando="esperarRelacao"
             />
             <q-input
               v-else
@@ -58,11 +63,10 @@
               dense
               :autofocus="novo && c.nome === 'nome'"
               :label="c.obrigatorio ? `${c.rotulo} *` : c.rotulo"
-              :maxlength="c.maximo ?? undefined"
               :inputmode="c.tipo === 'telefone' ? 'tel' : c.tipo === 'cep' ? 'numeric' : undefined"
               :hint="(c.tipo === 'cep' && avisoCep) || c.ajuda || undefined"
-              :error="!!erros[c.nome]"
-              :error-message="erros[c.nome]"
+              :error="!!erroDe(c)"
+              :error-message="erroDe(c)"
               autocomplete="off"
               @update:model-value="aoDigitar(c)"
               @blur="arrumar(c)"
@@ -84,7 +88,7 @@
 <script setup lang="ts">
 import { matArrowBack, matChevronLeft, matChevronRight, matFirstPage, matLastPage } from "@quasar/extras/material-icons";
 import { Notify } from "quasar";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import {
   chaveGasta,
@@ -103,7 +107,7 @@ import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import { aindaSalvando, algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
 import { CORES, emTexto } from "@/componentes/valores";
 import { cadastro, porPagina } from "@/estado";
-import { cepInteiro, encaixarEndereco, filtroNaConsulta, lerFiltro, telefoneInteiro, type Endereco } from "@/regras";
+import { cepInteiro, encaixarEndereco, filtroNaConsulta, lerFiltro, limpo, passou, telefoneInteiro, type Acerto, type Endereco } from "@/regras";
 
 const props = defineProps<{ cadastro: string; id: number | null }>();
 const rota = useRoute();
@@ -130,7 +134,15 @@ const avisoCep = ref("");
 /** O endereço achado pelo CEP que não entrou por cima do digitado: a pessoa é que decide. */
 const enderecoDoCep = ref<Endereco | null>(null);
 const original = ref("");
-const sujo = computed(() => pronta.value && JSON.stringify(modelo.value) !== original.value);
+/** Há um nome escrito numa relação que ainda não virou escolha. Perdê-lo também é perder o que se digitou. */
+const escrito = ref(false);
+/** A decisão sobre esse nome, a caminho. */
+const relacaoPendente = shallowRef<Promise<Acerto> | null>(null);
+/** O nome escrito não existe, e o campo voltou ao que estava: a próxima gravação pede que a pessoa confira. */
+let relacaoNaoAchada = false;
+const sujo = computed(
+  () => pronta.value && (escrito.value || relacaoPendente.value !== null || JSON.stringify(modelo.value) !== original.value),
+);
 
 let controle: AbortController | null = null;
 let chave = "";
@@ -168,6 +180,9 @@ function encher(r: Registro | null): void {
   vezDoCep++;
   postoPeloCep = {};
   buscaCep = null;
+  escrito.value = false;
+  relacaoPendente.value = null;
+  relacaoNaoAchada = false;
 }
 
 function falhou(e: unknown): void {
@@ -230,7 +245,13 @@ async function atualizarPosicao(id: number): Promise<void> {
 /** A resposta do primeiro envio se perdeu e a pessoa mudou os dados: só ela sabe se quer mesmo dois cadastros. */
 async function salvarComoOutro(): Promise<void> {
   chave = crypto.randomUUID();
-  await salvar();
+  await salvar(true);
+}
+
+/** Outra pessoa excluiu o registro desta ficha. A chave é a mesma até gravar: repetir não cria dois. */
+async function salvarComoNovo(): Promise<void> {
+  chave ||= crypto.randomUUID();
+  await salvar(true);
 }
 
 async function verAtual(): Promise<void> {
@@ -238,13 +259,27 @@ async function verAtual(): Promise<void> {
   await ler();
 }
 
-async function salvar(): Promise<void> {
-  if (gravando.value || !pronta.value || (!novo.value && !sujo.value)) return;
+async function salvar(comoNovo = false): Promise<void> {
+  if (gravando.value || !pronta.value) return;
   const foco = document.activeElement;
+  // sair do campo acerta o que ficou pela metade: a máscara, e o nome escrito no combo sem escolher
+  if (foco instanceof HTMLElement) foco.blur();
+  const criando = novo.value || comoNovo;
+  if (!criando && !sujo.value && !relacaoNaoAchada) {
+    if (foco instanceof HTMLElement) foco.focus({ preventScroll: true });
+    return;
+  }
   gravando.value = true;
   falha.value = null;
   erros.value = {};
   try {
+    await relacaoPendente.value;
+    if (relacaoNaoAchada) {
+      relacaoNaoAchada = false;
+      Notify.create({ type: "warning", message: "Ainda não salvei: o nome escrito não existe, e o campo ficou como estava. Confira e salve de novo." });
+      return;
+    }
+    if (!criando && !sujo.value) return;
     if (buscaCep) {
       const veio = await buscaCep;
       if (!veio || enderecoDoCep.value) {
@@ -253,7 +288,6 @@ async function salvar(): Promise<void> {
         return;
       }
     }
-    const criando = props.id === null;
     const corpo = { ...modelo.value, ...(criando ? { chave } : { rev: registro.value?.rev }) };
     const salvo = criando
       ? await pedir<Registro>("POST", `/${props.cadastro}`, { corpo })
@@ -334,7 +368,17 @@ function irPara(id: number | null | undefined): void {
   if (outro(id)) void roteador.push({ name: "ficha", params: { cadastro: props.cadastro, id: String(id) }, query: rota.query });
 }
 
+function esperarRelacao(acerto: Promise<Acerto>): void {
+  relacaoPendente.value = acerto;
+  void acerto.then((deu) => {
+    if (relacaoPendente.value !== acerto) return;
+    relacaoPendente.value = null;
+    relacaoNaoAchada = deu === "nao_achado";
+  });
+}
+
 function escolherRelacao(campo: string, o: { id: number; nome: string } | null): void {
+  relacaoNaoAchada = false;
   modelo.value[campo] = o?.id ?? null;
   nomes.value[campo] = o?.nome ?? "";
   delete erros.value[campo];
@@ -345,10 +389,16 @@ function aoDigitar(c: Campo): void {
   if (c.tipo === "cep") aoDigitarCep(String(modelo.value[c.nome] ?? ""));
 }
 
-/** Põe a máscara ao sair do campo, se o que foi digitado está completo. */
+/** A recusa do programa, ou o aviso de que o texto não cabe. */
+function erroDe(c: Campo): string {
+  return erros.value[c.nome] || passou(String(modelo.value[c.nome]), c.maximo);
+}
+
+/** Ao sair do campo, tira o espaço que veio na colagem e põe a máscara, se o que foi digitado está completo. */
 function arrumar(c: Campo): void {
+  const texto = limpo(String(modelo.value[c.nome]));
+  modelo.value[c.nome] = texto;
   if (c.tipo !== "telefone" && c.tipo !== "cep") return;
-  const texto = String(modelo.value[c.nome] ?? "");
   const digitos = c.tipo === "cep" ? cepInteiro(texto) : telefoneInteiro(texto);
   if (digitos) modelo.value[c.nome] = emTexto(c, { [c.nome]: digitos } as Registro);
 }
@@ -418,7 +468,8 @@ function aoTeclar(e: KeyboardEvent): void {
     if (!haDialogo()) void salvar();
     return;
   }
-  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || algoPorCima()) return;
+  // o combo fechado dá o Esc por tratado sem fazer nada com ele
+  if ((e.defaultPrevented && e.key !== "Escape") || e.ctrlKey || e.metaKey || e.altKey || algoPorCima()) return;
   if (e.key === "Escape") voltar();
   else if (e.key === "PageUp") irPara(vizinhos.value?.anterior);
   else if (e.key === "PageDown") irPara(vizinhos.value?.proximo);

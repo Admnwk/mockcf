@@ -30,6 +30,26 @@ export function cepInteiro(s: string): string | null {
   return /^[\d\s.-]+$/.test(s) && d.length === 8 ? d : null;
 }
 
+const INVISIVEL =
+  /[\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffb]/g;
+/** O que junta emoji ou separa letras, sem letra antes para juntar. */
+const JUNCAO_SOLTA = /(^|\s)[\u200c\u200d\ufe00-\ufe0f\u{e0000}-\u{e0fff}]+/gu;
+
+/** O texto como o programa o grava: sem invisível, sem espaço nas pontas nem repetido. Os casos são os de `contrato/regras.json`. */
+export function limpo(s: string): string {
+  const visivel = s.replace(INVISIVEL, "").normalize("NFC").replace(/\p{Cc}/gu, " ");
+  return visivel.replace(JUNCAO_SOLTA, "$1").replace(/\s+/g, " ").trim();
+}
+
+/** O recado de quem passou do limite do campo. Cortar calado o que foi colado perderia o fim sem ninguém ver. */
+export function passou(s: string, maximo: number | null | undefined): string {
+  const letras = [...limpo(s)].length;
+  return maximo && letras > maximo ? `Este campo pode ter até ${maximo} letras, e aqui há ${letras}.` : "";
+}
+
+/** No que deu o nome escrito num campo de relação. `superado`: a pessoa fez outra coisa no campo antes da resposta. */
+export type Acerto = "achado" | "nao_achado" | "superado";
+
 const PARTES_DO_ENDERECO = ["logradouro", "bairro", "cidade", "uf"] as const;
 export type Endereco = Record<(typeof PARTES_DO_ENDERECO)[number], string>;
 
@@ -95,7 +115,7 @@ export function andar(atual: number, passo: number, total: number): number {
   return total === 0 ? -1 : Math.min(total - 1, Math.max(0, atual + passo));
 }
 
-/** A primeira linha cujo nome começa com o que foi digitado, sem ligar para acento. `-1`: nenhuma. */
+/** A primeira linha cujo nome começa com o que foi digitado, sem ligar para acento nem para espaço nas pontas. `-1`: nenhuma. */
 export function linhaQueComeca(nomes: readonly string[], digitado: string): number {
   const alvo = semAcento(digitado);
   return alvo ? nomes.findIndex((n) => semAcento(n).startsWith(alvo)) : -1;
