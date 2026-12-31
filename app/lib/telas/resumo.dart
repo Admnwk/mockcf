@@ -101,6 +101,17 @@ class _ResumoState extends State<Resumo> {
                       onTap: () => widget.ir(para),
                     ),
                   ),
+              if (r != null)
+                Cartao(
+                  child: ListTile(
+                    key: const ValueKey('resumo-copia'),
+                    title: const Text('Última cópia do banco'),
+                    trailing: Text(
+                      r.ultimaCopia?.split('-').reversed.join('/') ?? 'Nenhuma',
+                    ),
+                    onTap: () => widget.ir(destino('parametros')),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(

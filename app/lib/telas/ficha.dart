@@ -327,10 +327,10 @@ class _FichaState extends State<Ficha> {
       _falha = null;
     });
     try {
-      await _nucleo.excluir(cadastro: _cadastro, id: r.id, rev: r.rev);
+      final recado = await excluirRegistro(_nucleo, _cadastro, r);
       if (!mounted) return;
       widget.rastro.id = null;
-      avisar(context, 'Excluído: ${r.nome}.');
+      avisar(context, recado);
       Navigator.pop(context);
     } catch (e) {
       final falha = _falhaDe(e);
@@ -538,7 +538,7 @@ class _FichaState extends State<Ficha> {
   Widget _avisoDe(({String codigo, String texto}) falha) {
     final (acao, chave, aoTocar) = switch (falha.codigo) {
       'rev_antiga' => ('Ver a versão atual', 'ver-atual', _verAtual),
-      'chave_usada' => (
+      final c when chaveGasta(c) => (
         'Salvar como outro cadastro',
         'salvar-outro',
         _salvarComoOutro,

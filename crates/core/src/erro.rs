@@ -48,7 +48,7 @@ pub enum Erro {
     )]
     SomenteLeitura(#[source] sqlx::Error),
     #[error(
-        "O arquivo do banco está estragado. Volte uma das cópias guardadas na pasta \"copias\"."
+        "O arquivo do banco está estragado. Se houver uma cópia na pasta \"copias\", ponha no lugar dele."
     )]
     Estragado(#[source] sqlx::Error),
     #[error("Este banco é de uma versão mais nova do programa. Atualize o programa para abrir.")]

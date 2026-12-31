@@ -39,7 +39,7 @@ impl From<Erro> for Falha {
             codigo: e.codigo().to_owned(),
             campo: e.campo().map(str::to_owned),
             mensagem: e.to_string(),
-            detalhe: (e.codigo() == "erro_interno").then(|| com_causa(&e)),
+            detalhe: e.do_banco().then(|| com_causa(&e)),
         }
     }
 }
@@ -295,6 +295,8 @@ pub struct Resumo {
     pub contatos: i64,
     pub ativos: i64,
     pub categorias: i64,
+    /// O dia da copia mais nova do banco, como `2026-12-31`.
+    pub ultima_copia: Option<String>,
 }
 
 fn em_json(v: impl Serialize) -> Result<String, Falha> {
@@ -468,6 +470,7 @@ impl Nucleo {
             contatos: r.contatos,
             ativos: r.ativos,
             categorias: r.categorias,
+            ultima_copia: r.ultima_copia,
         })
     }
 }
@@ -480,14 +483,17 @@ mod testes {
     #[tokio::test]
     async fn banco_que_nao_abre_explica_sem_vazar() {
         let pasta = tempfile::tempdir().unwrap();
-        // uma pasta no lugar do arquivo de trava
-        std::fs::create_dir(pasta.path().join("mockcf.trava")).unwrap();
+        std::fs::write(
+            pasta.path().join("mockcf.db"),
+            "isto nao e' um banco".repeat(500),
+        )
+        .unwrap();
         let f = Nucleo::abrir(pasta.path().to_str().unwrap().to_owned())
             .await
             .err()
             .unwrap();
-        assert_eq!(f.codigo, "erro_interno");
-        assert_eq!(f.mensagem, "Não foi possível gravar ou ler os dados.");
+        assert_eq!(f.codigo, "banco_estragado");
+        assert!(!f.mensagem.contains("not a database"), "{}", f.mensagem);
         assert!(f.detalhe.unwrap().len() > f.mensagem.len());
     }
 

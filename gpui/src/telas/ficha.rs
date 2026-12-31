@@ -89,7 +89,7 @@ pub(super) struct Ficha {
     pronta: bool,
     aviso_cep: Option<SharedString>,
     /// Identifica o pedido de criacao: o clique repetido, ou o envio cuja resposta se perdeu, nao cria dois.
-    chave: String,
+    pub(super) chave: String,
     gravando: bool,
     foco: FocusHandle,
     leitura: Option<Task<()>>,
@@ -486,8 +486,7 @@ impl Ficha {
 
     fn excluir_ja(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(r) = &self.registro else { return };
-        let nome = r.nome().to_owned();
-        let pedido = self.servicos.excluir(self.qual, r.id(), r.rev());
+        let pedido = self.servicos.excluir(self.qual, r);
         self.falha = None;
         self.travar(true, cx);
         cx.spawn_in(window, async move |this, cx| {
@@ -495,8 +494,8 @@ impl Ficha {
             na_tela(this.update_in(cx, |this, window, cx| {
                 this.travar(false, cx);
                 match r {
-                    Ok(()) => {
-                        avisar_certo(format!("Excluído: {nome}."), window, cx);
+                    Ok(recado) => {
+                        avisar_certo(recado, window, cx);
                         cx.emit(Recado::Sair(this.lista_de_volta()));
                     }
                     Err(f) => {
@@ -709,7 +708,7 @@ impl Ficha {
                     .label("Ver a versão atual")
                     .on_click(cx.listener(|this, _, window, cx| this.ver_atual(window, cx))),
             ),
-            "chave_usada" => Some(
+            _ if f.chave_gasta() => Some(
                 Button::new("salvar-outro")
                     .label("Salvar como outro cadastro")
                     .on_click(

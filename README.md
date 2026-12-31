@@ -43,8 +43,26 @@ encerra o programa. O banco (SQLite) nasce na pasta `dados`, com 45 contatos de 
 |---|---|
 | `--sem-janela` | só o servidor; abra <http://127.0.0.1:8641/app/> no navegador |
 | `--porta 9000` | outra porta; sem a opção é a 8641 e, se estiver ocupada, a janela usa a seguinte |
-| `--dados PASTA` | outra pasta para o banco |
+| `--dados PASTA` | outra pasta para o banco, as cópias e o registro |
 | `--https` | TLS 1.3 com troca de chaves híbrida pós-quântica (X25519MLKEM768) e certificado próprio |
+
+### Cópias do banco e registro
+
+Uma vez por dia de uso, o programa guarda uma cópia do banco na pasta `copias`, ao lado dele, e fica com as 7 mais novas.
+Ligar, desligar e quantas guardar estão em Parâmetros, "Cópia do banco"; o Resumo mostra o dia da última. Antes de mudar a
+estrutura do banco, uma versão nova guarda também `mockcf-antes-da-versao-N.db`, que não se apaga sozinha.
+
+A cópia protege de arquivo estragado e de engano, não de disco perdido: para isso, leve a pasta `dados` para outro lugar.
+
+Para voltar uma cópia:
+
+1. Feche o programa, e também a janela em GPUI, se ela usa a mesma pasta.
+2. Na pasta `dados`, tire de lá o `mockcf.db`, o `mockcf.db-wal` e o `mockcf.db-shm` (os dois últimos podem não existir). Não
+   os apague antes de conferir a cópia.
+3. Copie o arquivo escolhido de `copias` para `dados`, com o nome `mockcf.db`, e abra o programa.
+
+O registro fica em `dados/mockcf.log`. É lá que se acha o número que acompanha uma falha na tela ("nº ..."). Ele não guarda
+nenhum dado do cadastro.
 
 ### A janela em GPUI
 

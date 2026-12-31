@@ -1340,10 +1340,12 @@ impl SseDecode for crate::api::Resumo {
         let mut var_contatos = <i64>::sse_decode(deserializer);
         let mut var_ativos = <i64>::sse_decode(deserializer);
         let mut var_categorias = <i64>::sse_decode(deserializer);
+        let mut var_ultimaCopia = <Option<String>>::sse_decode(deserializer);
         return crate::api::Resumo {
             contatos: var_contatos,
             ativos: var_ativos,
             categorias: var_categorias,
+            ultima_copia: var_ultimaCopia,
         };
     }
 }
@@ -1670,6 +1672,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::Resumo {
             self.contatos.into_into_dart().into_dart(),
             self.ativos.into_into_dart().into_dart(),
             self.categorias.into_into_dart().into_dart(),
+            self.ultima_copia.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -1993,6 +1996,7 @@ impl SseEncode for crate::api::Resumo {
         <i64>::sse_encode(self.contatos, serializer);
         <i64>::sse_encode(self.ativos, serializer);
         <i64>::sse_encode(self.categorias, serializer);
+        <Option<String>>::sse_encode(self.ultima_copia, serializer);
     }
 }
 

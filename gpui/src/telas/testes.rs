@@ -513,7 +513,7 @@ fn dado_invalido_e_recusado_no_campo(cx: &mut TestAppContext) {
     p.digitar("nome", "Zz Um");
     assert!(!p.textos().contains("pelo menos 2 letras"));
     for (campo, ruim, recado) in [
-        ("telefone", "123", "Telefone tem DDD e número"),
+        ("telefone", "123", "Telefone tem DDD"),
         ("cep", "123", "CEP tem 8 dígitos"),
         ("uf", "XX", "UF é a sigla de um estado"),
     ] {
@@ -585,6 +585,46 @@ fn salvar_duas_vezes_grava_um_so(cx: &mut TestAppContext) {
     });
     p.ate_salvo();
     assert_eq!(p.procurar("zz clique").len(), 1);
+}
+
+/// O pedido de criar chegou, a resposta se perdeu, e o registro foi excluido por outro programa: ele nao volta sozinho.
+#[gpui_kit::test]
+fn criar_de_novo_o_que_foi_excluido_pergunta(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.tecla("insert");
+    p.ate("a ficha", |w, _| w.try_find("nome").is_some());
+    let ficha = p.ficha();
+    let mut e = entrada("Zz Voltou");
+    e.chave = Some(p.com(|_, cx| ficha.read(cx).chave.clone()));
+    let c = tokio().block_on(contato::criar(&p.banco, &e)).unwrap().0;
+    tokio()
+        .block_on(contato::excluir(&p.banco, c.id, c.rev))
+        .unwrap();
+    p.digitar("nome", "Zz Voltou");
+    p.tecla("ctrl-s");
+    p.ate("a pergunta", |w, _| w.try_find("salvar-outro").is_some());
+    assert!(p.textos().contains("já foi criado e depois excluído"));
+    assert!(p.procurar("zz voltou").is_empty());
+    p.clicar("salvar-outro");
+    p.ate_salvo();
+    assert_eq!(p.procurar("zz voltou").len(), 1);
+}
+
+/// Outro programa excluiu antes: a pessoa queria excluir, e esta' excluido.
+#[gpui_kit::test]
+fn excluir_o_que_ja_saiu_nao_e_erro(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let nome = p.nomes()[0].clone();
+    p.abrir_linha(0);
+    let c = p.procurar(&nome).remove(0);
+    tokio()
+        .block_on(contato::excluir(&p.banco, c.id, c.rev))
+        .unwrap();
+    p.clicar("excluir");
+    p.clicar("confirmar");
+    p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
+    let recado = format!("Já estava excluído: {nome}.");
+    assert!(p.textos().contains(&recado), "{}", p.textos());
 }
 
 #[gpui_kit::test]
@@ -957,9 +997,8 @@ fn clicar_no_menu_nao_tira_o_teclado_da_tela(cx: &mut TestAppContext) {
 fn banco_que_nao_abre_mostra_o_recado(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let pasta = tempfile::tempdir().unwrap();
-    // uma pasta no lugar do arquivo de trava
-    std::fs::create_dir(pasta.path().join("mockcf.trava")).unwrap();
     let arquivo = pasta.path().join("mockcf.db");
+    std::fs::write(&arquivo, "isto nao e' um banco".repeat(500)).unwrap();
     cx.update(iniciar);
     let abertura = tokio().spawn(async move { Servicos::abrir(&arquivo).await });
     let dados = pasta.path().to_path_buf();
@@ -987,8 +1026,8 @@ fn banco_que_nao_abre_mostra_o_recado(cx: &mut TestAppContext) {
                     .collect::<String>()
             })
             .unwrap();
-        if textos.contains("Não foi possível gravar ou ler os dados.") {
-            assert!(!textos.contains("mockcf.trava"), "{textos}");
+        if textos.contains("O arquivo do banco está estragado.") {
+            assert!(!textos.contains("not a database"), "{textos}");
             return;
         }
         assert!(inicio.elapsed() < Duration::from_secs(10), "{textos}");

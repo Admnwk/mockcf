@@ -55,6 +55,7 @@ const numeros = computed(() =>
         { rotulo: "Contatos", valor: resumo.value.contatos, para: "/contatos" },
         { rotulo: "Contatos ativos", valor: resumo.value.ativos, para: "/contatos?so_ativos=true" },
         { rotulo: "Categorias", valor: resumo.value.categorias, para: "/categorias" },
+        { rotulo: "Última cópia do banco", valor: resumo.value.ultima_copia?.split("-").reverse().join("/") ?? "Nenhuma", para: "/parametros" },
       ]
     : [],
 );

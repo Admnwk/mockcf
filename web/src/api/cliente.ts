@@ -44,6 +44,11 @@ export function foiCancelado(e: unknown): boolean {
   return e instanceof DOMException && e.name === "AbortError";
 }
 
+/** A chave do pedido já criou um registro que não é o desta tela: criar outro é decisão da pessoa, com chave nova. */
+export function chaveGasta(codigo: string): boolean {
+  return codigo === "chave_usada" || codigo === "chave_excluida";
+}
+
 function endereco(caminho: string, consulta: Consulta): string {
   const p = new URLSearchParams();
   for (const [nome, valor] of Object.entries(consulta)) {
@@ -79,4 +84,15 @@ export async function pedir<T>(
   const erro = (corpo as Partial<Esquemas["Envelope"]>).erro;
   if (!erro) throw new ErroApi("resposta_ilegivel", "O programa respondeu algo que esta tela não entende.");
   throw new ErroApi(erro.codigo, erro.mensagem, erro.campo ?? null, erro.id);
+}
+
+/** Exclui e devolve o recado. Quem já não existe está excluído: a primeira resposta se perdeu, ou outra pessoa excluiu antes. */
+export async function excluirRegistro(cadastro: string, r: Registro): Promise<string> {
+  try {
+    await pedir("DELETE", `/${cadastro}/${r.id}`, { consulta: { rev: r.rev } });
+    return `Excluído: ${r.nome}.`;
+  } catch (e) {
+    if (e instanceof ErroApi && e.codigo === "nao_encontrado") return `Já estava excluído: ${r.nome}.`;
+    throw e;
+  }
 }

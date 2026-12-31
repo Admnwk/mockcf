@@ -60,6 +60,11 @@ impl Falha {
         }
     }
 
+    /// A chave do pedido ja' criou um registro que nao e' o desta tela: criar outro e' decisao da pessoa, com chave nova.
+    pub fn chave_gasta(&self) -> bool {
+        matches!(self.codigo, "chave_usada" | "chave_excluida")
+    }
+
     /// Algo que nao devia acontecer. A causa vai para o registro; a pessoa le uma frase neutra.
     pub fn interna(causa: impl Display) -> Self {
         tracing::error!("falha interna: {causa}");
@@ -73,7 +78,7 @@ impl Falha {
 
 impl From<Erro> for Falha {
     fn from(e: Erro) -> Self {
-        if e.codigo() == "erro_interno" {
+        if e.do_banco() {
             tracing::error!("{}", com_causa(&e));
         }
         Self {
@@ -354,19 +359,23 @@ impl Servicos {
         })
     }
 
+    /// Exclui e devolve o recado. Quem ja' nao existe esta' excluido: outro programa excluiu antes.
     pub fn excluir(
         &self,
         qual: Qual,
-        id: i64,
-        rev: i64,
-    ) -> impl Future<Output = Result<(), Falha>> + use<> {
-        let banco = self.banco.clone();
+        r: &Registro,
+    ) -> impl Future<Output = Result<String, Falha>> + use<> {
+        let (banco, id, rev, nome) = (self.banco.clone(), r.id(), r.rev(), r.nome().to_owned());
         self.rodar(async move {
-            match qual {
-                Qual::Contatos => contato::excluir(&banco, id, rev).await?,
-                Qual::Categorias => categoria::excluir(&banco, id, rev).await?,
+            let excluiu = match qual {
+                Qual::Contatos => contato::excluir(&banco, id, rev).await,
+                Qual::Categorias => categoria::excluir(&banco, id, rev).await,
+            };
+            match excluiu {
+                Ok(()) => Ok(format!("Excluído: {nome}.")),
+                Err(Erro::NaoEncontrado) => Ok(format!("Já estava excluído: {nome}.")),
+                Err(e) => Err(e.into()),
             }
-            Ok(())
         })
     }
 

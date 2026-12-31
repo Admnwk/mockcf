@@ -8,6 +8,7 @@
     hide-selected
     fill-input
     input-debounce="150"
+    maxlength="60"
     option-value="id"
     option-label="nome"
     :model-value="escolhida"

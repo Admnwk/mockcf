@@ -415,14 +415,22 @@ class Resumo {
   final PlatformInt64 ativos;
   final PlatformInt64 categorias;
 
+  /// O dia da copia mais nova do banco, como `2026-12-31`.
+  final String? ultimaCopia;
+
   const Resumo({
     required this.contatos,
     required this.ativos,
     required this.categorias,
+    this.ultimaCopia,
   });
 
   @override
-  int get hashCode => contatos.hashCode ^ ativos.hashCode ^ categorias.hashCode;
+  int get hashCode =>
+      contatos.hashCode ^
+      ativos.hashCode ^
+      categorias.hashCode ^
+      ultimaCopia.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -431,7 +439,8 @@ class Resumo {
           runtimeType == other.runtimeType &&
           contatos == other.contatos &&
           ativos == other.ativos &&
-          categorias == other.categorias;
+          categorias == other.categorias &&
+          ultimaCopia == other.ultimaCopia;
 }
 
 enum TipoCampo { texto, telefone, cep, uf, liga, cor, relacao, numero }

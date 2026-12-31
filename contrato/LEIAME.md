@@ -32,6 +32,31 @@ O executor confere em cada passo, sem o cenário pedir:
   `x-content-type-options`, `x-frame-options`, `referrer-policy`, `cross-origin-opener-policy`,
   `cross-origin-resource-policy`, `cache-control: no-store` e `x-request-id`, com um número diferente a cada pedido.
 
+## Repetir um pedido
+
+A resposta pode se perder no caminho, e quem pediu tenta de novo. Repetir não pode dar errado nem gravar duas vezes:
+
+- **Criar** com a mesma `chave` e os mesmos dados devolve o registro, com 200. Com outros dados é `chave_usada`; se o registro
+  já foi excluído, é `chave_excluida`, e ele não volta.
+- **Alterar** com os dados que já estão gravados devolve o registro, com 200 e sem subir a `rev`, se a `rev` do pedido é a
+  atual ou a anterior. Fora disso, `rev` diferente da atual é `rev_antiga`.
+- **Excluir** de novo é `nao_encontrado`. A tela trata como excluído.
+
+## Falha do banco
+
+Não há cenário para elas, porque dependem da máquina. O código diz o que a pessoa pode fazer:
+
+| código | status | quando |
+|---|---|---|
+| `ocupado` | 503 | outra gravação segura o banco; passa sozinho |
+| `disco_cheio` | 507 | nada foi gravado |
+| `somente_leitura` | 500 | falta permissão no arquivo ou na pasta |
+| `banco_estragado` | 500 | o arquivo não se lê mais |
+| `erro_interno` | 500 | o resto; o motivo está no registro, pelo número do pedido |
+
+O pedido que não chega inteiro em 30 segundos é `pedido_demorado` (408), e o corpo acima de 64 KB, `pedido_grande` (413). Um
+endereço enorme (perto de 64 KB no Rust) é recusado antes de chegar ao programa: 414, sem o corpo de erro.
+
 ## Face sem servidor
 
 Uma tela que usa o núcleo direto não fala HTTP, e o executor não a alcança. Ela responde a cada cenário com um teste da

@@ -418,6 +418,8 @@ export interface components {
             categorias: number;
             /** Format: int64 */
             contatos: number;
+            /** @description O dia da copia mais nova do banco, como `2026-12-31`. Vazio: ainda nao ha' nenhuma. */
+            ultima_copia?: string | null;
         };
         Saude: {
             /** @description Nome da implementacao que respondeu. */
@@ -683,7 +685,7 @@ export interface operations {
     contatos_listar: {
         parameters: {
             query?: {
-                /** @description So' numero e pontuacao procura em telefone e CEP; o resto, em nome e cidade, sem ligar para acento. */
+                /** @description Procura em nome e cidade, sem ligar para acento; so' com numero e pontuacao, tambem em telefone e CEP. */
                 q?: string;
                 categoria_id?: number;
                 so_ativos?: boolean;

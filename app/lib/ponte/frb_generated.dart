@@ -1091,12 +1091,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Resumo dco_decode_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Resumo(
       contatos: dco_decode_i_64(arr[0]),
       ativos: dco_decode_i_64(arr[1]),
       categorias: dco_decode_i_64(arr[2]),
+      ultimaCopia: dco_decode_opt_String(arr[3]),
     );
   }
 
@@ -1503,10 +1504,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_contatos = sse_decode_i_64(deserializer);
     var var_ativos = sse_decode_i_64(deserializer);
     var var_categorias = sse_decode_i_64(deserializer);
+    var var_ultimaCopia = sse_decode_opt_String(deserializer);
     return Resumo(
       contatos: var_contatos,
       ativos: var_ativos,
       categorias: var_categorias,
+      ultimaCopia: var_ultimaCopia,
     );
   }
 
@@ -1850,6 +1853,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.contatos, serializer);
     sse_encode_i_64(self.ativos, serializer);
     sse_encode_i_64(self.categorias, serializer);
+    sse_encode_opt_String(self.ultimaCopia, serializer);
   }
 
   @protected

@@ -6,6 +6,8 @@ name = "mockcf-ponte"
 description = "Liga o aplicativo de celular ao nucleo do mockcf: so' traduz, nao decide."
 version = "0.1.0"
 edition = "2024"
+# Antes desta versao, travar um arquivo no Android responde "nao suportado", e o banco nunca abriria.
+rust-version = "1.98"
 license = "MPL-2.0"
 authors = ["Os autores do mockcf"]
 repository = "https://github.com/Admnwk/mockcf"

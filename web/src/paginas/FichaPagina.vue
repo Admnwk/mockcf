@@ -16,7 +16,7 @@
     <div v-if="falha" class="aviso" role="alert">
       {{ falha.texto }}
       <q-btn v-if="falha.codigo === 'rev_antiga'" flat dense label="Ver a versão atual" @click="verAtual" />
-      <q-btn v-else-if="falha.codigo === 'chave_usada'" flat dense label="Salvar como outro cadastro" @click="salvarComoOutro" />
+      <q-btn v-else-if="chaveGasta(falha.codigo)" flat dense label="Salvar como outro cadastro" @click="salvarComoOutro" />
       <q-btn v-else-if="falha.codigo === 'nao_encontrado'" flat dense label="Voltar à lista" @click="sairSemPerguntar" />
       <q-btn v-else-if="!pronta" flat dense label="Tentar de novo" @click="ler" />
     </div>
@@ -86,7 +86,18 @@ import { matArrowBack, matChevronLeft, matChevronRight, matFirstPage, matLastPag
 import { Notify } from "quasar";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
-import { ErroApi, foiCancelado, pedir, textoDoErro, type Campo, type Cep, type Registro, type Vizinhos } from "@/api/cliente";
+import {
+  chaveGasta,
+  ErroApi,
+  excluirRegistro,
+  foiCancelado,
+  pedir,
+  textoDoErro,
+  type Campo,
+  type Cep,
+  type Registro,
+  type Vizinhos,
+} from "@/api/cliente";
 import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import { aindaSalvando, algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
 import { CORES, emTexto } from "@/componentes/valores";
@@ -259,8 +270,7 @@ async function excluir(): Promise<void> {
   falha.value = null;
   gravando.value = true;
   try {
-    await pedir("DELETE", `/${props.cadastro}/${r.id}`, { consulta: { rev: r.rev } });
-    Notify.create({ type: "positive", message: `Excluído: ${r.nome}.` });
+    Notify.create({ type: "positive", message: await excluirRegistro(props.cadastro, r) });
     if (aqui) sairSemPerguntar();
   } catch (e) {
     if (aqui) falhou(e);

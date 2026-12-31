@@ -11,6 +11,7 @@
           clearable
           debounce="200"
           type="search"
+          maxlength="120"
           class="busca"
           :aria-label="`Buscar por ${cad.busca}`"
           :placeholder="`Buscar por ${cad.busca}`"
@@ -117,7 +118,7 @@ import {
 import { Notify, type QInput } from "quasar";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter, type RouteLocationRaw } from "vue-router";
-import { foiCancelado, pedir, textoDoErro, type Lista, type Registro } from "@/api/cliente";
+import { excluirRegistro, foiCancelado, pedir, textoDoErro, type Lista, type Registro } from "@/api/cliente";
 import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import EtiquetaCor from "@/componentes/EtiquetaCor.vue";
 import { algoPorCima, confirmar } from "@/componentes/confirmar";
@@ -256,8 +257,7 @@ async function abrir(r: Registro): Promise<void> {
 async function excluir(r: Registro): Promise<void> {
   if (!(await confirmar("Excluir", `Excluir "${r.nome}"? Não dá para desfazer.`, "Excluir"))) return;
   try {
-    await pedir("DELETE", `/${props.cadastro}/${r.id}`, { consulta: { rev: r.rev } });
-    Notify.create({ type: "positive", message: `Excluído: ${r.nome}.` });
+    Notify.create({ type: "positive", message: await excluirRegistro(props.cadastro, r) });
   } catch (e) {
     Notify.create({ type: "negative", message: textoDoErro(e) });
   }
