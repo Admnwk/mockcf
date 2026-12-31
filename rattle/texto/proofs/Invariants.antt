@@ -1,0 +1,43 @@
+-- This Source Code Form is subject to the terms of the Mozilla Public
+-- License, v. 2.0. If a copy of the MPL was not distributed with this
+-- file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.texto.crate.given use arrumar-given, busca_numerica-given, e_uf-given, em-given, sem-given
+from Rattle.texto.specs use arrumar as arruma, digitos, e_uf as uma_uf, em as dentro, sem as tira, so_numero
+from Rattle.texto.types use tabelas-UFS
+from RattleGenerated.Prelude use false, length, true, ◌++◌, ◌-◌, ◌≡◌, ◌≤◌
+from native.List use drop
+
+abbrev pub em {𝓁} : em-given {𝓁, _}
+em = record {
+  pares = λ now.
+      (now.i ≤ length now.faixas.now) × (dentro now.faixas.now now.c ≡ dentro (drop now.i now.faixas.now) now.c);
+  pares-measure = λ now. length now.faixas - now.i;
+}
+
+abbrev pub sem {𝓁} : sem-given {𝓁, _}
+sem = record { loop-c = λ now. now.saida ++ tira now.faixas.now now.c-iterator ≡ tira now.faixas.now now.texto.now }
+
+abbrev pub arrumar {𝓁} : arrumar-given {𝓁, _}
+arrumar = record {
+  loop-c = λ now. now.saida ++ arruma now.vazia now.espaco now.c-iterator ≡ arruma true false now.texto.now;
+}
+
+abbrev pub busca_numerica {𝓁} : busca_numerica-given {𝓁, _}
+busca_numerica = record {
+  loop-c = λ now.
+      (now.digitos ++ digitos now.c-iterator ≡ digitos now.limpo.now)
+      × (so_numero now.limpo.now ≡ so_numero now.c-iterator);
+}
+
+abbrev pub e_uf {𝓁} : e_uf-given {𝓁, _}
+e_uf = record {
+  pares = λ now.
+      (now.i ≤ length now.siglas.now)
+      × (now.siglas.now ≡ tabelas-UFS)
+      × (uma_uf now.siglas.now now.a now.b ≡ uma_uf (drop now.i now.siglas.now) now.a now.b);
+  pares-measure = λ now. length now.siglas - now.i;
+}

@@ -1,0 +1,88 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Os caracteres que cada regra trata a' parte: em cada linha, o primeiro e o ultimo de uma faixa. Os contratos citam estas
+//! mesmas tabelas.
+
+/// Largura zero, direcao do texto, hifen opcional e os "espacos" que o Unicode chama de letra. Com eles, dois nomes
+/// iguais na tela seriam diferentes no banco.
+pub static INVISIVEIS: [u32; 28] = [
+    0xad, 0xad,
+    0x34f, 0x34f,
+    0x61c, 0x61c,
+    0x115f, 0x1160,
+    0x180e, 0x180e,
+    0x200b, 0x200b,
+    0x200e, 0x200f,
+    0x202a, 0x202e,
+    0x2060, 0x206f,
+    0x2800, 0x2800,
+    0x3164, 0x3164,
+    0xfeff, 0xfeff,
+    0xffa0, 0xffa0,
+    0xfff9, 0xfffb,
+];
+
+/// Invisivel sozinha, mas muda o desenho do vizinho: junta emoji e separa letras em outras escritas.
+pub static JUNCOES: [u32; 6] = [
+    0x200c, 0x200d,
+    0xfe00, 0xfe0f,
+    0xe0000, 0xe0fff,
+];
+
+/// Espacos e caracteres de controle.
+pub static BRANCOS: [u32; 16] = [
+    0x0, 0x20,
+    0x7f, 0xa0,
+    0x1680, 0x1680,
+    0x2000, 0x200a,
+    0x2028, 0x2029,
+    0x202f, 0x202f,
+    0x205f, 0x205f,
+    0x3000, 0x3000,
+];
+
+/// De 0 a 9.
+pub static DIGITOS: [u32; 2] = [
+    0x30, 0x39,
+];
+
+/// O que se escreve entre os digitos de um telefone ou CEP: espaco e `()+-./`.
+pub static PONTUACAO: [u32; 8] = [
+    0x20, 0x20,
+    0x28, 0x29,
+    0x2b, 0x2b,
+    0x2d, 0x2f,
+];
+
+/// As siglas, com as duas letras de cada uma.
+pub static UFS: [u32; 54] = [
+    65, 67, // AC
+    65, 76, // AL
+    65, 77, // AM
+    65, 80, // AP
+    66, 65, // BA
+    67, 69, // CE
+    68, 70, // DF
+    69, 83, // ES
+    71, 79, // GO
+    77, 65, // MA
+    77, 71, // MG
+    77, 83, // MS
+    77, 84, // MT
+    80, 65, // PA
+    80, 66, // PB
+    80, 69, // PE
+    80, 73, // PI
+    80, 82, // PR
+    82, 74, // RJ
+    82, 78, // RN
+    82, 79, // RO
+    82, 82, // RR
+    82, 83, // RS
+    83, 67, // SC
+    83, 69, // SE
+    83, 80, // SP
+    84, 79, // TO
+];

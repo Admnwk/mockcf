@@ -1,0 +1,32 @@
+-- This Source Code Form is subject to the terms of the Mozilla Public
+-- License, v. 2.0. If a copy of the MPL was not distributed with this
+-- file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+-- As tabelas sao lidas de dois em dois: um passo do laco, e o fim dele.
+from Rattle.core.specs.Lemmas.Unsafe.Elements use drop_next
+from Rattle.texto.specs use e_uf, em
+from RattleGenerated.Prelude use
+    List, Some, [], eqb, false, leb, length, refl, ℕ, ◌&&◌, ◌+◌, ◌||◌, ◌∷◌, ◌≡◌, ◌≤◌
+from native.List use drop, get_elem?
+
+pub em_curta : (faixas : List ℕ) (c : ℕ) → length faixas ≤ 1 → em faixas c ≡ false
+em_curta [] _ _ = refl
+em_curta (_ ∷ []) _ _ = refl
+em_curta (_ ∷ _ ∷ _) _ curta = absurd (omega curta)
+
+pub em_passo : (faixas : List ℕ) (i c : ℕ) {de ate : ℕ}
+    → get_elem? faixas i ≡ Some de
+    → get_elem? faixas (i + 1) ≡ Some ate
+    → em (drop i faixas) c ≡ ((leb de c && leb c ate) || em (drop (i + 2) faixas) c)
+em_passo faixas i c um dois = grind (drop_next faixas i um, drop_next faixas (i + 1) dois)
+
+pub uf_curta : (siglas : List ℕ) (a b : ℕ) → length siglas ≤ 1 → e_uf siglas a b ≡ false
+uf_curta [] _ _ _ = refl
+uf_curta (_ ∷ []) _ _ _ = refl
+uf_curta (_ ∷ _ ∷ _) _ _ curta = absurd (omega curta)
+
+pub uf_passo : (siglas : List ℕ) (i a b : ℕ) {x y : ℕ}
+    → get_elem? siglas i ≡ Some x
+    → get_elem? siglas (i + 1) ≡ Some y
+    → e_uf (drop i siglas) a b ≡ ((eqb x a && eqb y b) || e_uf (drop (i + 2) siglas) a b)
+uf_passo siglas i a b um dois = grind (drop_next siglas i um, drop_next siglas (i + 1) dois)

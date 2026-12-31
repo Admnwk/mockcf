@@ -33,7 +33,7 @@ cargo run -p mockcf-contrato -- http://127.0.0.1:8641
 |---|---|
 | `contato`, `categoria`, `parametro`, `banco` | as regras e o SQL |
 | `texto`, `pagina`, `erro`, `dicionario`, `semente` | as regras puras, a descrição dos campos e os dados de exemplo |
-| `unicode`, `unicode_tabelas` | NFC e NFD, que a biblioteca padrão não tem; as tabelas saem de `gerar_unicode.py` |
+| `unicode`, `unicode_tabelas` | NFC e NFD, que a biblioteca padrão não tem; as tabelas saem de `contrato/gerar_unicode.py` |
 | `borda`, `api`, `tela`, `main` | o HTTP, as rotas, os arquivos da tela e o programa |
 
 ## O que é diferente da implementação em Rust

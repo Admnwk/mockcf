@@ -28,6 +28,8 @@ pnpm build
   `flutter test`. Mudou o `ponte/src/api.rs`? Gere de novo com `flutter_rust_bridge_codegen generate`; o CI confere.
 * O servidor em Blood tem os testes dele: dentro de `blood/`, `blood test` e `blood lint`. Regra que muda no `crates/core`
   muda também lá, e a estrutura do banco é conferida por teste.
+* As regras em Rattle só compilam no Linux; quem não tem um manda para um ramo, e o CI prova, roda os casos e planta os
+  defeitos. Regra pura que muda no `crates/core` muda também em `rattle/`. Função nova entra com defeito plantado.
 * Para mexer na tela com recarga automática: um terminal com `cargo run -p mockcf -- --sem-janela`, outro com
   `pnpm dev`, e abra <http://127.0.0.1:9641/app/>.
 

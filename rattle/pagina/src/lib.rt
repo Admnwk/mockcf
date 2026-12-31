@@ -1,0 +1,128 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! A conta das paginas e o vizinho de um registro na lista. O que cada funcao garante esta' no `ensures` dela, e a
+//! compilacao so' passa se a prova fechar.
+
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem? };
+
+#[derive(Clone, Copy)]
+pub struct Recorte {
+    pub pagina: u64,
+    pub paginas: u64,
+    pub pular: u64,
+}
+
+/// Pagina depois do fim vira a ultima (a lista encolheu enquanto a pessoa olhava); lista vazia tem uma pagina.
+pub fn recortar(total: u64, por_pagina: u64, pedida: u64) -> Recorte
+    requires { 0 < por_pagina }
+    ensures cabem_todos { total ≤ result.paginas * por_pagina }
+    ensures nenhuma_vazia { 1 < result.paginas → (result.paginas - 1) * por_pagina < total }
+    ensures ao_menos_uma { 1 ≤ result.paginas }
+    ensures a_pedida { result.pagina ≡ max 1 (min pedida result.paginas) }
+    ensures pular { result.pular ≡ (result.pagina - 1) * por_pagina }
+{
+    let inteiras = total / por_pagina;
+    let sobra = total % por_pagina;
+    prove! { (inteiras * por_pagina + sobra ≡ total) × (sobra < por_pagina) };
+    prove! { sobra ≢ 0 → inteiras + 1 ≤ total };
+    let paginas = if sobra != 0 {
+        inteiras + 1
+    } else if inteiras == 0 {
+        1
+    } else {
+        inteiras
+    };
+    let pagina = if pedida < 1 {
+        1
+    } else if pedida > paginas {
+        paginas
+    } else {
+        pedida
+    };
+    prove! { (pagina - 1) * por_pagina ≤ total };
+    Recorte { pagina, paginas, pular: (pagina - 1) * por_pagina }
+}
+
+/// O registro na posicao `i`, contando do 0, se a lista chega la'.
+pub fn pegar(ids: &[u64], i: usize) -> Option<u64>
+    ensures { result ≡ get_elem? ids.now i }
+{
+    if i < ids.len() { Some(ids[i]) } else { None }
+}
+
+/// Onde `id` aparece pela primeira vez.
+pub fn achar(ids: &[u64], id: u64) -> Option<usize>
+    ensures achou { (i : ℕ) → result ≡ Some i → get_elem? ids.now i ≡ Some id }
+    ensures a_primeira { (i j : ℕ) → result ≡ Some i → j < i → get_elem? ids.now j ≢ Some id }
+    ensures nao_ha { result ≡ None → (j : ℕ) → get_elem? ids.now j ≢ Some id }
+{
+    let mut i = 0;
+    while i < ids.len() {
+        if ids[i] == id {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Onde um registro esta' dentro da lista, ja' filtrada e em ordem. `posicao` conta do 1; vazia, o registro nao faz parte
+/// do filtro.
+#[derive(Clone, Copy)]
+pub struct Vizinhos {
+    pub primeiro: Option<u64>,
+    pub anterior: Option<u64>,
+    pub proximo: Option<u64>,
+    pub ultimo: Option<u64>,
+    pub posicao: Option<u64>,
+    pub total: u64,
+}
+
+pub fn vizinhos(ids: &[u64], id: u64) -> Vizinhos
+    ensures total { result.total ≡ length ids.now }
+    ensures pontas { (result.primeiro ≡ get_elem? ids.now 0) × (result.ultimo ≡ get_elem? ids.now (length ids.now - 1)) }
+    ensures no_lugar { (n : ℕ) → result.posicao ≡ Some n → (1 ≤ n) × (get_elem? ids.now (n - 1) ≡ Some id) }
+    ensures proximo { (n : ℕ) → result.posicao ≡ Some n → result.proximo ≡ get_elem? ids.now n }
+    ensures anterior { (n : ℕ) → result.posicao ≡ Some n → 1 < n → result.anterior ≡ get_elem? ids.now (n - 2) }
+    ensures no_comeco { result.posicao ≡ Some 1 → result.anterior ≡ None }
+    ensures fora { result.posicao ≡ None → (result.anterior ≡ None) × (result.proximo ≡ None) }
+    ensures fora_mesmo { result.posicao ≡ None → (j : ℕ) → get_elem? ids.now j ≢ Some id }
+{
+    let total = ids.len();
+    let primeiro = pegar(ids, 0);
+    let ultimo = if total == 0 { None } else { pegar(ids, total - 1) };
+    match achar(ids, id) {
+        None => Vizinhos { primeiro, anterior: None, proximo: None, ultimo, posicao: None, total: total as u64 },
+        Some(i) => {
+            prove! { i < total };
+            let anterior = if i == 0 { None } else { pegar(ids, i - 1) };
+            let proximo = pegar(ids, i + 1);
+            Vizinhos { primeiro, anterior, proximo, ultimo, posicao: Some(i as u64 + 1), total: total as u64 }
+        }
+    }
+}
+
+#[cfg(test)]
+#[partial]
+fn sao(v: Vizinhos, anterior: Option<u64>, proximo: Option<u64>, posicao: Option<u64>) {
+    assert!(v.anterior == anterior);
+    assert!(v.proximo == proximo);
+    assert!(v.posicao == posicao);
+}
+
+#[test]
+#[partial]
+fn no_meio_nas_pontas_e_fora() {
+    let ids = [7, 3, 9];
+    sao(vizinhos(&ids, 3), Some(7), Some(9), Some(2));
+    sao(vizinhos(&ids, 7), None, Some(3), Some(1));
+    sao(vizinhos(&ids, 9), Some(3), None, Some(3));
+    sao(vizinhos(&ids, 8), None, None, None);
+    assert!(vizinhos(&ids, 8).ultimo == Some(9));
+    assert!(vizinhos(&[], 8).ultimo == None);
+}

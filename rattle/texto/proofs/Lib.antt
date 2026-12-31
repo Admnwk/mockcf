@@ -1,0 +1,18 @@
+-- This Source Code Form is subject to the terms of the Mozilla Public
+-- License, v. 2.0. If a copy of the MPL was not distributed with this
+-- file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Limpeza
+pub mod Pares
+
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.texto.crate.proofs.Limpeza use arrumar_limpa, digitos_sao, limpo_fica
+from Rattle.texto.crate.proofs.Pares use em_curta, em_passo, uf_curta, uf_passo
+from native.List use length-drop
+from std.List use append-nil, append_assoc
+
+pub ruleset default_tactic = (with_elements, append-nil, append_assoc, length-drop, arrumar_limpa, digitos_sao,
+    limpo_fica, em_curta, em_passo, uf_curta, uf_passo)

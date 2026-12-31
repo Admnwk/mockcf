@@ -5,6 +5,7 @@
 * Janela nativa em GPUI (`gpui/`), para Windows: menu, lista e ficha sobre o mesmo núcleo e o mesmo banco, sem servidor.
 * Aplicativo para Android (`app/`), em Flutter, com o núcleo em Rust dentro: todas as telas, sem servidor e sem rede.
 * O servidor também em Blood (`blood/`), que cumpre os mesmos cenários e serve a mesma tela.
+* As regras puras em Rattle (`rattle/`), com prova, conferidas pelos mesmos casos de `contrato/regras.json`.
 
 ## 0.1.0
 

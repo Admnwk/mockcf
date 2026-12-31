@@ -1,0 +1,16 @@
+-- This Source Code Form is subject to the terms of the Mozilla Public
+-- License, v. 2.0. If a copy of the MPL was not distributed with this
+-- file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.pagina.crate.given use achar-given
+from RattleGenerated.Prelude use Some, length, ℕ, ◌-◌, ◌<◌, ◌≢◌
+from native.List use get_elem?
+
+abbrev pub achar {𝓁} : achar-given {𝓁, _}
+achar = record {
+  loop-i = λ now. (j : ℕ) → j < now.i → get_elem? now.ids.now j ≢ Some now.id;
+  loop-i-measure = λ now. length now.ids - now.i;
+}

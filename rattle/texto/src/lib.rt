@@ -1,0 +1,215 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! As regras de texto. Um texto e' a lista dos codigos Unicode dele.
+//!
+//! `specs/Lib.antt` diz o que cada regra devolve, para qualquer entrada, e `specs/Limpeza.antt` o que e' um texto limpo.
+
+#![targets("x86_64-linux")]
+#![total]
+
+mod tabelas;
+
+use tabelas::{BRANCOS, DIGITOS, INVISIVEIS, JUNCOES, PONTUACAO, UFS};
+
+/// Se `c` esta' em alguma das faixas, que vem em pares: o primeiro e o ultimo de cada uma.
+fn em(faixas: &[u32], c: u32) -> bool
+    ensures { result ≡ specs.em faixas.now c }
+{
+    let mut i = 0;
+    'pares: while 1 < faixas.len() - i {
+        let de = faixas[i];
+        let ate = faixas[i + 1];
+        if de <= c && c <= ate {
+            return true;
+        }
+        i += 2;
+    }
+    false
+}
+
+/// O texto sem os caracteres das faixas.
+fn sem(faixas: &[u32], texto: &[u32]) -> Vec<u32>
+    ensures { result ≡ specs.sem faixas.now texto.now }
+{
+    let mut saida = Vec::new();
+    for &c in texto {
+        if !em(faixas, c) {
+            saida.push(c);
+        }
+    }
+    saida
+}
+
+/// Tira o que nao aparece. Vem antes de compor as letras: um invisivel no meio separaria o acento da letra.
+pub fn sem_invisiveis(texto: &[u32]) -> Vec<u32>
+    ensures { result ≡ specs.sem types.tabelas-INVISIVEIS texto.now }
+{
+    sem(&INVISIVEIS, texto)
+}
+
+/// Telefone, CEP e UF, muitas vezes colados de outro lugar: neles nem a juncao tem uso.
+pub fn sem_juncoes(texto: &[u32]) -> Vec<u32>
+    ensures { result ≡ specs.sem types.tabelas-JUNCOES texto.now }
+{
+    sem(&JUNCOES, texto)
+}
+
+pub fn e_juncao(c: u32) -> bool
+    ensures { result ≡ specs.em types.tabelas-JUNCOES c }
+{
+    em(&JUNCOES, c)
+}
+
+/// Tira o espaco das pontas, troca cada sequencia de brancos por um espaco so' e tira a juncao que nao tem letra antes.
+pub fn arrumar(texto: &[u32]) -> Vec<u32>
+    ensures regra { result ≡ specs.arrumar true false texto.now }
+    ensures limpo { specs.limpo result ≡ true }
+    ensures parado { specs.limpo texto.now ≡ true → result ≡ texto.now }
+{
+    let mut saida = Vec::new();
+    let mut vazia = true;
+    let mut espaco = false;
+    for &c in texto {
+        if em(&BRANCOS, c) {
+            espaco = true;
+        } else if !(em(&JUNCOES, c) && (vazia || espaco)) {
+            if espaco && !vazia {
+                saida.push(32);
+            }
+            saida.push(c);
+            vazia = false;
+            espaco = false;
+        }
+    }
+    saida
+}
+
+/// Limpa um texto digitado. A composicao das letras vem de `unicode`, que nao tem prova do que devolve: o que se garante
+/// aqui vale para qualquer resposta dela.
+#[partial]
+pub fn limpar(texto: &[u32]) -> Vec<u32>
+    ensures { specs.limpo result ≡ true }
+{
+    let visiveis = sem_invisiveis(texto);
+    let compostas = unicode::nfc(&visiveis);
+    arrumar(&compostas)
+}
+
+/// Os digitos da busca quando ela so' tem numero e pontuacao de telefone ou CEP; `None` quando e' texto.
+pub fn busca_numerica(limpo: &[u32]) -> Option<Vec<u32>>
+    ensures regra { result ≡ specs.numerica limpo.now }
+    ensures so_digitos { (d : List ℕ) → result ≡ Some d → specs.todos_digitos d ≡ true }
+{
+    let mut digitos = Vec::new();
+    for &c in limpo {
+        if em(&DIGITOS, c) {
+            digitos.push(c);
+        } else if !em(&PONTUACAO, c) {
+            return None;
+        }
+    }
+    if digitos.is_empty() { None } else { Some(digitos) }
+}
+
+/// DDD e numero: 10 ou 11 digitos, e o DDD nao comeca com 0. Vazio pode. `None` e' telefone invalido.
+pub fn telefone(limpo: &[u32]) -> Option<Vec<u32>>
+    ensures regra { result ≡ specs.telefone limpo.now }
+    ensures forma { (d : List ℕ) → result ≡ Some d → specs.ETelefone d }
+{
+    if limpo.is_empty() {
+        return Some(Vec::new());
+    }
+    match busca_numerica(limpo) {
+        None => None,
+        Some(d) => if (d.len() == 10 || d.len() == 11) && d[0] != 48 { Some(d) } else { None },
+    }
+}
+
+/// 8 digitos. Vazio pode. `None` e' CEP invalido.
+pub fn cep(limpo: &[u32]) -> Option<Vec<u32>>
+    ensures regra { result ≡ specs.cep limpo.now }
+    ensures forma { (d : List ℕ) → result ≡ Some d → specs.ECep d }
+{
+    if limpo.is_empty() {
+        return Some(Vec::new());
+    }
+    match busca_numerica(limpo) {
+        None => None,
+        Some(d) => if d.len() == 8 { Some(d) } else { None },
+    }
+}
+
+/// A maiuscula que interessa a uma sigla: as letras de A a Z e as duas de outro alfabeto que viram uma delas, `ı` e `ſ`.
+fn maiuscula(c: u32) -> u32
+    ensures { result ≡ specs.maiuscula c }
+{
+    if 97 <= c && c <= 122 {
+        c - 32
+    } else if c == 0x131 {
+        73
+    } else if c == 0x17f {
+        83
+    } else {
+        c
+    }
+}
+
+fn e_uf(a: u32, b: u32) -> bool
+    ensures { result ≡ specs.e_uf types.tabelas-UFS a b }
+{
+    let siglas: &[u32] = &UFS;
+    let mut i = 0;
+    'pares: while 1 < siglas.len() - i {
+        let x = siglas[i];
+        let y = siglas[i + 1];
+        if x == a && y == b {
+            return true;
+        }
+        i += 2;
+    }
+    false
+}
+
+/// A sigla de um estado, em maiusculas. Vazia pode. `None` e' UF invalida.
+pub fn uf(limpo: &[u32]) -> Option<Vec<u32>>
+    ensures { result ≡ specs.uf limpo.now }
+{
+    if limpo.is_empty() {
+        return Some(Vec::new());
+    }
+    if limpo.len() != 2 {
+        return None;
+    }
+    let a = maiuscula(limpo[0]);
+    let b = maiuscula(limpo[1]);
+    if !e_uf(a, b) {
+        return None;
+    }
+    let mut sigla = Vec::new();
+    sigla.push(a);
+    sigla.push(b);
+    Some(sigla)
+}
+
+#[derive(Clone, Copy)]
+pub enum Tamanho {
+    Curto,
+    Longo,
+    Cabe,
+}
+
+/// Um nome tem pelo menos 2 letras das que se veem (acento solto e juncao nao contam) e no maximo `maximo` caracteres.
+pub fn tamanho_do_nome(limpo: &[u32], visiveis: usize, maximo: usize) -> Tamanho
+    ensures curto { result ≡ types.Curto ↔ visiveis < 2 }
+    ensures cabe { result ≡ types.Cabe ↔ ((2 ≤ visiveis) × (length limpo.now ≤ maximo)) }
+{
+    if visiveis < 2 {
+        Tamanho::Curto
+    } else if limpo.len() > maximo {
+        Tamanho::Longo
+    } else {
+        Tamanho::Cabe
+    }
+}

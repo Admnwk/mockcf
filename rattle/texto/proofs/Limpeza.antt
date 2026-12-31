@@ -1,0 +1,24 @@
+-- This Source Code Form is subject to the terms of the Mozilla Public
+-- License, v. 2.0. If a copy of the MPL was not distributed with this
+-- file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+-- Por inducao no texto: o que `arrumar` devolve e' limpo, e um texto limpo ela nao muda.
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, false, refl, true, ℕ, ◌&&◌, ◌++◌, ◌∷◌, ◌≡◌
+from Rattle.texto.specs use arrumar, digitos, limpo_apos, todos_digitos
+
+pub arrumar_limpa : (vazia espaco : Bool) (texto : List ℕ) → limpo_apos vazia false (arrumar vazia espaco texto) ≡ true
+arrumar_limpa _ _ [] = refl
+arrumar_limpa vazia espaco (c ∷ resto) =
+    grind (arrumar_limpa vazia true resto, arrumar_limpa vazia espaco resto, arrumar_limpa false false resto)
+
+pub limpo_fica : (vazia espaco : Bool) (texto : List ℕ)
+    → (vazia && espaco) ≡ false
+    → limpo_apos vazia espaco texto ≡ true
+    → arrumar vazia espaco texto ≡ cond espaco [ 32 ] [] ++ texto
+limpo_fica vazia espaco [] = grind
+limpo_fica vazia espaco (c ∷ resto) = grind (limpo_fica false true resto, limpo_fica false false resto)
+
+pub digitos_sao : (texto : List ℕ) → todos_digitos (digitos texto) ≡ true
+digitos_sao [] = refl
+digitos_sao (c ∷ resto) = grind (digitos_sao resto)

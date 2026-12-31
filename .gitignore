@@ -10,3 +10,7 @@ node_modules/
 *.pfx
 .env
 /blood/*.exe
+/rattle/bazel-*
+/rattle/rattle.bazelrc
+/rattle/MODULE.bazel.lock
+__pycache__/
