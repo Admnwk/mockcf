@@ -53,6 +53,7 @@
               :ajuda="c.ajuda ?? undefined"
               :erro="erros[c.nome]"
               @escolheu="(o) => escolherRelacao(c.nome, o)"
+              @escrito="(sim) => (escrito = sim)"
               @acertando="esperarRelacao"
             />
             <q-input
@@ -87,7 +88,7 @@
 <script setup lang="ts">
 import { matArrowBack, matChevronLeft, matChevronRight, matFirstPage, matLastPage } from "@quasar/extras/material-icons";
 import { Notify } from "quasar";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import {
   chaveGasta,
@@ -106,7 +107,7 @@ import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import { aindaSalvando, algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
 import { CORES, emTexto } from "@/componentes/valores";
 import { cadastro, porPagina } from "@/estado";
-import { cepInteiro, encaixarEndereco, filtroNaConsulta, lerFiltro, limpo, passou, telefoneInteiro, type Endereco } from "@/regras";
+import { cepInteiro, encaixarEndereco, filtroNaConsulta, lerFiltro, limpo, passou, telefoneInteiro, type Acerto, type Endereco } from "@/regras";
 
 const props = defineProps<{ cadastro: string; id: number | null }>();
 const rota = useRoute();
@@ -133,7 +134,15 @@ const avisoCep = ref("");
 /** O endereço achado pelo CEP que não entrou por cima do digitado: a pessoa é que decide. */
 const enderecoDoCep = ref<Endereco | null>(null);
 const original = ref("");
-const sujo = computed(() => pronta.value && JSON.stringify(modelo.value) !== original.value);
+/** Há um nome escrito numa relação que ainda não virou escolha. Perdê-lo também é perder o que se digitou. */
+const escrito = ref(false);
+/** A decisão sobre esse nome, a caminho. */
+const relacaoPendente = shallowRef<Promise<Acerto> | null>(null);
+/** O nome escrito não existe, e o campo voltou ao que estava: a próxima gravação pede que a pessoa confira. */
+let relacaoNaoAchada = false;
+const sujo = computed(
+  () => pronta.value && (escrito.value || relacaoPendente.value !== null || JSON.stringify(modelo.value) !== original.value),
+);
 
 let controle: AbortController | null = null;
 let chave = "";
@@ -145,8 +154,6 @@ let vezDoCep = 0;
 let postoPeloCep: Partial<Endereco> = {};
 /** A busca do endereço em andamento. Diz se ele veio. */
 let buscaCep: Promise<boolean> | null = null;
-/** O nome escrito numa relação que ainda não virou escolha. Diz se virou. */
-let relacaoPendente: Promise<boolean> | null = null;
 let liberado = false;
 /** A pessoa ainda está nesta ficha? A resposta que chega depois só avisa: não navega. */
 let aqui = true;
@@ -173,6 +180,9 @@ function encher(r: Registro | null): void {
   vezDoCep++;
   postoPeloCep = {};
   buscaCep = null;
+  escrito.value = false;
+  relacaoPendente.value = null;
+  relacaoNaoAchada = false;
 }
 
 function falhou(e: unknown): void {
@@ -255,7 +265,7 @@ async function salvar(comoNovo = false): Promise<void> {
   // sair do campo acerta o que ficou pela metade: a máscara, e o nome escrito no combo sem escolher
   if (foco instanceof HTMLElement) foco.blur();
   const criando = novo.value || comoNovo;
-  if (!criando && !sujo.value && !relacaoPendente) {
+  if (!criando && !sujo.value && !relacaoNaoAchada) {
     if (foco instanceof HTMLElement) foco.focus({ preventScroll: true });
     return;
   }
@@ -263,13 +273,13 @@ async function salvar(comoNovo = false): Promise<void> {
   falha.value = null;
   erros.value = {};
   try {
-    if (relacaoPendente) {
-      if (!(await relacaoPendente)) {
-        Notify.create({ type: "warning", message: "Ainda não salvei. Escolha na lista e salve de novo." });
-        return;
-      }
-      if (!criando && !sujo.value) return;
+    await relacaoPendente.value;
+    if (relacaoNaoAchada) {
+      relacaoNaoAchada = false;
+      Notify.create({ type: "warning", message: "Ainda não salvei: o nome escrito não existe, e o campo ficou como estava. Confira e salve de novo." });
+      return;
     }
+    if (!criando && !sujo.value) return;
     if (buscaCep) {
       const veio = await buscaCep;
       if (!veio || enderecoDoCep.value) {
@@ -358,14 +368,17 @@ function irPara(id: number | null | undefined): void {
   if (outro(id)) void roteador.push({ name: "ficha", params: { cadastro: props.cadastro, id: String(id) }, query: rota.query });
 }
 
-function esperarRelacao(acerto: Promise<boolean>): void {
-  relacaoPendente = acerto;
-  void acerto.finally(() => {
-    if (relacaoPendente === acerto) relacaoPendente = null;
+function esperarRelacao(acerto: Promise<Acerto>): void {
+  relacaoPendente.value = acerto;
+  void acerto.then((deu) => {
+    if (relacaoPendente.value !== acerto) return;
+    relacaoPendente.value = null;
+    relacaoNaoAchada = deu === "nao_achado";
   });
 }
 
 function escolherRelacao(campo: string, o: { id: number; nome: string } | null): void {
+  relacaoNaoAchada = false;
   modelo.value[campo] = o?.id ?? null;
   nomes.value[campo] = o?.nome ?? "";
   delete erros.value[campo];

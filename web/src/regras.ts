@@ -47,6 +47,9 @@ export function passou(s: string, maximo: number | null | undefined): string {
   return maximo && letras > maximo ? `Este campo pode ter até ${maximo} letras, e aqui há ${letras}.` : "";
 }
 
+/** No que deu o nome escrito num campo de relação. `superado`: a pessoa fez outra coisa no campo antes da resposta. */
+export type Acerto = "achado" | "nao_achado" | "superado";
+
 const PARTES_DO_ENDERECO = ["logradouro", "bairro", "cidade", "uf"] as const;
 export type Endereco = Record<(typeof PARTES_DO_ENDERECO)[number], string>;
 
