@@ -379,13 +379,11 @@ void jornadas() {
     expect(p.temTexto('Salvar 3 mudanças'), isTrue);
 
     // outro programa grava antes: nenhuma das três entra
-    final mascara = (await p.noBanco((b) => b.parametros()))
-        .firstWhere((x) => x.chave == 'mascara_telefone');
+    final linhas = (await p.noBanco((b) => b.parametros()))
+        .firstWhere((x) => x.chave == 'por_pagina');
     await p.noBanco(
       (b) => b.gravarParametros(
-        mudancas: [
-          Mudanca(chave: mascara.chave, valor: 'sim', rev: mascara.rev),
-        ],
+        mudancas: [Mudanca(chave: linhas.chave, valor: '50', rev: linhas.rev)],
       ),
     );
     Future<String> valor(String chave) async =>
@@ -395,7 +393,7 @@ void jornadas() {
     await p.tocar('salvar');
     await p.ateTexto('Alguém mudou os parâmetros antes de você.');
     expect(await valor('empresa_nome'), 'Mock CF');
-    expect(await valor('por_pagina'), '20');
+    expect(await valor('por_pagina'), '50');
     await p.tocar('reler');
     await p.ate('a pergunta', () => p.existe('confirmar'));
     await p.tocar('confirmar');

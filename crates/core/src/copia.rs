@@ -33,8 +33,8 @@ impl Copias {
             pasta: arquivo.with_file_name("copias"),
             nome: arquivo
                 .file_stem()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default(),
+                .map_or_else(|| "banco".into(), |n| n.to_string_lossy())
+                .into_owned(),
             opcoes,
         }
     }
