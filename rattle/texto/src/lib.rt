@@ -18,7 +18,7 @@ fn em(faixas: &[u32], c: u32) -> bool
     ensures { result ≡ specs.em faixas.now c }
 {
     let mut i = 0;
-    while 1 < faixas.len() - i {
+    'pares: while 1 < faixas.len() - i {
         if faixas[i] <= c && c <= faixas[i + 1] {
             return true;
         }
@@ -159,7 +159,7 @@ fn e_uf(a: u32, b: u32) -> bool
 {
     let siglas: &[u32] = &UFS;
     let mut i = 0;
-    while 1 < siglas.len() - i {
+    'pares: while 1 < siglas.len() - i {
         if siglas[i] == a && siglas[i + 1] == b {
             return true;
         }

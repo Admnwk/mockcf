@@ -68,6 +68,15 @@ fn nome(entrada: &[u32], maximo: usize) -> String {
     }
 }
 
+fn recortar(total: u64, por_pagina: u64, pedida: u64) -> String {
+    // a regra exige pagina com ao menos um registro, e a prova cobra isso de quem chama
+    if por_pagina == 0 {
+        return "erro por_pagina_invalido".to_string();
+    }
+    let r = pagina::recortar(total, por_pagina, pedida);
+    format!("pagina {} {} {}", r.pagina, r.paginas, r.pular)
+}
+
 fn responder(regra: &str, n: &[u32]) -> String {
     let colado = || texto::sem_juncoes(&texto::limpar(n));
     match regra {
@@ -78,10 +87,7 @@ fn responder(regra: &str, n: &[u32]) -> String {
         "cep" => ou(texto::cep(&colado()), "erro cep_invalido"),
         "uf" => ou(texto::uf(&colado()), "erro uf_invalida"),
         "nome" => nome(n, 120),
-        "recortar" if n.len() == 3 && n[1] > 0 => {
-            let r = pagina::recortar(n[0] as u64, n[1] as u64, n[2] as u64);
-            format!("pagina {} {} {}", r.pagina, r.paginas, r.pular)
-        }
+        "recortar" if n.len() == 3 => recortar(n[0] as u64, n[1] as u64, n[2] as u64),
         _ => format!("regra desconhecida: {regra}"),
     }
 }
