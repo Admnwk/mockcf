@@ -23,7 +23,7 @@ Um teste confere alguns totais. Aqui vale para todos, e a conta também não est
 | pasta | o que se garante, para qualquer entrada |
 |---|---|
 | `pagina` | todo registro cabe em alguma página e nenhuma sobra vazia; "Último" é o último; anterior e próximo são os do lado |
-| `texto` | cada regra devolve o que `specs/` descreve; o texto limpo não tem espaço sobrando nem junção (o que cola um emoji no outro) sem letra antes, e arrumar um texto já limpo não muda nada; telefone aceito é vazio ou tem 10 ou 11 dígitos, sem 0 na frente; CEP aceito é vazio ou tem 8 |
+| `texto` | cada regra devolve o que `specs/` descreve; o texto limpo não tem espaço sobrando nem junção (o que cola um emoji no outro) sem letra antes, e arrumar um texto já limpo não muda nada; telefone aceito é vazio ou tem 10 ou 11 dígitos, sem 0 em nenhum dos dois do DDD; CEP aceito é vazio ou tem 8 |
 
 `pagina` e `texto` também não param com erro e sempre terminam, menos `limpar`, que depende de `unicode`.
 

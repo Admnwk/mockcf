@@ -7,12 +7,14 @@
 use serde::{Deserialize, Serialize};
 use sqlx::SqliteConnection;
 
-use crate::{Banco, Erro, Resultado, texto};
+use crate::{Banco, Erro, Resultado, pagina, texto};
 
 const EMPRESA: &str = "empresa_nome";
 const POR_PAGINA: &str = "por_pagina";
 const MASCARA: &str = "mascara_telefone";
 const TEMA: &str = "tema_padrao";
+const COPIA: &str = "copia_diaria";
+const COPIAS: &str = "copias_guardadas";
 const SIM: &str = "sim";
 const NAO: &str = "nao";
 const EMPRESA_MAXIMO: usize = 60;
@@ -75,6 +77,24 @@ const CATALOGO: &[Verbete] = &[
         opcoes: &[("escuro", "Escuro"), ("claro", "Claro")],
         padrao: "escuro",
     },
+    Verbete {
+        chave: COPIA,
+        guia: "Cópia do banco",
+        titulo: "Cópia diária",
+        explicacao: "Uma vez por dia de uso, guarda uma cópia do banco na pasta \"copias\", ao lado dele.",
+        tipo: Tipo::Liga,
+        opcoes: &[],
+        padrao: SIM,
+    },
+    Verbete {
+        chave: COPIAS,
+        guia: "Cópia do banco",
+        titulo: "Cópias guardadas",
+        explicacao: "De quantos dias ficam as cópias. Quando entra uma nova, a mais velha que passa da conta é apagada.",
+        tipo: Tipo::Opcao,
+        opcoes: &[("3", "3"), ("7", "7"), ("15", "15"), ("30", "30")],
+        padrao: "7",
+    },
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -127,6 +147,33 @@ impl Verbete {
             ))
         }
     }
+
+    /// O valor gravado, se este programa o conhece; senao, o de fabrica. Uma versao mais nova pode ter gravado uma opcao que
+    /// aqui nao existe, e isso nao pode parar a lista.
+    fn conhecido(&self, gravado: &str) -> String {
+        self.conferir(gravado)
+            .unwrap_or_else(|_| self.padrao.to_owned())
+    }
+
+    /// O valor e a versao, como estao no banco.
+    async fn gravado(&self, con: &mut SqliteConnection) -> Resultado<(String, i64)> {
+        Ok(
+            sqlx::query_as("SELECT valor, rev FROM parametros WHERE chave = ?")
+                .bind(self.chave)
+                .fetch_one(con)
+                .await?,
+        )
+    }
+}
+
+fn verbete(chave: &str) -> Resultado<&'static Verbete> {
+    CATALOGO.iter().find(|v| v.chave == chave).ok_or_else(|| {
+        Erro::invalido(
+            "chave",
+            "parametro_desconhecido",
+            "Este parâmetro não existe.",
+        )
+    })
 }
 
 /// Cria no banco o que o catalogo tem de novo, com o valor padrao.
@@ -137,16 +184,21 @@ pub(crate) async fn garantir(con: &mut SqliteConnection) -> Resultado<()> {
             .bind(v.padrao)
             .execute(&mut *con)
             .await?;
+        // avisa uma vez, ao abrir; dai' em diante quem le' usa o de fabrica
+        let (valor, _) = v.gravado(con).await?;
+        if v.conferir(&valor).is_err() {
+            tracing::warn!(
+                parametro = v.chave,
+                padrao = v.padrao,
+                "valor gravado que este programa nao conhece: vale o de fabrica"
+            );
+        }
     }
     Ok(())
 }
 
 async fn ler(con: &mut SqliteConnection, v: &Verbete) -> Resultado<Parametro> {
-    let (valor, rev): (String, i64) =
-        sqlx::query_as("SELECT valor, rev FROM parametros WHERE chave = ?")
-            .bind(v.chave)
-            .fetch_one(con)
-            .await?;
+    let (valor, rev) = v.gravado(con).await?;
     Ok(Parametro {
         chave: v.chave.to_owned(),
         guia: v.guia.to_owned(),
@@ -162,7 +214,7 @@ async fn ler(con: &mut SqliteConnection, v: &Verbete) -> Resultado<Parametro> {
             })
             .collect(),
         padrao: v.padrao.to_owned(),
-        valor,
+        valor: v.conhecido(&valor),
         rev,
     })
 }
@@ -180,48 +232,58 @@ pub async fn listar(banco: &Banco) -> Resultado<Vec<Parametro>> {
     ler_todos(&mut tx).await
 }
 
-/// Quantas linhas a lista mostra quando o pedido nao diz.
-pub async fn por_pagina(banco: &Banco) -> Resultado<i64> {
-    let valor: String = sqlx::query_scalar("SELECT valor FROM parametros WHERE chave = ?")
-        .bind(POR_PAGINA)
-        .fetch_one(banco.pool())
-        .await?;
-    valor.parse().map_err(|_| {
+async fn valor(banco: &Banco, chave: &str) -> Resultado<String> {
+    let v = verbete(chave)?;
+    let (gravado, _) = v.gravado(&mut *banco.pool().acquire().await?).await?;
+    Ok(v.conhecido(&gravado))
+}
+
+/// O valor de um parametro cujas opcoes sao todas numeros.
+async fn numero<N: std::str::FromStr>(banco: &Banco, chave: &'static str) -> Resultado<N> {
+    valor(banco, chave).await?.parse().map_err(|_| {
         Erro::invalido(
-            POR_PAGINA,
+            chave,
             "valor_invalido",
-            "O parâmetro \"Registros por página\" está com um valor inválido.",
+            "Este parâmetro precisa ser um número.",
         )
     })
+}
+
+/// Quantas linhas a lista mostra quando o pedido nao diz.
+pub async fn por_pagina(banco: &Banco) -> Resultado<i64> {
+    numero(banco, POR_PAGINA).await
+}
+
+pub(crate) async fn copia_diaria(banco: &Banco) -> Resultado<bool> {
+    Ok(valor(banco, COPIA).await? == SIM)
+}
+
+/// `None`: o valor gravado nao e' deste programa. O de fabrica nao serve aqui, porque apagaria copia que a versao mais nova
+/// mandou guardar.
+pub(crate) async fn copias_guardadas(banco: &Banco) -> Resultado<Option<usize>> {
+    let v = verbete(COPIAS)?;
+    let (gravado, _) = v.gravado(&mut *banco.pool().acquire().await?).await?;
+    Ok(v.conferir(&gravado).ok().and_then(|n| n.parse().ok()))
 }
 
 /// Grava tudo ou nada: um valor recusado ou uma versao antiga desfaz os outros.
 pub async fn gravar(banco: &Banco, mudancas: &[Mudanca]) -> Resultado<Vec<Parametro>> {
     let mut tx = banco.gravar().await?;
     for m in mudancas {
-        let v = CATALOGO
-            .iter()
-            .find(|v| v.chave == m.chave)
-            .ok_or_else(|| {
-                Erro::invalido(
-                    "chave",
-                    "parametro_desconhecido",
-                    "Este parâmetro não existe.",
-                )
-            })?;
+        let v = verbete(&m.chave)?;
         let valor = v.conferir(&m.valor)?;
-        let gravou = sqlx::query(
-            "UPDATE parametros SET valor = ?, rev = rev + 1 WHERE chave = ? AND rev = ?",
-        )
-        .bind(valor)
-        .bind(v.chave)
-        .bind(m.rev)
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-        if gravou == 0 {
+        let (gravado, rev) = v.gravado(&mut tx).await?;
+        if valor == gravado && pagina::ja_gravado(rev, m.rev) {
+            continue;
+        }
+        if rev != m.rev {
             return Err(Erro::RevAntiga);
         }
+        sqlx::query("UPDATE parametros SET valor = ?, rev = rev + 1 WHERE chave = ?")
+            .bind(valor)
+            .bind(v.chave)
+            .execute(&mut *tx)
+            .await?;
     }
     let todos = ler_todos(&mut tx).await?;
     tx.commit().await?;
@@ -236,6 +298,18 @@ mod testes {
     fn o_padrao_de_cada_parametro_passa_na_propria_conferencia() {
         for v in CATALOGO {
             assert_eq!(v.conferir(v.padrao).unwrap(), v.padrao, "{}", v.chave);
+        }
+    }
+
+    #[test]
+    fn as_opcoes_que_viram_numero_sao_numeros() {
+        for chave in [POR_PAGINA, COPIAS] {
+            for (valor, _) in verbete(chave).unwrap().opcoes {
+                assert!(
+                    valor.parse::<usize>().is_ok_and(|n| n > 0),
+                    "{chave}: {valor}"
+                );
+            }
         }
     }
 }

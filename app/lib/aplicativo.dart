@@ -28,7 +28,7 @@ class Aplicativo extends StatefulWidget {
 
 class _AplicativoState extends State<Aplicativo> {
   Estado? _estado;
-  String? _falha;
+  ({String codigo, String texto})? _falha;
   String? _pasta;
 
   @override
@@ -49,8 +49,8 @@ class _AplicativoState extends State<Aplicativo> {
       final estado = await widget.abrir(_pasta ??= await widget.pasta());
       if (mounted) setState(() => _estado = estado);
     } catch (e) {
-      final texto = textoDoErro(e);
-      if (mounted) setState(() => _falha = texto);
+      final falha = (codigo: codigoDoErro(e), texto: textoDoErro(e));
+      if (mounted) setState(() => _falha = falha);
     }
   }
 
@@ -92,8 +92,10 @@ class _AplicativoState extends State<Aplicativo> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: switch (_falha) {
-          final falha? => Aviso(
-            falha,
+          // tentar de novo não muda a versão do banco: só o aplicativo novo abre
+          (codigo: 'banco_mais_novo', :final texto) => Aviso(texto),
+          (codigo: _, :final texto) => Aviso(
+            texto,
             acao: 'Tentar de novo',
             chave: 'tentar',
             aoTocar: _abrir,

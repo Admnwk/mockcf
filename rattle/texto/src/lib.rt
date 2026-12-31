@@ -113,7 +113,19 @@ pub fn busca_numerica(limpo: &[u32]) -> Option<Vec<u32>>
     if digitos.is_empty() { None } else { Some(digitos) }
 }
 
-/// DDD e numero: 10 ou 11 digitos, e o DDD nao comeca com 0. Vazio pode. `None` e' telefone invalido.
+/// Tira o 55 do Brasil quando o que sobra tem o tamanho de DDD e numero: e' assim que o celular copia um telefone.
+pub fn sem_pais(digitos: &[u32]) -> Vec<u32>
+    ensures regra { result ≡ specs.sem_pais digitos.now }
+    ensures digitos_ficam { specs.todos_digitos digitos.now ≡ true → specs.todos_digitos result ≡ true }
+{
+    if (digitos.len() == 12 || digitos.len() == 13) && digitos[0] == 53 && digitos[1] == 53 {
+        digitos[2..].to_vec()
+    } else {
+        digitos.to_vec()
+    }
+}
+
+/// DDD e numero: 10 ou 11 digitos, e o DDD nao tem 0. Vazio pode. `None` e' telefone invalido.
 pub fn telefone(limpo: &[u32]) -> Option<Vec<u32>>
     ensures regra { result ≡ specs.telefone limpo.now }
     ensures forma { (d : List ℕ) → result ≡ Some d → specs.ETelefone d }
@@ -123,7 +135,10 @@ pub fn telefone(limpo: &[u32]) -> Option<Vec<u32>>
     }
     match busca_numerica(limpo) {
         None => None,
-        Some(d) => if (d.len() == 10 || d.len() == 11) && d[0] != 48 { Some(d) } else { None },
+        Some(digitos) => {
+            let d = sem_pais(&digitos);
+            if (d.len() == 10 || d.len() == 11) && d[0] != 48 && d[1] != 48 { Some(d) } else { None }
+        }
     }
 }
 

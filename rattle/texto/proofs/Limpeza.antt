@@ -6,6 +6,7 @@
 from RattleGenerated.Prelude use
     Bool, List, [], cond, false, refl, true, ℕ, ◌&&◌, ◌++◌, ◌∷◌, ◌≡◌
 from Rattle.texto.specs use arrumar, digitos, limpo_apos, todos_digitos
+from native.List use drop
 
 pub arrumar_limpa : (vazia espaco : Bool) (texto : List ℕ) → limpo_apos vazia false (arrumar vazia espaco texto) ≡ true
 arrumar_limpa _ _ [] = refl
@@ -22,3 +23,8 @@ limpo_fica vazia espaco (c ∷ resto) = grind (limpo_fica false true resto, limp
 pub digitos_sao : (texto : List ℕ) → todos_digitos (digitos texto) ≡ true
 digitos_sao [] = refl
 digitos_sao (c ∷ resto) = grind (digitos_sao resto)
+
+pub cauda_digitos : (texto : List ℕ) → todos_digitos texto ≡ true → todos_digitos (drop 2 texto) ≡ true
+cauda_digitos [] _ = refl
+cauda_digitos (_ ∷ []) _ = refl
+cauda_digitos (_ ∷ _ ∷ _) todos = grind

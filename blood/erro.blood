@@ -34,12 +34,25 @@ pub fn chave_usada() -> Erro {
     }
 }
 
+pub fn chave_excluida() -> Erro {
+    Erro {
+        codigo: "chave_excluida",
+        mensagem: "Este cadastro já foi criado e depois excluído. Para criar de novo assim mesmo, salve como outro cadastro.",
+        campo: .None,
+    }
+}
+
 pub fn categoria_repetida() -> Erro {
     invalido("nome", "categoria_repetida", "Já existe uma categoria com esse nome.")
 }
 
 pub fn categoria_em_uso(quantos: i64) -> Erro {
-    Erro { codigo: "categoria_em_uso", mensagem: "$quantos contato(s) usam esta categoria. Troque a categoria deles antes de excluir.", campo: .None }
+    let mensagem = if quantos == 1 {
+        "1 contato usa esta categoria. Troque a categoria dele antes de excluir."
+    } else {
+        "$quantos contatos usam esta categoria. Troque a categoria deles antes de excluir."
+    }
+    Erro { codigo: "categoria_em_uso", mensagem, campo: .None }
 }
 
 pub fn rev_obrigatoria(rev: Option<i64>) -> i64 fails { Erro } {

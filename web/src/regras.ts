@@ -19,8 +19,9 @@ export function formatarCep(digitos: string): string {
 
 /** Os dígitos, se o texto é um telefone inteiro. Com qualquer outra coisa junto ("ramal 2"), não adivinha: `null`. */
 export function telefoneInteiro(s: string): string | null {
-  const d = soDigitos(s);
-  return /^[\d\s().-]+$/.test(s) && (d.length === 10 || d.length === 11) ? d : null;
+  // o celular copia com o código do Brasil: o 55 sai quando sobram DDD e número
+  const d = soDigitos(s).replace(/^55(?=\d{10,11}$)/, "");
+  return /^[\d\s()+.-]+$/.test(s) && /^[1-9]{2}\d{8,9}$/.test(d) ? d : null;
 }
 
 /** Os 8 dígitos, se o texto é um CEP inteiro e nada mais. */

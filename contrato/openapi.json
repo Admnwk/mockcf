@@ -10,7 +10,7 @@
       "name": "MPL-2.0",
       "identifier": "MPL-2.0"
     },
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/api/v1/categorias": {
@@ -336,7 +336,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "So' numero e pontuacao procura em telefone e CEP; o resto, em nome e cidade, sem ligar para acento.",
+            "description": "Procura em nome e cidade, sem ligar para acento; so' com numero e pontuacao, tambem em telefone e CEP.",
             "required": false,
             "schema": {
               "type": "string"
@@ -1409,6 +1409,13 @@
           "contatos": {
             "type": "integer",
             "format": "int64"
+          },
+          "ultima_copia": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O dia da copia mais nova do banco, como `2026-12-31`. Vazio: ainda nao ha' nenhuma."
           }
         }
       },

@@ -18,6 +18,7 @@ axum.workspace = true
 axum-server.workspace = true
 base64.workspace = true
 clap.workspace = true
+hyper-util.workspace = true
 mockcf-core = { workspace = true, features = ["openapi"] }
 rcgen.workspace = true
 rust-embed.workspace = true
@@ -35,3 +36,5 @@ utoipa-axum.workspace = true
 [dev-dependencies]
 mockcf-contrato.workspace = true
 tempfile.workspace = true
+tokio = { workspace = true, features = ["io-util", "test-util"] }
+tokio-util = { version = "0.7", features = ["io"] }

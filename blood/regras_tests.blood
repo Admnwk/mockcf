@@ -58,6 +58,10 @@ test "a estrutura do banco e' a mesma do programa em Rust" {
     let deles = lido.replace("\r\n", "\n")
     assert deles.len() > 1000
     assert ESTRUTURA.trim() == deles.trim()
+    let lido_2 = provide { std.sys.SystemFs } { ler_arquivo("../crates/core/migracoes/0002_chaves_e_ordem.sql") }
+    let deles_2 = lido_2.replace("\r\n", "\n")
+    assert deles_2.len() > 500
+    assert ESTRUTURA_2.trim() == deles_2.trim()
 }
 
 test "acento em qualquer ordem da' a mesma letra" {
@@ -104,9 +108,9 @@ priv fn status_de(pedido: str) -> u16 needs { http.App } {
 }
 
 test "quem chama: so' a propria tela grava" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.Random.Fixed, std.sys.Stdio.Null } {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs, std.sys.Random.Fixed, std.sys.Stdio.Null } {
         preparar_banco()?
-        provide { App.Mock(Tela { arquivos: [] }) } {
+        provide { App.Mock(Tela { arquivos: [] }, copias_de_teste()) } {
             let apagar = "DELETE /api/v1/contatos/1?rev=9 HTTP/1.1\nHost: 127.0.0.1:8641\n"
             // 409 e' a versao antiga: o pedido passou pela conferencia e chegou nas regras
             for bom in ["", "Origin: http://127.0.0.1:8641\n", "Sec-Fetch-Site: same-origin\n"] { assert status_de("$apagar$bom\n") == 409 }
@@ -146,16 +150,18 @@ test "abrir de novo nao repete os exemplos" {
     provide { std.sys.Clock.Test, sql.sqlite.Memory } {
         preparar_banco()?
         preparar_banco()?
-        let r = ler_resumo()?
-        assert r.contatos == 45 && r.ativos == 41 && r.categorias == 6
+        provide { std.sys.MemFs } {
+            let r = ler_resumo(copias_de_teste())?
+            assert r.contatos == 45 && r.ativos == 41 && r.categorias == 6 && r.ultima_copia.is_none()
+        }
     }
 }
 
 test "banco de um programa mais novo e' recusado" {
     provide { std.sys.Clock.Test, sql.sqlite.Memory } {
         preparar_banco()?
-        let _ = sql"INSERT INTO schema_migrations (version, name, checksum) VALUES (2, 'depois', 'x')".exec()?
-        let abriu = try { preparar_banco()?; true } catch { sql.Error.MigrationMismatch { version } => { assert version == 2; false }, _ => ? }
+        let _ = sql"INSERT INTO schema_migrations (version, name, checksum) VALUES (3, 'depois', 'x')".exec()?
+        let abriu = try { preparar_banco()?; true } catch { sql.Error.MigrationMismatch { version } => { assert version == 3; false }, _ => ? }
         assert !abriu
     }
 }
@@ -182,5 +188,283 @@ test "sem saber onde o programa esta', nao inventa a pasta do banco" {
         assert pasta_do_programa("aqui") == Option.Some(".")
         assert pasta_do_programa("do_path") == Option<str>.None
         assert pasta_do_programa("") == Option<str>.None
+    }
+}
+
+priv fn copias_de_teste() -> Copias { Copias { banco: "banco.db", pasta: "copias", nome: "t" } }
+
+priv fn um_contato(nome: str, chave: Option<str>, rev: Option<i64>) -> ContatoEntrada {
+    ContatoEntrada {
+        nome: nome.clone(), telefone: "", cep: "", logradouro: "", bairro: "", cidade: "", uf: "", categoria_id: .None,
+        ativo: true, chave: chave.clone(), rev,
+    }
+}
+
+priv fn mudar(chave: str, valor: str, rev: i64) -> Vec<str> needs { sql.Db } fails { sql.Error } {
+    let codigo = try { let _ = gravar_parametros([Mudanca { chave: chave.clone(), valor: valor.clone(), rev }])?; "" }
+    catch { Erro { codigo, .. } => codigo.clone(), _ => ? }
+    let todos = listar_parametros()?
+    let i = todos.find_index({ p => p.chave == chave }) ?? 0
+    [codigo, todos[i].valor.clone(), "${todos[i].rev}"]
+}
+
+test "o mesmo pedido passa na versao de agora e na de logo antes, e so' nelas" {
+    assert ja_gravado(3, 3) && ja_gravado(3, 2)
+    assert !ja_gravado(3, 1) && !ja_gravado(3, 4) && !ja_gravado(1, 3)
+    // o menor numero que existe: a conta nao pode estourar
+    assert !ja_gravado(1, std.i64.MIN) && !ja_gravado(1, std.i64.MAX)
+}
+
+test "a chave do excluido nao cria de novo, em cada cadastro" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        preparar_banco()?
+        let pedido = um_contato("Zz Um", .Some("chave-0001"), .None)
+        let (c, _) = criar_contato(pedido)?
+        excluir_contato(c.id, 1)?
+        let codigo = try { let _ = criar_contato(pedido)?; "criou" } catch { Erro { codigo, .. } => codigo.clone(), _ => ? }
+        assert codigo == "chave_excluida"
+        // a mesma chave numa categoria e' outra coisa, e quem nao tem chave nao deixa nada
+        let (g, nova) = criar_categoria(CategoriaEntrada { nome: "Zz Cat", cor: "ok", ativa: true, chave: .Some("chave-0001"), rev: .None })?
+        assert nova
+        excluir_categoria(g.id, 1)?
+        excluir_contato(1, 1)?
+        assert sql"SELECT COUNT(*) FROM chaves_excluidas".scalar<i64>()? == 2
+    }
+}
+
+test "valor que este programa nao conhece vale o de fabrica, e gravar compara com o do banco" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        preparar_banco()?
+        let _ = sql"UPDATE parametros SET valor = '100' WHERE chave = 'por_pagina'".exec()?
+        assert por_pagina_padrao()? == 20
+        assert mudar("tema_padrao", "escuro", 1)? == ["", "escuro", "1"]
+        // o de fabrica se mostra, mas por baixo ainda esta' o desconhecido: escolher grava de verdade
+        assert mudar("por_pagina", "20", 1)? == ["", "20", "2"]
+        assert mudar("por_pagina", "20", 1)? == ["", "20", "2"]
+        assert mudar("por_pagina", "20", 2)? == ["", "20", "2"]
+        assert mudar("por_pagina", "10", 1)? == ["rev_antiga", "20", "2"]
+        assert mudar("por_pagina", "20", std.i64.MIN)? == ["rev_antiga", "20", "2"]
+    }
+}
+
+test "os parametros que viram numero so' tem numero" {
+    let vistas: u64 = 0
+    for p in catalogo() {
+        if p.chave == "por_pagina" || p.chave == "copias_guardadas" {
+            for o in p.opcoes {
+                vistas += if (std.num.parse_u64(o.valor) ?? 0) > 0 { 1 } else { 0 }
+            }
+        }
+    }
+    // tres opcoes de um e quatro do outro
+    assert vistas == 7
+}
+
+test "categoria em uso: um e varios" {
+    assert categoria_em_uso(1).mensagem == "1 contato usa esta categoria. Troque a categoria dele antes de excluir."
+    assert categoria_em_uso(2).mensagem == "2 contatos usam esta categoria. Troque a categoria deles antes de excluir."
+}
+
+test "corpo grande demais tem codigo proprio" {
+    assert pedido_invalido(413).codigo == "pedido_grande"
+    assert pedido_invalido(400).codigo == "pedido_invalido"
+}
+
+test "a segunda estrutura entra em banco que ja' tem dado" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+        let _ = sql.migrate([sql.Migration { version: 1, name: "inicio", up: ESTRUTURA }])?
+        assert versao_gravada()? == 1
+        let _ = sql"""
+            INSERT INTO contatos (nome, nome_busca, telefone, cep, logradouro, bairro, cidade, cidade_busca, uf, ativo, chave)
+            VALUES ('Zz a', ' zz  a   b ', '', '', '', '', 'x', 'x  y', '', 1, 'chave-antiga'),
+            ('Zz |', 'zz |  c', '', '', '', '', '', '', '', 1, NULL)
+            """.exec()?
+        let _ = sql"""
+            INSERT INTO categorias (nome, nome_busca, cor, ativa)
+            VALUES ('Zz g', 'zz g', 'ok', 1), ('Zz g2', 'zz  g', 'ok', 1), ('Zz h', 'zz  h', 'ok', 1)
+            """.exec()?
+        preparar_banco()?
+        assert versao_gravada()? == 2
+        assert sql"SELECT nome_busca || '/' || cidade_busca FROM contatos WHERE nome = 'Zz a'".scalar<str>()? == "zz a b/x y"
+        assert sql"SELECT nome_busca FROM contatos WHERE nome = 'Zz |'".scalar<str>()? == "zz |  c"
+        // a segunda ficaria igual a' primeira: segue como estava
+        assert sql"SELECT group_concat(nome_busca, ';') FROM (SELECT nome_busca FROM categorias WHERE nome LIKE 'Zz%' ORDER BY id)".scalar<str>()? == "zz g;zz  g;zz h"
+        excluir_contato(1, 1)?
+        assert sql"SELECT COUNT(*) FROM chaves_excluidas".scalar<i64>()? == 1
+    }
+}
+
+test "copia do dia: guarda as mais novas e so' apaga o nome exato" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+        preparar_banco()?
+        no_meio_de_2021()
+        std.sys.write_text("banco.db", "dados")?
+        std.sys.Fs.make_dir_all("copias")?
+        for d in 1..10 { std.sys.write_text("copias/t-2020-01-0$d.db", "velha")? }
+        let alheios = ["t-2020-01-01.db.txt", "t-2020-1-01.db", "t-antes-da-versao-2.db", "x-2020-01-01.db", "t-ação-2020.db"]
+        for a in alheios { std.sys.write_text("copias/$a", "velha")? }
+        let c = copias_de_teste()
+        assert ultima_copia(c)? == Option.Some("2020-01-09")
+        // desligada: nem sai nem apaga
+        let _ = sql"UPDATE parametros SET valor = 'nao' WHERE chave = 'copia_diaria'".exec()?
+        copia_do_dia(c)?
+        assert ultima_copia(c)? == Option.Some("2020-01-09")
+        let _ = sql"UPDATE parametros SET valor = 'sim' WHERE chave = 'copia_diaria'".exec()?
+        copia_do_dia(c)?
+        assert ultima_copia(c)? == Option.Some("2021-06-15")
+        for d in 1..4 { assert !std.sys.Fs.exists("copias/t-2020-01-0$d.db")? }
+        for d in 4..10 { assert std.sys.Fs.read_text("copias/t-2020-01-0$d.db")? == "velha" }
+        assert std.sys.Fs.read_text("copias/t-2021-06-15.db")? == "dados"
+        for a in alheios { assert std.sys.Fs.exists("copias/$a")? }
+        assert !std.sys.Fs.exists("copias/t-2021-06-15.parte")?
+    }
+}
+
+/// Leva o relogio do teste, que comeca em 1970, para 15/06/2021.
+priv fn no_meio_de_2021() needs { std.sys.Clock.TestControl } {
+    std.sys.Clock.Test.advance(std.time.Duration { ns: 1_623_758_400 * 1_000_000_000 })
+}
+
+priv fn por_copias(nomes: [str]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all("copias")?
+    for n in nomes { std.sys.write_text("copias/$n", "velha")? }
+}
+
+priv fn existe(nome: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.exists("copias/$nome")? }
+
+test "a copia de antes da versao nunca toma o lugar de outra" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+        std.sys.write_text("banco.db", "dados")?
+        por_copias(["t-antes-da-versao-2.db"])?
+        assert copiar_antes_da_versao(copias_de_teste(), 2)? == "copias/t-antes-da-versao-2-copia-2.db"
+        assert copiar_antes_da_versao(copias_de_teste(), 2)? == "copias/t-antes-da-versao-2-copia-3.db"
+        assert std.sys.Fs.read_text("copias/t-antes-da-versao-2.db")? == "velha"
+        assert std.sys.Fs.read_text("copias/t-antes-da-versao-2-copia-2.db")? == "dados"
+        assert std.sys.Fs.read_text("copias/t-antes-da-versao-2-copia-3.db")? == "dados"
+    }
+}
+
+test "banco ausente ou vazio com copia e' banco que sumiu" {
+    provide { std.sys.MemFs } {
+        let c = copias_de_teste()
+        assert !banco_sumiu(c)?
+        por_copias(["x-2020-01-01.db", "x-antes-da-versao-2.db", "t-2020-01-01.parte", "t-outra.db"])?
+        assert !banco_sumiu(c)?
+        // so' a de antes da versao (a do dia pode estar desligada): tambem e' copia de um banco que existiu
+        por_copias(["t-antes-da-versao-2.db"])?
+        assert banco_sumiu(c)?
+        std.sys.Fs.remove("copias/t-antes-da-versao-2.db")?
+        por_copias(["t-2020-01-01.db"])?
+        assert banco_sumiu(c)?
+        std.sys.write_text("banco.db", "")?
+        assert banco_sumiu(c)?
+        std.sys.write_text("banco.db", "dados")?
+        assert !banco_sumiu(c)?
+    }
+}
+
+test "copia com data que ainda nao chegou nao conta e nao se apaga" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+        preparar_banco()?
+        no_meio_de_2021()
+        std.sys.write_text("banco.db", "dados")?
+        for d in 1..8 { por_copias(["t-2999-01-0$d.db"])? }
+        let c = copias_de_teste()
+        assert ultima_copia(c)?.is_none()
+        copia_do_dia(c)?
+        assert ultima_copia(c)? == Option.Some("2021-06-15")
+        for d in 1..8 { assert existe("t-2999-01-0$d.db")? }
+        assert existe("t-2021-06-15.db")?
+    }
+}
+
+test "quantas guardar que este programa nao conhece nao apaga nenhuma" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+        preparar_banco()?
+        no_meio_de_2021()
+        std.sys.write_text("banco.db", "dados")?
+        for d in 10..30 { por_copias(["t-2020-01-$d.db"])? }
+        assert copias_guardadas()? == Option.Some(7)
+        let _ = sql"UPDATE parametros SET valor = '60' WHERE chave = 'copias_guardadas'".exec()?
+        assert copias_guardadas()?.is_none()
+        copia_do_dia(copias_de_teste())?
+        for d in 10..30 { assert existe("t-2020-01-$d.db")? }
+        assert existe("t-2021-06-15.db")?
+    }
+}
+
+test "o pedaco de uma copia interrompida sai na proxima, e o de outro nome fica" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+        preparar_banco()?
+        no_meio_de_2021()
+        std.sys.write_text("banco.db", "dados")?
+        let alheios = ["x-2020-01-01.parte", "t-outra.parte", "t-2020-01-01.parte.txt"]
+        por_copias(alheios)?
+        por_copias(["t-2020-01-01.parte", "t-antes-da-versao-2.parte", "t-antes-da-versao-2-copia-2.parte"])?
+        copia_do_dia(copias_de_teste())?
+        for a in alheios { assert existe(a)? }
+        assert !existe("t-2020-01-01.parte")? && !existe("t-antes-da-versao-2.parte")? && !existe("t-antes-da-versao-2-copia-2.parte")?
+    }
+}
+
+test "mudanca de estrutura que falha nao acumula copia" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+        std.sys.write_text("banco.db", "dados")?
+        let _ = sql.migrate([sql.Migration { version: 1, name: "inicio", up: ESTRUTURA }])?
+        let _ = sql"CREATE TABLE chaves_excluidas (outra INTEGER)".exec()?
+        let c = copias_de_teste()
+        for _i in 0..3 {
+            let falha = try { try { let _ = preparar_com_copia(c)?; "" } catch { std.sys.IoError { .. } => "arquivo", _ => ? } } catch { e => "$e" }
+            assert falha.starts_with("Error.")
+            assert versao_gravada()? == 1
+            assert std.sys.Fs.list("copias")?.is_empty()
+        }
+        let _ = sql"DROP TABLE chaves_excluidas".exec()?
+        assert preparar_com_copia(c)? == 1
+        assert versao_gravada()? == 2
+        assert std.sys.Fs.read_text("copias/t-antes-da-versao-2.db")? == "dados"
+        // ja' na versao do programa: nada a copiar
+        assert preparar_com_copia(c)? == 2
+        assert std.sys.Fs.list("copias")?.len() == 1
+    }
+}
+
+/// Banco de verdade, em arquivo: o que foi gravado e ainda esta' no `-wal` tem de ir junto na copia.
+test "a copia leva o que esta' no banco, inclusive o que ainda esta' no -wal" {
+    provide { std.sys.Host } {
+        // `keep`: a pasta se apaga no fim; um teste que falha a deixa para olhar
+        let pasta = std.r#test.TempDir.with_prefix("mockcf")?.keep()
+        let c = Copias { banco: std.path.join(pasta, "t.db"), pasta: std.path.join(pasta, "copias"), nome: "t" }
+        provide { sql.sqlite.Open(c.banco, .{}) } {
+            preparar_banco()?
+            let _ = copiar_antes_da_versao(c, 2)?
+            let _ = criar_contato(um_contato("Zz Depois", .None, .None))?
+            let _ = copiar_antes_da_versao(c, 2)?
+            copia_do_dia(c)?
+            assert ultima_copia(c)?.is_some()
+        }
+        let copia = std.path.join(pasta, "volta.db")
+        let _ = std.sys.Fs.copy_file(std.path.join(c.pasta, "t-antes-da-versao-2-copia-2.db"), copia)?
+        provide { sql.sqlite.Open(copia, .{}) } {
+            preparar_banco()?
+            assert sql"SELECT COUNT(*) FROM contatos".scalar<i64>()? == 46
+        }
+        std.sys.Fs.remove_tree(pasta)?
+    }
+}
+
+test "banco ocupado se diz, em vez de erro interno" {
+    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs, std.sys.Random.Fixed, std.sys.Stdio.Null } {
+        preparar_banco()?
+        provide { App.Mock(Tela { arquivos: [] }, copias_de_teste()) } {
+            let pedido = "GET /api/v1/contatos HTTP/1.1\nHost: 127.0.0.1\n\n"
+            // a transacao aberta aqui segura a unica conexao
+            let preso = sql.tx_write { mut tx =>
+                let _ = tx.scalar<i64>(sql"SELECT 1")?
+                status_de(pedido)
+            }?
+            assert preso == 503
+            assert status_de(pedido) == 200
+        }
     }
 }

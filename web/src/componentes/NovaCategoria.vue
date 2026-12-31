@@ -20,7 +20,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { ErroApi, pedir, textoDoErro, type Categoria, type Cor } from "@/api/cliente";
+import { chaveGasta, ErroApi, pedir, textoDoErro, type Categoria, type Cor } from "@/api/cliente";
 import { CORES } from "./valores";
 
 const props = defineProps<{ nome: string }>();
@@ -52,7 +52,7 @@ async function salvar(): Promise<void> {
   } catch (e) {
     erro.value = textoDoErro(e);
     // já avisada, a pessoa pode salvar de novo: vale como outro cadastro
-    if (e instanceof ErroApi && e.codigo === "chave_usada") chave = crypto.randomUUID();
+    if (e instanceof ErroApi && chaveGasta(e.codigo)) chave = crypto.randomUUID();
   } finally {
     gravando.value = false;
   }

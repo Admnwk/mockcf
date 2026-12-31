@@ -196,7 +196,7 @@
       "status": 200,
       "confere": {
         "": {
-          "$tamanho": 4
+          "$tamanho": 6
         },
         "/0/chave": "empresa_nome",
         "/0/guia": "Empresa",
@@ -251,7 +251,40 @@
           }
         ],
         "/3/padrao": "escuro",
-        "/3/valor": "escuro"
+        "/3/valor": "escuro",
+        "/4/chave": "copia_diaria",
+        "/4/guia": "Cópia do banco",
+        "/4/titulo": "Cópia diária",
+        "/4/explicacao": "Uma vez por dia de uso, guarda uma cópia do banco na pasta \"copias\", ao lado dele.",
+        "/4/tipo": "liga",
+        "/4/opcoes": [],
+        "/4/padrao": "sim",
+        "/4/valor": "sim",
+        "/5/chave": "copias_guardadas",
+        "/5/guia": "Cópia do banco",
+        "/5/titulo": "Cópias guardadas",
+        "/5/explicacao": "De quantos dias ficam as cópias. Quando entra uma nova, a mais velha que passa da conta é apagada.",
+        "/5/tipo": "opcao",
+        "/5/opcoes": [
+          {
+            "valor": "3",
+            "rotulo": "3"
+          },
+          {
+            "valor": "7",
+            "rotulo": "7"
+          },
+          {
+            "valor": "15",
+            "rotulo": "15"
+          },
+          {
+            "valor": "30",
+            "rotulo": "30"
+          }
+        ],
+        "/5/padrao": "7",
+        "/5/valor": "7"
       }
     },
     {

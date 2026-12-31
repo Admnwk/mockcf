@@ -10,7 +10,7 @@ from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, [], cond, eqb, false, leb, length, not, true, ℕ, ◌&&◌, ◌++◌, ◌-◌, ◌||◌, ◌∷◌,
     ◌≡◌, ◌≢◌, ◌⊎◌
 from Rattle.texto.types use tabelas-DIGITOS, tabelas-PONTUACAO, tabelas-UFS
-from native.List use get_elem?, get_or
+from native.List use drop, get_elem?, get_or
 
 abbrev pub digito : ℕ → Bool
 digito c = em tabelas-DIGITOS c
@@ -34,15 +34,27 @@ abbrev pub se_houver : Option (List ℕ) → (List ℕ → Bool) → Option (Lis
 se_houver None _ = None
 se_houver (Some d) serve = cond (serve d) (Some d) None
 
+-- O 55 da frente e' o codigo do Brasil so' quando o que sobra tem o tamanho de DDD e numero.
+abbrev pub traz_pais : List ℕ → Bool
+traz_pais d = (eqb (length d) 12 || eqb (length d) 13) && eqb (get_or d 0 0) 53 && eqb (get_or d 1 0) 53
+
+abbrev pub sem_pais : List ℕ → List ℕ
+sem_pais d = cond (traz_pais d) (drop 2 d) d
+
+abbrev pub so_nacional : Option (List ℕ) → Option (List ℕ)
+so_nacional None = None
+so_nacional (Some d) = Some (sem_pais d)
+
 abbrev pub serve_telefone : List ℕ → Bool
-serve_telefone d = (eqb (length d) 10 || eqb (length d) 11) && not (eqb (get_or d 0 0) 48)
+serve_telefone d = (eqb (length d) 10 || eqb (length d) 11) && not (eqb (get_or d 0 0) 48) && not (eqb (get_or d 1 0) 48)
 
 abbrev pub telefone : List ℕ → Option (List ℕ)
-telefone texto = cond (eqb (length texto) 0) (Some []) (se_houver (numerica texto) serve_telefone)
+telefone texto = cond (eqb (length texto) 0) (Some []) (se_houver (so_nacional (numerica texto)) serve_telefone)
 
 abbrev pub ETelefone : List ℕ → Type 0
 ETelefone d = (d ≡ [])
-    ⊎ ((todos_digitos d ≡ true) × ((length d ≡ 10) ⊎ (length d ≡ 11)) × (get_elem? d 0 ≢ Some 48))
+    ⊎ ((todos_digitos d ≡ true) × ((length d ≡ 10) ⊎ (length d ≡ 11))
+        × (get_elem? d 0 ≢ Some 48) × (get_elem? d 1 ≢ Some 48))
 
 abbrev pub cep : List ℕ → Option (List ℕ)
 cep texto = cond (eqb (length texto) 0) (Some []) (se_houver (numerica texto) (λ d. eqb (length d) 8))

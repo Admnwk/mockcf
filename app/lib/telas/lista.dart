@@ -193,12 +193,7 @@ class _ListaState extends State<Lista> {
     if (!mounted) return;
     String recado;
     try {
-      await _estado.nucleo.excluir(
-        cadastro: widget.cadastro,
-        id: r.id,
-        rev: r.rev,
-      );
-      recado = 'Excluído: ${r.nome}.';
+      recado = await excluirRegistro(_estado.nucleo, widget.cadastro, r);
     } catch (e) {
       recado = textoDoErro(e);
     }

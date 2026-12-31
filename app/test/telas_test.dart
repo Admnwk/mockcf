@@ -220,11 +220,11 @@ void main() {
 
   testWidgets('banco que não abre mostra o recado e tenta de novo', (t) async {
     late Directory pasta;
-    late Directory intrusa;
+    late File estragado;
     await t.runAsync(() async {
       pasta = await Directory.systemTemp.createTemp('mockcf');
-      // uma pasta no lugar do arquivo de trava
-      intrusa = await Directory('${pasta.path}/mockcf.trava').create();
+      estragado = await File('${pasta.path}/mockcf.db')
+          .writeAsString("isto não é um banco" * 500);
     });
     await t.pumpWidget(Aplicativo(pasta: () async => pasta.path));
     Future<void> ate(bool Function() pronto) async {
@@ -239,13 +239,28 @@ void main() {
 
     await ate(() => chave('tentar').evaluate().isNotEmpty);
     expect(
-      find.text('Não foi possível gravar ou ler os dados.'),
+      find.textContaining('O arquivo do banco está estragado, e o aplicativo'),
       findsOneWidget,
     );
-    expect(find.textContaining('trava'), findsNothing);
-    await t.runAsync(() => intrusa.delete());
+    expect(find.textContaining('not a database'), findsNothing);
+    await t.runAsync(() => estragado.delete());
     await t.tap(chave('tentar'));
     await ate(() => chave('linha-0').evaluate().isNotEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('banco mais novo não oferece tentar de novo', (t) async {
+    const recado = 'Este banco é de uma versão mais nova do programa.';
+    await t.pumpWidget(
+      Aplicativo(
+        pasta: () async => 'x',
+        abrir: (_) async =>
+            throw const Falha(codigo: 'banco_mais_novo', mensagem: recado),
+      ),
+    );
+    await t.pump();
+    expect(find.text(recado), findsOneWidget);
+    expect(chave('tentar'), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
 

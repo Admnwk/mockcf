@@ -8,7 +8,9 @@
 mod banco;
 pub mod categoria;
 pub mod cep;
+mod chave;
 pub mod contato;
+mod copia;
 pub mod dicionario;
 mod erro;
 pub mod mascara;

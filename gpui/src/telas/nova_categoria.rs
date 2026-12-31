@@ -132,7 +132,7 @@ impl NovaCategoria {
                     }
                     Err(f) => {
                         // ja' avisada, a pessoa pode salvar de novo: vale como outro cadastro
-                        if f.codigo == "chave_usada" {
+                        if f.chave_gasta() {
                             this.chave = sortear_chave();
                         }
                         this.erro = Some(f.mensagem);

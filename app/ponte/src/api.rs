@@ -33,13 +33,25 @@ impl Falha {
     }
 }
 
+/// No aparelho ninguem alcanca a pasta do banco: o recado do nucleo, que manda trocar o arquivo, nao serve aqui.
+fn recado(e: &Erro) -> String {
+    let houve = match e {
+        Erro::Estragado(_) => "O arquivo do banco está estragado",
+        Erro::Sumiu => "O arquivo do banco sumiu",
+        _ => return e.to_string(),
+    };
+    format!(
+        "{houve}, e o aplicativo ainda não sabe voltar uma cópia. Limpar os dados dele, nas configurações do aparelho, começa do zero e apaga também as cópias."
+    )
+}
+
 impl From<Erro> for Falha {
     fn from(e: Erro) -> Self {
         Self {
             codigo: e.codigo().to_owned(),
             campo: e.campo().map(str::to_owned),
-            mensagem: e.to_string(),
-            detalhe: (e.codigo() == "erro_interno").then(|| com_causa(&e)),
+            mensagem: recado(&e),
+            detalhe: e.do_banco().then(|| com_causa(&e)),
         }
     }
 }
@@ -53,6 +65,12 @@ fn com_causa(e: &dyn std::error::Error) -> String {
         causa = c.source();
     }
     texto
+}
+
+/// Roda sozinha quando a ponte abre: a falha que nao tem tela, como a da copia do dia, vai para o registro do aparelho.
+#[frb(init)]
+pub fn ligar_registro() {
+    flutter_rust_bridge::setup_log_to_console(log::LevelFilter::Warn);
 }
 
 // ---------------------------------------------------------------- a descricao dos cadastros
@@ -295,6 +313,8 @@ pub struct Resumo {
     pub contatos: i64,
     pub ativos: i64,
     pub categorias: i64,
+    /// O dia da copia mais nova do banco, como `2026-12-31`.
+    pub ultima_copia: Option<String>,
 }
 
 fn em_json(v: impl Serialize) -> Result<String, Falha> {
@@ -468,6 +488,7 @@ impl Nucleo {
             contatos: r.contatos,
             ativos: r.ativos,
             categorias: r.categorias,
+            ultima_copia: r.ultima_copia,
         })
     }
 }
@@ -480,15 +501,20 @@ mod testes {
     #[tokio::test]
     async fn banco_que_nao_abre_explica_sem_vazar() {
         let pasta = tempfile::tempdir().unwrap();
-        // uma pasta no lugar do arquivo de trava
-        std::fs::create_dir(pasta.path().join("mockcf.trava")).unwrap();
+        std::fs::write(
+            pasta.path().join("mockcf.db"),
+            "isto nao e' um banco".repeat(500),
+        )
+        .unwrap();
         let f = Nucleo::abrir(pasta.path().to_str().unwrap().to_owned())
             .await
             .err()
             .unwrap();
-        assert_eq!(f.codigo, "erro_interno");
-        assert_eq!(f.mensagem, "Não foi possível gravar ou ler os dados.");
-        assert!(f.detalhe.unwrap().len() > f.mensagem.len());
+        assert_eq!(f.codigo, "banco_estragado");
+        assert!(!f.mensagem.contains("not a database"), "{}", f.mensagem);
+        // no aparelho nao ha' como trocar o arquivo: o recado nao pode mandar
+        assert!(!f.mensagem.contains("-wal"), "{}", f.mensagem);
+        assert!(f.detalhe.unwrap().contains("not a database"));
     }
 
     #[tokio::test]

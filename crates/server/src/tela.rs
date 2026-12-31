@@ -11,6 +11,7 @@ use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 use rust_embed::RustEmbed;
 
+use crate::api::metodo_recusado;
 use crate::erro::Falha;
 
 #[derive(RustEmbed)]
@@ -26,6 +27,7 @@ pub(crate) fn rotas() -> Router {
         .route("/app", get(|| async { Redirect::to("/app/") }))
         .route("/app/", get(pagina))
         .route("/app/{*arquivo}", get(arquivo))
+        .method_not_allowed_fallback(metodo_recusado)
         .fallback(|| async {
             Falha::nova(
                 StatusCode::NOT_FOUND,

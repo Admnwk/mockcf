@@ -321,13 +321,12 @@ impl Lista {
     }
 
     fn excluir_ja(&mut self, r: &Registro, window: &mut Window, cx: &mut Context<Self>) {
-        let nome = r.nome().to_owned();
-        let pedido = self.servicos.excluir(self.qual, r.id(), r.rev());
+        let pedido = self.servicos.excluir(self.qual, r);
         // solta: a exclusao termina e avisa mesmo se a pessoa for para outra tela
         cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
             na_tela(cx.update(|window, cx| match r {
-                Ok(()) => avisar_certo(format!("Excluído: {nome}."), window, cx),
+                Ok(recado) => avisar_certo(recado, window, cx),
                 Err(f) => avisar_erro(f.mensagem, window, cx),
             }));
             na_tela(this.update_in(cx, |this, window, cx| this.ler(window, cx)));

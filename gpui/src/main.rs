@@ -33,6 +33,7 @@ mod programa {
     use mockcf_gpui::telas;
     use tracing_subscriber::Layer as _;
     use tracing_subscriber::filter::Targets;
+    use tracing_subscriber::fmt::time::ChronoLocal;
     use tracing_subscriber::layer::SubscriberExt as _;
     use tracing_subscriber::util::SubscriberInitExt as _;
 
@@ -49,7 +50,8 @@ mod programa {
                     .ok_or_else(|| Falha::interna("o programa nao tem pasta"))?;
                 Ok(pasta.join("dados"))
             }
-            (Some(a), Some(pasta), None) if a == "--dados" => Ok(pasta.into()),
+            // sem nome, a pasta seria a atual, e o banco nasceria la' sem ninguem saber
+            (Some(a), Some(pasta), None) if a == "--dados" && !pasta.is_empty() => Ok(pasta.into()),
             _ => Err(Falha::uso()),
         }
     }
@@ -79,6 +81,8 @@ mod programa {
                     None => Box::new(io::stderr()),
                 }
             })
+            // a hora deste computador, com o fuso escrito
+            .with_timer(ChronoLocal::new("%Y-%m-%d %H:%M:%S%.3f %:z".to_owned()))
             .with_ansi(false);
         tracing_subscriber::registry()
             .with(saida.with_filter(filtro))
@@ -154,6 +158,7 @@ mod programa {
             for errado in [
                 &["--xyz"][..],
                 &["--dados"],
+                &["--dados", ""],
                 &["--dados", "a", "b"],
                 &["a", "b"],
             ] {

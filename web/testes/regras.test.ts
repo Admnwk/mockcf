@@ -27,6 +27,11 @@ describe("textos", () => {
     expect(telefoneInteiro("(11) 90000-0001")).toBe("11900000001");
     expect(telefoneInteiro("11 9999-9999 ramal 2")).toBeNull();
     expect(telefoneInteiro("9999-9999")).toBeNull();
+    expect(telefoneInteiro("+55 (11) 90000-0001")).toBe("11900000001");
+    expect(telefoneInteiro("551132510001")).toBe("1132510001");
+    expect(telefoneInteiro("55900000001")).toBe("55900000001");
+    expect(telefoneInteiro("1000000000")).toBeNull();
+    expect(telefoneInteiro("0119000000")).toBeNull();
     expect(cepInteiro("13015-000")).toBe("13015000");
     expect(cepInteiro("13.015-000")).toBe("13015000");
     expect(cepInteiro("13015-000a")).toBeNull();

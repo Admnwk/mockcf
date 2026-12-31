@@ -1,0 +1,150 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// As copias do banco, na pasta `copias` ao lado dele: uma por dia de uso e uma antes de cada mudanca de estrutura. Cada
+/// copia e' um banco inteiro, num arquivo so': para voltar, feche o programa, tire o banco com o `-wal` e o `-shm` dele, e
+/// ponha a copia no lugar.
+///
+/// O SQLite daqui nao tem `VACUUM INTO`: junta o `-wal` ao arquivo e copia o arquivo. So' se copia ao abrir, quando nada
+/// esta' gravando.
+namespace mockcf
+
+/// `banco` e' o arquivo copiado; `nome` e' como o nome de toda copia comeca.
+pub struct Copias { pub banco: str, pub pasta: str, pub nome: str }
+
+priv const ANTES_DA_VERSAO: str = "antes-da-versao-"
+
+/// O miolo de cada arquivo da pasta das copias que e' `{nome}-{miolo}{fim}`. O resto da pasta nao e' nosso.
+priv fn nossos(c: Copias, fim: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let miolos: Vec<str> = []
+    if !std.sys.Fs.exists(c.pasta)? { return miolos }
+    let comeco = "${c.nome}-"
+    for item in std.sys.Fs.list(c.pasta)? {
+        if item.kind is .File && item.name.starts_with(comeco) && item.name.ends_with(fim) {
+            let miolo = item.name[comeco.len()..item.name.len() - fim.len()]
+            miolos.push(miolo.clone())
+        }
+    }
+    miolos
+}
+
+/// O que sobrou de copia que nao terminou. So' o que tem o nosso nome: o `.parte` de outro fica.
+priv fn limpar_partes(c: Copias) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for miolo in nossos(c, ".parte")? {
+        if e_dia(miolo) || miolo.starts_with(ANTES_DA_VERSAO) { std.sys.Fs.remove("${c.pasta}/${c.nome}-$miolo.parte")? }
+    }
+}
+
+/// So' vira copia o que terminou de ser escrito: quem cai no meio deixa um `.parte`, que a proxima apaga.
+priv fn copiar(c: Copias, nome: str) needs { sql.sqlite.Sqlite, std.sys.Fs } fails { std.sys.IoError, sql.Error } {
+    std.sys.Fs.make_dir_all(c.pasta)?
+    limpar_partes(c)?
+    // o que foi gravado por ultimo ainda esta' no `-wal`
+    if sql.sqlite.Sqlite.wal_checkpoint_mode(.Truncate)?.busy != 0 { fail sql.Error.Busy }
+    let parte = "${c.pasta}/$nome.parte"
+    let _ = std.sys.Fs.copy_file(c.banco, parte)?
+    // o conteudo no disco antes do nome: sem isso uma queda de energia deixaria uma copia vazia com nome de boa
+    let fd = std.sys.Fs.open(parte, .ReadWriteCreate)?
+    let no_disco = try std.sys.Fs.sync(fd, .Stable)
+    std.sys.Fs.close(move fd)?
+    no_disco?
+    std.sys.Fs.rename(parte, "${c.pasta}/$nome.db")?
+}
+
+/// Fica guardada: nao entra na conta das copias do dia, e nenhuma toma o lugar de outra. A segunda aparece quando se volta
+/// um banco velho e se abre de novo. Devolve o arquivo feito.
+pub fn copiar_antes_da_versao(c: Copias, versao: i64) -> str needs { sql.sqlite.Sqlite, std.sys.Fs } fails { std.sys.IoError, sql.Error } {
+    let base = "${c.nome}-$ANTES_DA_VERSAO$versao"
+    let nome = base.clone()
+    let outra: u64 = 1
+    while std.sys.Fs.exists("${c.pasta}/$nome.db")? {
+        outra += 1
+        nome = "$base-copia-$outra"
+    }
+    copiar(c, nome)?
+    "${c.pasta}/$nome.db"
+}
+
+/// Deixa o banco pronto, com a copia de antes quando a estrutura vai mudar. Devolve a versao que ele tinha; 0: nasceu agora.
+pub fn preparar_com_copia(c: Copias) -> i64 needs { sql.Db, sql.sqlite.Sqlite, std.sys.Fs } fails { std.sys.IoError, sql.Error } {
+    let antes = versao_gravada()?
+    let feita: Option<str> = if antes > 0 && antes < ULTIMA_VERSAO { .Some(copiar_antes_da_versao(c, ULTIMA_VERSAO)?) } else { .None }
+    try { preparar_banco()? } catch {
+        e => {
+            // a estrutura ficou como estava: a copia e' igual ao banco, e cada nova tentativa deixaria mais uma
+            if feita is .Some(arquivo) { if versao_gravada()? == antes { std.sys.Fs.remove(arquivo)? } }
+            fail e
+        }
+    }
+    antes
+}
+
+/// `AAAA-MM-DD`: nesta forma, a ordem do texto e' a do tempo.
+priv fn e_dia(s: str) -> bool {
+    if s.len() != 10 { return false }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if i == 4 || i == 7 {
+            if b != '-' { return false }
+        } else if b < '0' || b > '9' {
+            return false
+        }
+    }
+    true
+}
+
+/// Os dias que tem copia, do mais velho ao mais novo. So' o nome exato conta: o resto da pasta nao e' nosso.
+priv fn dias_com_copia(c: Copias) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dias = nossos(c, ".db")?
+    dias.retain({ d => e_dia(d) })
+    dias.sort()
+    dias
+}
+
+/// Os dias ate' `hoje`. O relogio pode ter andado adiantado: a copia com data que ainda nao chegou nao e' a ultima, nao
+/// toma a vez de outra e nao se apaga.
+priv fn dias_ate(c: Copias, hoje: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dias = dias_com_copia(c)?
+    dias.retain({ d => d <= hoje })
+    dias
+}
+
+/// O dia da copia mais nova, como `2026-12-31`.
+pub fn ultima_copia(c: Copias) -> Option<str> needs { sql.Db, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, sql.Error } {
+    let dias = dias_ate(c, hoje()?)?
+    if dias.is_empty() { .None } else { .Some(dias[dias.len() - 1].clone()) }
+}
+
+/// Nao ha' banco (ou o arquivo esta' sem nada dentro), mas ha' copia, de qualquer tipo, de um que ja' existiu aqui. Nascer
+/// de novo, so' com o exemplo, esconderia a perda, e as copias boas sairiam uma a uma para dar lugar as dele.
+pub fn banco_sumiu(c: Copias) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    if std.sys.Fs.exists(c.banco)? {
+        let s = std.sys.Fs.stat(c.banco)?
+        if !(s.kind is .File) || s.len > 0 { return false }
+    }
+    nossos(c, ".db")?.any({ m => e_dia(m) || m.starts_with(ANTES_DA_VERSAO) })
+}
+
+/// A data local; se o sistema nao souber o fuso, a de Greenwich.
+priv fn hoje() -> str needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    let agora = std.sys.Clock.wall()
+    let fuso = try { std.sys.Clock.zone_offset(agora)? } catch { std.sys.IoError { .. } => 0 }
+    let segundos = agora.ns / 1_000_000_000 + fuso
+    sql"SELECT strftime('%Y-%m-%d', $segundos, 'unixepoch')".scalar<str>()?
+}
+
+/// A copia de hoje, se esta' ligada e ainda nao saiu; as mais velhas que passam da conta se apagam depois dela.
+pub fn copia_do_dia(c: Copias) needs { sql.Db, sql.sqlite.Sqlite, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, sql.Error } {
+    if valor_em_uso("copia_diaria")? != "sim" { return }
+    let dia = hoje()?
+    let dias = dias_ate(c, dia)?
+    if dias.contains(dia) { return }
+    copiar(c, "${c.nome}-$dia")?
+    // hoje e' o maior dos que ficaram: a ordem se mantem
+    dias.push(dia.clone())
+    // sem saber quantas guardar, nenhuma se apaga
+    let .Some(quantas) = copias_guardadas()? else { return }
+    if dias.len() <= quantas { return }
+    for i in 0..dias.len() - quantas { std.sys.Fs.remove("${c.pasta}/${c.nome}-${dias[i]}.db")? }
+}

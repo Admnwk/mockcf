@@ -61,7 +61,9 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
       RustLibWire.fromExternalLibrary;
 
   @override
-  Future<void> executeRustInitializers() async {}
+  Future<void> executeRustInitializers() async {
+    await api.crateApiLigarRegistro();
+  }
 
   @override
   ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig =>
@@ -71,7 +73,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -1045125077;
+  int get rustContentHash => 1805323320;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -144,6 +146,8 @@ abstract class RustLibApi extends BaseApi {
   String crateApiFormatarCep({required String digitos});
 
   String crateApiFormatarTelefone({required String digitos});
+
+  Future<void> crateApiLigarRegistro();
 
   PlatformInt64 crateApiPaginaDaPosicao({
     required PlatformInt64 posicao,
@@ -712,6 +716,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<void> crateApiLigarRegistro() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiLigarRegistroConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLigarRegistroConstMeta =>
+      const TaskConstMeta(debugName: "ligar_registro", argNames: []);
+
+  @override
   PlatformInt64 crateApiPaginaDaPosicao({
     required PlatformInt64 posicao,
     required PlatformInt64 porPagina,
@@ -722,7 +753,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_i_64(posicao, serializer);
           sse_encode_i_64(porPagina, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_i_64,
@@ -748,7 +779,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(campo, serializer);
           sse_encode_String(sufixo, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -773,7 +804,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(texto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -795,7 +826,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1091,12 +1122,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Resumo dco_decode_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Resumo(
       contatos: dco_decode_i_64(arr[0]),
       ativos: dco_decode_i_64(arr[1]),
       categorias: dco_decode_i_64(arr[2]),
+      ultimaCopia: dco_decode_opt_String(arr[3]),
     );
   }
 
@@ -1503,10 +1535,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_contatos = sse_decode_i_64(deserializer);
     var var_ativos = sse_decode_i_64(deserializer);
     var var_categorias = sse_decode_i_64(deserializer);
+    var var_ultimaCopia = sse_decode_opt_String(deserializer);
     return Resumo(
       contatos: var_contatos,
       ativos: var_ativos,
       categorias: var_categorias,
+      ultimaCopia: var_ultimaCopia,
     );
   }
 
@@ -1850,6 +1884,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.contatos, serializer);
     sse_encode_i_64(self.ativos, serializer);
     sse_encode_i_64(self.categorias, serializer);
+    sse_encode_opt_String(self.ultimaCopia, serializer);
   }
 
   @protected

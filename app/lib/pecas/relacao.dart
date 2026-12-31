@@ -232,7 +232,7 @@ class _NovaCategoriaState extends State<_NovaCategoria> {
       if (mounted) Navigator.pop(context, nova);
     } catch (e) {
       // já avisada, a pessoa pode salvar de novo: vale como outro cadastro
-      if (codigoDoErro(e) == 'chave_usada') _chave = novaChave();
+      if (chaveGasta(codigoDoErro(e))) _chave = novaChave();
       final texto = textoDoErro(e);
       if (!mounted) return;
       setState(() {

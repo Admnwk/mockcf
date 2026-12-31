@@ -159,6 +159,53 @@
       }
     },
     {
+      "faz": "DDD com zero no fim nao existe",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Um",
+        "telefone": "1000000000",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "telefone_invalido",
+        "/erro/campo": "telefone"
+      }
+    },
+    {
+      "faz": "o 55 do Brasil sai",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Do Brasil",
+        "telefone": "+55 (11) 90000-0001",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "confere": {
+        "/telefone": "11900000001"
+      },
+      "guarda": {
+        "br": "/id"
+      }
+    },
+    {
+      "faz": "limpa o do Brasil",
+      "pede": "DELETE /contatos/{br}?rev=1",
+      "status": 204
+    },
+    {
       "faz": "CEP curto",
       "pede": "POST /contatos",
       "corpo": {
@@ -560,7 +607,7 @@
       },
       "status": 413,
       "confere": {
-        "/erro/codigo": "pedido_invalido"
+        "/erro/codigo": "pedido_grande"
       }
     },
     {

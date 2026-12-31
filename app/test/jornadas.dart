@@ -239,7 +239,7 @@ void jornadas() {
     await p.digitar('nome', 'Zz Um');
     expect(p.temTexto('pelo menos 2 letras'), isFalse);
     for (final (campo, ruim, recado) in [
-      ('telefone', '123', 'Telefone tem DDD e número, com'),
+      ('telefone', '123', 'Telefone tem DDD'),
       ('cep', '123', 'CEP tem 8 dígitos'),
       ('uf', 'XX', 'UF é a sigla de um estado'),
     ]) {
@@ -325,6 +325,46 @@ void jornadas() {
     await p.digitar('cidade', '');
     await p.salvar();
     expect(await p.procurar('zz resposta'), hasLength(1));
+    await p.voltar();
+    await p.ate('a lista', () => !p.existe('salvar'));
+
+    // gravou, a resposta se perdeu, e o registro foi excluído: ele não volta sozinho
+    await p.abrirNova();
+    await p.digitar('nome', 'Zz Voltou');
+    p.nucleo.depois = (pedido) async {
+      if (pedido == 'salvar') throw falhaProvocada;
+    };
+    await p.tocar('salvar');
+    await p.ateTexto('Falha provocada.');
+    p.nucleo.depois = null;
+    final criado = (await p.procurar('zz voltou')).single;
+    await p.noBanco(
+      (b) => b.excluir(cadastro: 'contatos', id: criado.id, rev: criado.rev),
+    );
+    await p.tocar('salvar');
+    await p.ateTexto('já foi criado e depois excluído');
+    expect(await p.procurar('zz voltou'), isEmpty);
+    await p.tocar('salvar-outro');
+    await p.ateTexto('Salvo.');
+    await p.semRecado();
+    expect(await p.procurar('zz voltou'), hasLength(1));
+
+    // excluiu, e a resposta se perdeu: excluir de novo não é erro
+    p.nucleo.depois = (pedido) async {
+      if (pedido == 'excluir') throw falhaProvocada;
+    };
+    Future<void> excluir() async {
+      await p.tocar('excluir');
+      await p.ate('a pergunta', () => p.existe('confirmar'));
+      await p.tocar('confirmar');
+    }
+
+    await excluir();
+    await p.ateTexto('Falha provocada.');
+    p.nucleo.depois = null;
+    await excluir();
+    await p.ateTexto('Já estava excluído: Zz Voltou.');
+    await p.ate('a lista', () => !p.existe('salvar') && p.existe('linha-0'));
   });
 
   testWidgets('os parâmetros gravam juntos e mudam a tela', (t) async {
@@ -339,13 +379,11 @@ void jornadas() {
     expect(p.temTexto('Salvar 3 mudanças'), isTrue);
 
     // outro programa grava antes: nenhuma das três entra
-    final mascara = (await p.noBanco((b) => b.parametros()))
-        .firstWhere((x) => x.chave == 'mascara_telefone');
+    final linhas = (await p.noBanco((b) => b.parametros()))
+        .firstWhere((x) => x.chave == 'por_pagina');
     await p.noBanco(
       (b) => b.gravarParametros(
-        mudancas: [
-          Mudanca(chave: mascara.chave, valor: 'sim', rev: mascara.rev),
-        ],
+        mudancas: [Mudanca(chave: linhas.chave, valor: '50', rev: linhas.rev)],
       ),
     );
     Future<String> valor(String chave) async =>
@@ -355,7 +393,7 @@ void jornadas() {
     await p.tocar('salvar');
     await p.ateTexto('Alguém mudou os parâmetros antes de você.');
     expect(await valor('empresa_nome'), 'Mock CF');
-    expect(await valor('por_pagina'), '20');
+    expect(await valor('por_pagina'), '50');
     await p.tocar('reler');
     await p.ate('a pergunta', () => p.existe('confirmar'));
     await p.tocar('confirmar');

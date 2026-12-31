@@ -4,7 +4,7 @@
 
 //! As rotas de `/api/v1`. So' leem o pedido, chamam o nucleo e escrevem a resposta.
 
-use axum::extract::{FromRequest, FromRequestParts, State};
+use axum::extract::{FromRequest, FromRequestParts, Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
@@ -15,19 +15,40 @@ use mockcf_core::dicionario::{self, Cadastro};
 use mockcf_core::pagina::{Lista, Vizinhos};
 use mockcf_core::parametro::{self, Mudanca, Parametro};
 use mockcf_core::resumo::{self, Resumo};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use tokio::time::timeout;
 use utoipa::openapi::OpenApi as Documento;
 use utoipa::{IntoParams, OpenApi, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::Estado;
 use crate::erro::{Envelope, Falha};
 use crate::tls::GRUPO;
+use crate::{ESPERA_PEDIDO, Estado};
 
-#[derive(FromRequest)]
-#[from_request(via(Json), rejection(Falha))]
+/// O corpo em JSON, que tem de chegar dentro do prazo.
 struct Corpo<T>(T);
+
+impl<T, S> FromRequest<S> for Corpo<T>
+where
+    T: DeserializeOwned,
+    S: Send + Sync,
+{
+    type Rejection = Falha;
+
+    async fn from_request(pedido: Request, estado: &S) -> Result<Self, Falha> {
+        match timeout(ESPERA_PEDIDO, Json::from_request(pedido, estado)).await {
+            Ok(Ok(Json(corpo))) => Ok(Self(corpo)),
+            Ok(Err(recusa)) => Err(recusa.into()),
+            Err(_) => Err(Falha::nova(
+                StatusCode::REQUEST_TIMEOUT,
+                "pedido_demorado",
+                "O pedido demorou demais para chegar. Tente de novo.",
+            )),
+        }
+    }
+}
 
 #[derive(FromRequestParts)]
 #[from_request(via(axum::extract::Query), rejection(Falha))]
@@ -62,7 +83,7 @@ struct Saude {
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 struct ListaContatos {
-    /// So' numero e pontuacao procura em telefone e CEP; o resto, em nome e cidade, sem ligar para acento.
+    /// Procura em nome e cidade, sem ligar para acento; so' com numero e pontuacao, tambem em telefone e CEP.
     #[serde(default)]
     q: String,
     categoria_id: Option<i64>,
@@ -335,7 +356,7 @@ async fn rota_desconhecida() -> Falha {
     )
 }
 
-async fn metodo_recusado() -> Falha {
+pub(crate) async fn metodo_recusado() -> Falha {
     Falha::nova(
         StatusCode::METHOD_NOT_ALLOWED,
         "metodo_recusado",
@@ -378,4 +399,29 @@ pub(crate) fn rotas(estado: Estado) -> Router {
         .route("/api/{*resto}", axum::routing::any(rota_desconhecida))
         .method_not_allowed_fallback(metodo_recusado)
         .with_state(estado)
+}
+
+#[cfg(test)]
+mod testes {
+    use axum::body::Body;
+
+    use super::*;
+
+    /// O corpo comeca e nao termina: o relogio do teste pula sozinho ate' o prazo.
+    #[tokio::test(start_paused = true)]
+    async fn corpo_que_para_no_meio_e_recusado_no_prazo() {
+        let (_quem_manda, corpo) = tokio::io::duplex(64);
+        let corpo = Body::from_stream(tokio_util::io::ReaderStream::new(corpo));
+        let pedido = Request::post("/")
+            .header("content-type", "application/json")
+            .body(corpo)
+            .unwrap();
+        let inicio = tokio::time::Instant::now();
+        let falha = Corpo::<Vec<Mudanca>>::from_request(pedido, &())
+            .await
+            .err()
+            .unwrap();
+        assert_eq!(falha.codigo, "pedido_demorado");
+        assert_eq!(inicio.elapsed(), ESPERA_PEDIDO);
+    }
 }

@@ -43,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1045125077;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1805323320;
 
 // Section: executor
 
@@ -866,6 +866,40 @@ fn wire__crate__api__formatar_telefone_impl(
         },
     )
 }
+fn wire__crate__api__ligar_registro_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ligar_registro",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Result::<_, ()>::Ok({
+                        crate::api::ligar_registro();
+                    })?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__pagina_da_posicao_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -1340,10 +1374,12 @@ impl SseDecode for crate::api::Resumo {
         let mut var_contatos = <i64>::sse_decode(deserializer);
         let mut var_ativos = <i64>::sse_decode(deserializer);
         let mut var_categorias = <i64>::sse_decode(deserializer);
+        let mut var_ultimaCopia = <Option<String>>::sse_decode(deserializer);
         return crate::api::Resumo {
             contatos: var_contatos,
             ativos: var_ativos,
             categorias: var_categorias,
+            ultima_copia: var_ultimaCopia,
         };
     }
 }
@@ -1446,6 +1482,7 @@ fn pde_ffi_dispatcher_primary_impl(
         10 => wire__crate__api__Nucleo_salvar_impl(port, ptr, rust_vec_len, data_len),
         11 => wire__crate__api__Nucleo_vizinhos_impl(port, ptr, rust_vec_len, data_len),
         15 => wire__crate__api__filtro_default_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__ligar_registro_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1463,10 +1500,10 @@ fn pde_ffi_dispatcher_sync_impl(
         14 => wire__crate__api__chave_busca_impl(ptr, rust_vec_len, data_len),
         16 => wire__crate__api__formatar_cep_impl(ptr, rust_vec_len, data_len),
         17 => wire__crate__api__formatar_telefone_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__pagina_da_posicao_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__par_da_relacao_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__telefone_inteiro_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__versao_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__pagina_da_posicao_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__par_da_relacao_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__telefone_inteiro_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__versao_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1670,6 +1707,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::Resumo {
             self.contatos.into_into_dart().into_dart(),
             self.ativos.into_into_dart().into_dart(),
             self.categorias.into_into_dart().into_dart(),
+            self.ultima_copia.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -1993,6 +2031,7 @@ impl SseEncode for crate::api::Resumo {
         <i64>::sse_encode(self.contatos, serializer);
         <i64>::sse_encode(self.ativos, serializer);
         <i64>::sse_encode(self.categorias, serializer);
+        <Option<String>>::sse_encode(self.ultima_copia, serializer);
     }
 }
 

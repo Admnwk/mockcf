@@ -41,16 +41,23 @@ pub fn limpar(s: &str) -> String {
             limpo.push(c);
         }
     }
-    limpo.split_whitespace().collect::<Vec<_>>().join(" ")
+    um_espaco(&limpo)
+}
+
+/// Um espaco so' entre as palavras e nenhum nas pontas.
+fn um_espaco(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// O texto usado para procurar, ordenar e comparar: limpo, sem acento e em minusculas.
 pub fn chave_busca(s: &str) -> String {
-    limpar(s)
+    let letras: String = limpar(s)
         .nfd()
         .filter(|c| !is_combining_mark(*c) && !juncao(*c))
         .flat_map(char::to_lowercase)
-        .collect()
+        .collect();
+    // um acento solto entre dois espacos sai, e os espacos se encontram
+    um_espaco(&letras)
 }
 
 /// Telefone, CEP e UF, muitas vezes colados de outro lugar: aqui nenhum invisivel tem uso.
@@ -60,6 +67,14 @@ fn sem_juncao(s: &str) -> String {
 
 pub fn so_digitos(s: &str) -> String {
     s.chars().filter(char::is_ascii_digit).collect()
+}
+
+/// Tira o 55 do Brasil quando o que sobra e' DDD e numero: e' assim que o celular copia um telefone.
+pub(crate) fn sem_pais(digitos: &str) -> &str {
+    match digitos.strip_prefix("55") {
+        Some(resto) if matches!(resto.len(), 10 | 11) => resto,
+        _ => digitos,
+    }
 }
 
 /// Os digitos da busca quando ela so' tem numero e pontuacao de telefone ou CEP; `None` quando e' texto.
@@ -116,12 +131,14 @@ pub fn telefone(s: &str) -> Resultado<String> {
     if s.is_empty() {
         return Ok(s);
     }
-    match busca_numerica(&s) {
-        Some(d) if matches!(d.len(), 10 | 11) && !d.starts_with('0') => Ok(d),
+    let digitos = busca_numerica(&s);
+    match digitos.as_deref().map(sem_pais) {
+        // o DDD vai de 11 a 99, e nenhum tem zero
+        Some(d) if matches!(d.len(), 10 | 11) && !d[..2].contains('0') => Ok(d.to_owned()),
         _ => Err(Erro::invalido(
             "telefone",
             "telefone_invalido",
-            "Telefone tem DDD e número, com 10 ou 11 dígitos.",
+            "Telefone tem DDD (de 11 a 99, sem zero) e número: 10 ou 11 dígitos.",
         )),
     }
 }

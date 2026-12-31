@@ -4,8 +4,10 @@
 [package]
 name = "mockcf-ponte"
 description = "Liga o aplicativo de celular ao nucleo do mockcf: so' traduz, nao decide."
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
+# Antes desta versao, travar um arquivo no Android responde "nao suportado", e o banco nunca abriria.
+rust-version = "1.98"
 license = "MPL-2.0"
 authors = ["Os autores do mockcf"]
 repository = "https://github.com/Admnwk/mockcf"
@@ -16,9 +18,12 @@ crate-type = ["cdylib", "lib"]
 
 [dependencies]
 flutter_rust_bridge = "=2.12.0"
+log = "0.4"
 mockcf-core = { path = "../../crates/core" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+# So' pela opcao: o que o nucleo registra passa para o `log`, que escreve no registro do aparelho.
+tracing = { version = "0.1", features = ["log"] }
 
 [dev-dependencies]
 tempfile = "3"

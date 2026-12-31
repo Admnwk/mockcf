@@ -8,7 +8,11 @@
       "confere": {
         "/0/chave": "empresa_nome",
         "/1/chave": "por_pagina",
-        "/3/chave": "tema_padrao"
+        "/3/chave": "tema_padrao",
+        "/4/chave": "copia_diaria",
+        "/4/valor": "sim",
+        "/5/chave": "copias_guardadas",
+        "/5/valor": "7"
       },
       "guarda": {
         "r0": "/0/rev",
@@ -40,6 +44,42 @@
       "guarda": {
         "n0": "/0/rev",
         "n1": "/1/rev"
+      }
+    },
+    {
+      "faz": "a resposta se perdeu: gravar os dois de novo da' certo",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "empresa_nome",
+          "valor": "Zz Empresa",
+          "rev": "$r0"
+        },
+        {
+          "chave": "por_pagina",
+          "valor": "10",
+          "rev": "$r1"
+        }
+      ],
+      "status": 200,
+      "confere": {
+        "/0/rev": "$n0",
+        "/1/rev": "$n1"
+      }
+    },
+    {
+      "faz": "gravar o que ja' vale nao sobe a versao",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "por_pagina",
+          "valor": "10",
+          "rev": "$n1"
+        }
+      ],
+      "status": 200,
+      "confere": {
+        "/1/rev": "$n1"
       }
     },
     {
