@@ -133,6 +133,8 @@ mod testes {
         p.guardar_tema(true).unwrap();
         assert!(std::fs::read_to_string(&velho).unwrap().contains("false"));
         assert_eq!(Preferencias::ler(pasta.path()).tema_escuro(), Some(true));
+        // trocado de lugar, e nao copiado por cima: do pedaco nao sobra nada
+        assert_eq!(std::fs::read_dir(pasta.path()).unwrap().count(), 2);
         std::fs::remove_file(velho).unwrap();
         // e, sem poder trocar, nao sobra pedaco
         std::fs::remove_file(pasta.path().join("janela.json")).unwrap();

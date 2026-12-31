@@ -679,6 +679,12 @@ fn excluir_confere_a_versao(cx: &mut TestAppContext) {
     p.ate("a versao atual", |w, _| {
         w.find("nome").value() == Some("Abel Mudou Mais")
     });
+    // depois da recusa, a ficha que salva diz que salva
+    let ficha = p.ficha();
+    p.digitar("cidade", "Olinda");
+    p.sem_esperar(|w, cx| w.press("ctrl-s", cx));
+    p.sem_esperar(|_, cx| assert_eq!(ficha.read(cx).fazendo(), Some("salvando")));
+    p.ate("salvar", |_, cx| ficha.read(cx).fazendo().is_none());
     p.clicar("excluir");
     p.clicar("confirmar");
     p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
@@ -725,12 +731,6 @@ fn a_janela_espera_a_exclusao_para_fechar(cx: &mut TestAppContext) {
         assert!(!raiz.update(cx, |r, cx| r.pode_fechar(w, cx)));
     });
     p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
-    // recusada, a ficha volta a dizer que salva quando salva
-    p.abrir_linha(0);
-    let ficha = p.ficha();
-    p.digitar("cidade", "Olinda");
-    p.sem_esperar(|w, cx| w.press("ctrl-s", cx));
-    p.sem_esperar(|_, cx| assert_eq!(ficha.read(cx).fazendo(), Some("salvando")));
 }
 
 /// O X da janela, muitas vezes: uma pergunta so', e uma resposta a fecha.
