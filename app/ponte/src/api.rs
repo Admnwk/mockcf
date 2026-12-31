@@ -33,12 +33,24 @@ impl Falha {
     }
 }
 
+/// No aparelho ninguem alcanca a pasta do banco: o recado do nucleo, que manda trocar o arquivo, nao serve aqui.
+fn recado(e: &Erro) -> String {
+    let houve = match e {
+        Erro::Estragado(_) => "O arquivo do banco está estragado",
+        Erro::Sumiu => "O arquivo do banco sumiu",
+        _ => return e.to_string(),
+    };
+    format!(
+        "{houve}, e o aplicativo ainda não sabe voltar uma cópia. Limpar os dados dele, nas configurações do aparelho, começa do zero e apaga também as cópias."
+    )
+}
+
 impl From<Erro> for Falha {
     fn from(e: Erro) -> Self {
         Self {
             codigo: e.codigo().to_owned(),
             campo: e.campo().map(str::to_owned),
-            mensagem: e.to_string(),
+            mensagem: recado(&e),
             detalhe: e.do_banco().then(|| com_causa(&e)),
         }
     }
@@ -500,7 +512,9 @@ mod testes {
             .unwrap();
         assert_eq!(f.codigo, "banco_estragado");
         assert!(!f.mensagem.contains("not a database"), "{}", f.mensagem);
-        assert!(f.detalhe.unwrap().len() > f.mensagem.len());
+        // no aparelho nao ha' como trocar o arquivo: o recado nao pode mandar
+        assert!(!f.mensagem.contains("-wal"), "{}", f.mensagem);
+        assert!(f.detalhe.unwrap().contains("not a database"));
     }
 
     #[tokio::test]

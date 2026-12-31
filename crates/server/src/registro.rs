@@ -40,6 +40,9 @@ impl Registro {
     /// Outro programa na mesma pasta pode ter virado antes: entao o arquivo de agora e' novo, e virar de novo poria o quase
     /// vazio por cima do que acabou de ser guardado.
     fn virar(&mut self) -> io::Result<()> {
+        // um por vez: entre olhar o tamanho e trocar o nome, o outro nao vira
+        let vez = File::create(self.arquivo.with_extension("log.trava"))?;
+        vez.lock()?;
         let cheio = match fs::metadata(&self.arquivo) {
             Ok(m) => m.len() >= self.maximo,
             Err(e) if e.kind() == io::ErrorKind::NotFound => false,

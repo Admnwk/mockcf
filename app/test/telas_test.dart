@@ -239,7 +239,7 @@ void main() {
 
     await ate(() => chave('tentar').evaluate().isNotEmpty);
     expect(
-      find.textContaining('O arquivo do banco está estragado.'),
+      find.textContaining('O arquivo do banco está estragado, e o aplicativo'),
       findsOneWidget,
     );
     expect(find.textContaining('not a database'), findsNothing);

@@ -53,7 +53,7 @@ pub enum Erro {
     Estragado(#[source] sqlx::Error),
     /// Nascer de novo, so' com o exemplo, esconderia a perda, e as copias boas sairiam uma a uma para dar lugar as dele.
     #[error(
-        "O arquivo do banco sumiu, mas há cópias dele na pasta \"copias\". Ponha a mais nova no lugar dele, ou tire essa pasta daí para começar do zero."
+        "O arquivo do banco sumiu, mas há cópias dele na pasta \"copias\". Tire os arquivos \"-wal\" e \"-shm\" que sobraram e ponha a cópia mais nova no lugar do banco. Para começar do zero, tire também essa pasta."
     )]
     Sumiu,
     #[error("Este banco é de uma versão mais nova do programa. Atualize o programa para abrir.")]

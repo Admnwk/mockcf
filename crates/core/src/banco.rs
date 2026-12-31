@@ -61,10 +61,19 @@ impl Banco {
             )
             .await?;
         let antes = versao_gravada(&mut *escrita.acquire().await?).await?;
-        if let Some(versao) = falta_migrar(antes) {
-            copias.antes_da_versao(versao).await?;
+        let copia = match falta_migrar(antes) {
+            Some(versao) => Some(copias.antes_da_versao(versao).await?),
+            None => None,
+        };
+        if let Err(e) = MIGRACOES.run(&escrita).await {
+            // a estrutura ficou como estava: a copia e' igual ao banco, e cada nova tentativa deixaria mais uma
+            if let Some(copia) = copia
+                && versao_gravada(&mut *escrita.acquire().await?).await? == antes
+            {
+                copia::apagar(&copia).map_err(sqlx::Error::from)?;
+            }
+            return Err(e.into());
         }
-        MIGRACOES.run(&escrita).await?;
         let leitura = SqlitePoolOptions::new()
             .max_connections(LEITORES)
             .acquire_timeout(ESPERA_VEZ)

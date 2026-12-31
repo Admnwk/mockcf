@@ -401,3 +401,30 @@ async fn pedaco_de_copia_velho_se_limpa() {
     let hoje = copiar_hoje(&caso).await;
     assert_eq!(caso.copias(), [hoje.as_str(), "x-2020-01-01.parte"]);
 }
+
+/// So' ha' a copia de antes da versao, porque a do dia esta' desligada: tambem e' copia de um banco que existiu.
+#[tokio::test]
+async fn banco_que_sumiu_se_diz_com_qualquer_copia() {
+    let caso = Caso::novo().await;
+    caso.por_copias(&["t-antes-da-versao-2.db"]);
+    fs::remove_file(caso.arquivo()).unwrap();
+    let e = Banco::abrir(&caso.arquivo()).await.unwrap_err();
+    assert_eq!(e.codigo(), "banco_sumiu");
+}
+
+/// A mudanca de estrutura falha, e a pessoa tenta de novo: o banco segue como estava, e as copias nao se acumulam.
+#[tokio::test]
+async fn mudanca_que_falha_nao_acumula_copia() {
+    let caso = Caso::novo().await;
+    caso.mexer(PRIMEIRA_VERSAO).await;
+    caso.mexer("CREATE TABLE chaves_excluidas (outra INTEGER)")
+        .await;
+    for _ in 0..3 {
+        Banco::abrir(&caso.arquivo()).await.unwrap_err();
+        assert!(caso.copias().is_empty());
+    }
+    caso.mexer("DROP TABLE chaves_excluidas").await;
+    let banco = caso.abrir().await;
+    assert_eq!(total(&banco, "").await, 45);
+    banco.fechar().await;
+}

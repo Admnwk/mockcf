@@ -20,6 +20,8 @@ use crate::{Banco, Resultado, parametro};
 /// Quanto se espera outro programa terminar a copia dele.
 const ESPERA_COPIA: Duration = Duration::from_secs(60);
 
+const ANTES_DA_VERSAO: &str = "antes-da-versao-";
+
 #[derive(Debug, Clone)]
 pub(crate) struct Copias {
     pasta: PathBuf,
@@ -42,9 +44,9 @@ impl Copias {
 
     /// Fica guardada: nao entra na conta das copias do dia, e nenhuma toma o lugar de outra. A segunda aparece quando se
     /// volta um banco velho e se abre de novo.
-    pub(crate) async fn antes_da_versao(&self, versao: i64) -> Resultado<()> {
+    pub(crate) async fn antes_da_versao(&self, versao: i64) -> Resultado<PathBuf> {
         let _vez = self.vez().await?;
-        let base = format!("{}-antes-da-versao-{versao}", self.nome);
+        let base = format!("{}-{ANTES_DA_VERSAO}{versao}", self.nome);
         let mut nome = format!("{base}.db");
         let mut outra = 1;
         while self
@@ -56,12 +58,16 @@ impl Copias {
             outra += 1;
             nome = format!("{base}-copia-{outra}.db");
         }
-        self.copiar(&nome).await
+        self.copiar(&nome).await?;
+        Ok(self.pasta.join(nome))
     }
 
-    /// Ha' copia do dia de um banco que ja' existiu aqui?
+    /// Ha' copia, de qualquer tipo, de um banco que ja' existiu aqui?
     pub(crate) fn alguma(&self) -> Resultado<bool> {
-        Ok(!self.dias().map_err(sqlx::Error::from)?.is_empty())
+        let nossos = self.nossos(".db").map_err(sqlx::Error::from)?;
+        Ok(nossos
+            .iter()
+            .any(|n| e_dia(n) || n.starts_with(ANTES_DA_VERSAO)))
     }
 
     async fn vez(&self) -> Resultado<File> {
@@ -103,38 +109,37 @@ impl Copias {
 
     /// O que sobrou de copia que nao terminou. So' se chama com a vez: nenhuma outra esta' sendo escrita.
     fn limpar_partes(&self) -> io::Result<()> {
-        for item in fs::read_dir(&self.pasta)? {
-            let item = item?;
-            let nome = item.file_name();
-            let nossa = nome
-                .to_str()
-                .and_then(|n| n.strip_prefix(&self.nome)?.strip_prefix('-'))
-                .and_then(|n| n.strip_suffix(".parte"))
-                .is_some_and(|n| e_dia(n) || n.starts_with("antes-da-versao-"));
-            if nossa {
-                apagar(&item.path())?;
+        for n in self.nossos(".parte")? {
+            if e_dia(&n) || n.starts_with(ANTES_DA_VERSAO) {
+                apagar(&self.pasta.join(format!("{}-{n}.parte", self.nome)))?;
             }
         }
         Ok(())
     }
 
-    /// Os dias que tem copia, do mais velho ao mais novo. So' o nome exato conta: o resto da pasta nao e' nosso.
-    fn dias(&self) -> io::Result<Vec<String>> {
+    /// O meio do nome dos arquivos `{nome}-{meio}{fim}`. Sem a pasta, nenhum.
+    fn nossos(&self, fim: &str) -> io::Result<Vec<String>> {
         let pasta = match fs::read_dir(&self.pasta) {
             Ok(p) => p,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
             Err(e) => return Err(e),
         };
-        let mut dias = Vec::new();
+        let mut nomes = Vec::new();
         for item in pasta {
             let nome = item?.file_name();
-            let dia = nome
+            let meio = nome
                 .to_str()
                 .and_then(|n| n.strip_prefix(&self.nome)?.strip_prefix('-'))
-                .and_then(|n| n.strip_suffix(".db"))
-                .filter(|d| e_dia(d));
-            dias.extend(dia.map(str::to_owned));
+                .and_then(|n| n.strip_suffix(fim));
+            nomes.extend(meio.map(str::to_owned));
         }
+        Ok(nomes)
+    }
+
+    /// Os dias que tem copia, do mais velho ao mais novo. So' o nome exato conta: o resto da pasta nao e' nosso.
+    fn dias(&self) -> io::Result<Vec<String>> {
+        let mut dias = self.nossos(".db")?;
+        dias.retain(|d| e_dia(d));
         dias.sort();
         Ok(dias)
     }
@@ -178,7 +183,7 @@ pub(crate) async fn hoje(con: &mut SqliteConnection) -> Resultado<String> {
     )
 }
 
-fn apagar(arquivo: &Path) -> io::Result<()> {
+pub(crate) fn apagar(arquivo: &Path) -> io::Result<()> {
     match fs::remove_file(arquivo) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
         _ => Ok(()),
@@ -205,6 +210,7 @@ pub(crate) async fn do_dia(banco: &Banco) -> Resultado<()> {
     }
     // sem saber quantas guardar, nenhuma se apaga
     let Some(quantas) = quantas else {
+        tracing::warn!("copias_guardadas tem um valor desconhecido: nenhuma copia se apaga");
         return Ok(());
     };
     for velho in &dias[..dias.len().saturating_sub(quantas)] {

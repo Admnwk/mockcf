@@ -53,7 +53,7 @@ Uma vez por dia de uso, o programa guarda uma cópia do banco na pasta `copias`,
 Ligar, desligar e quantas guardar estão em Parâmetros, "Cópia do banco"; o Resumo mostra o dia da última. Antes de mudar a
 estrutura do banco, uma versão nova guarda também `mockcf-antes-da-versao-N.db`, que não se apaga sozinha.
 
-Se o `mockcf.db` sumir e houver cópias do dia, o programa não abre com um banco novo: diz que o arquivo sumiu. Para começar do
+Se o `mockcf.db` sumir e houver cópias, o programa não abre com um banco novo: diz que o arquivo sumiu. Para começar do
 zero, tire também a pasta `copias`.
 
 A cópia protege de arquivo estragado e de engano, não de disco perdido: para isso, leve a pasta `dados` para outro lugar.
