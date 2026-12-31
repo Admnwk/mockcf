@@ -75,10 +75,23 @@ class _FichaState extends State<Ficha> {
   String _chave = novaChave();
 
   String? _avisoCep;
+
+  /// O CEP já procurado: mexer na pontuação dele não procura de novo.
   String? _cepVisto;
+
+  /// Só a busca mais nova vale.
+  int _vezDoCep = 0;
+
+  /// O que o último CEP escreveu em cada campo.
+  var _postoPeloCep = <String, String>{};
+
+  /// O endereço achado que não entrou por cima do digitado: a pessoa é que decide.
+  Cep? _enderecoDoCep;
 
   /// A busca do endereço em andamento. Diz se ele veio.
   Future<bool>? _buscaCep;
+
+  final _rolagem = ScrollController();
 
   /// Só a leitura mais nova vale: a resposta atrasada de um registro nunca cai na ficha de outro.
   int _vez = 0;
@@ -114,6 +127,7 @@ class _FichaState extends State<Ficha> {
     for (final f in _focos.values) {
       f.dispose();
     }
+    _rolagem.dispose();
     super.dispose();
   }
 
@@ -169,7 +183,15 @@ class _FichaState extends State<Ficha> {
     _erros = {};
     _avisoCep = null;
     _buscaCep = null;
+    _enderecoDoCep = null;
+    _postoPeloCep = {};
+    _vezDoCep++;
     _cepVisto = null;
+    for (final c in _campos) {
+      if (c.tipo == TipoCampo.cep) {
+        _cepVisto = cepInteiro(texto: _textos[c.nome]!.text);
+      }
+    }
   }
 
   void _deixarRastro() {
@@ -297,6 +319,7 @@ class _FichaState extends State<Ficha> {
         _levarAo(campo!);
       } else {
         setState(() => _falha = falha);
+        mostrarOTopo(_rolagem);
       }
     } finally {
       if (mounted) setState(() => _gravando = false);
@@ -339,6 +362,7 @@ class _FichaState extends State<Ficha> {
         _gravando = false;
         _falha = falha;
       });
+      mostrarOTopo(_rolagem);
     }
   }
 
@@ -385,29 +409,20 @@ class _FichaState extends State<Ficha> {
     final digitos = cepInteiro(texto: texto);
     if (digitos == _cepVisto) return;
     _cepVisto = digitos;
+    _vezDoCep++;
     _avisoCep = null;
+    _enderecoDoCep = null;
     _buscaCep = digitos == null ? null : _buscarCep(digitos);
   }
 
   Future<bool> _buscarCep(String digitos) async {
     // a pessoa pode ter mudado o CEP, ou de registro, enquanto a resposta vinha
-    bool aindaVale() => mounted && _cepVisto == digitos;
+    final vez = _vezDoCep;
+    bool aindaVale() => mounted && vez == _vezDoCep;
     try {
       final achado = await _nucleo.cep(cep: digitos);
       if (!aindaVale()) return true;
-      setState(() {
-        final partes = {
-          'logradouro': achado.logradouro,
-          'bairro': achado.bairro,
-          'cidade': achado.cidade,
-          'uf': achado.uf,
-        };
-        partes.forEach((nome, valor) {
-          _textos[nome]?.text = valor;
-          _erros.remove(nome);
-        });
-        _avisoCep = 'Endereço preenchido pela tabela de exemplo.';
-      });
+      setState(() => _encaixarEndereco(achado));
       return true;
     } catch (e) {
       final texto = textoDoErro(e);
@@ -416,6 +431,51 @@ class _FichaState extends State<Ficha> {
     } finally {
       if (aindaVale()) _buscaCep = null;
     }
+  }
+
+  Map<String, String> _partesDoEndereco(Cep achado) => {
+    'logradouro': achado.logradouro,
+    'bairro': achado.bairro,
+    'cidade': achado.cidade,
+    'uf': achado.uf,
+  }..removeWhere((nome, _) => !_textos.containsKey(nome));
+
+  /// O CEP só escreve no campo vazio, ou no que ainda tem o que o CEP anterior pôs. O que a pessoa digitou fica, e ela decide
+  /// se troca.
+  void _encaixarEndereco(Cep achado) {
+    final muda = <String, String>{};
+    var ficou = false;
+    _partesDoEndereco(achado).forEach((nome, valor) {
+      final atual = _textos[nome]!.text;
+      if (atual.trim().isEmpty || atual == _postoPeloCep[nome]) {
+        muda[nome] = valor;
+      } else if (valor.isNotEmpty && valor != atual) {
+        ficou = true;
+      }
+    });
+    _preencher(muda);
+    if (ficou) {
+      _avisoCep = 'Mantive o endereço que já estava na ficha.';
+      _enderecoDoCep = achado;
+    }
+  }
+
+  void _usarEnderecoDoCep() => setState(() {
+    // o que a tabela não sabe não apaga o digitado
+    _preencher(
+      _partesDoEndereco(_enderecoDoCep!)
+        ..removeWhere((_, valor) => valor.isEmpty),
+    );
+    _enderecoDoCep = null;
+  });
+
+  void _preencher(Map<String, String> partes) {
+    partes.forEach((nome, valor) {
+      _textos[nome]!.text = valor;
+      _erros.remove(nome);
+    });
+    _postoPeloCep = partes;
+    _avisoCep = 'Endereço preenchido pela tabela de exemplo.';
   }
 
   /// Põe a máscara ao sair do campo, se o que foi digitado está completo.
@@ -466,6 +526,7 @@ class _FichaState extends State<Ficha> {
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
+          controller: _rolagem,
           padding: const EdgeInsets.all(10),
           child: Center(
             child: ConstrainedBox(
@@ -613,6 +674,17 @@ class _FichaState extends State<Ficha> {
       aoMudar: _gravando ? null : (v) => setState(() => _valores[c.nome] = v),
     ),
     TipoCampo.relacao => _campoRelacao(c),
+    TipoCampo.cep when _enderecoDoCep != null => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _campoTexto(c),
+        TextButton(
+          key: const ValueKey('usar-endereco'),
+          onPressed: _gravando ? null : _usarEnderecoDoCep,
+          child: const Text('Usar o endereço do CEP'),
+        ),
+      ],
+    ),
     _ => _campoTexto(c),
   };
 

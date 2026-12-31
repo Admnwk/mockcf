@@ -10,10 +10,9 @@
         <template #append><span class="tecla gt-xs" aria-hidden="true">Ctrl K</span></template>
       </q-input>
     </div>
-    <div v-if="falha" class="aviso" role="alert">
-      {{ falha }}
+    <Aviso v-if="falha" :texto="falha">
       <q-btn v-if="antiga" flat dense label="Ler de novo" @click="reler" />
-    </div>
+    </Aviso>
     <q-form :inert="gravando" @submit="salvar">
       <div class="cartao">
         <div v-for="p in visiveis" :key="p.chave" class="parametro">
@@ -65,6 +64,7 @@ import { Notify, type QInput } from "quasar";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { ErroApi, pedir, textoDoErro, type Mudanca, type Parametro } from "@/api/cliente";
+import Aviso from "@/componentes/Aviso.vue";
 import { aindaSalvando, confirmar, haDialogo } from "@/componentes/confirmar";
 import { parametros, trocarParametros } from "@/estado";
 import { semAcento } from "@/regras";

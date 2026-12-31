@@ -42,10 +42,9 @@
         <q-btn unelevated color="primary" :icon="matAdd" :label="cad.novo" title="Insert" :to="paraNovo" />
       </div>
 
-      <div v-if="falha" class="aviso falha" role="alert">
-        {{ falha }}
+      <Aviso v-if="falha" class="falha" :texto="falha">
         <q-btn flat dense label="Tentar de novo" @click="ler" />
-      </div>
+      </Aviso>
 
       <div v-if="lista && lista.itens.length" class="rolagem" :aria-busy="lendo">
         <table class="grade">
@@ -119,6 +118,7 @@ import { Notify, type QInput } from "quasar";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter, type RouteLocationRaw } from "vue-router";
 import { excluirRegistro, foiCancelado, pedir, textoDoErro, type Lista, type Registro } from "@/api/cliente";
+import Aviso from "@/componentes/Aviso.vue";
 import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import EtiquetaCor from "@/componentes/EtiquetaCor.vue";
 import { algoPorCima, confirmar } from "@/componentes/confirmar";

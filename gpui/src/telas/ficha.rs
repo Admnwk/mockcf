@@ -4,7 +4,9 @@
 
 //! A ficha de um registro, montada pelo dicionario.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -15,10 +17,10 @@ use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{Disableable as _, IndexPath, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Task, TestSupportExt as _, Window,
-    div, px,
+    AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, FocusHandle,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task,
+    TestSupportExt as _, Window, canvas, div, px,
 };
 use mockcf_core::categoria::Cor;
 use mockcf_core::cep::Cep;
@@ -73,6 +75,9 @@ enum Controle {
     Relacao(Entity<Relacao>),
 }
 
+/// O nome da faixa de falha em `Ficha::a_vista`. Nenhum campo se chama assim.
+const FAIXA: &str = "aviso";
+
 pub(super) struct Ficha {
     servicos: Servicos,
     qual: Qual,
@@ -88,10 +93,19 @@ pub(super) struct Ficha {
     falha: Option<Falha>,
     pronta: bool,
     aviso_cep: Option<SharedString>,
+    /// O CEP ja' procurado: mexer na pontuacao dele nao procura de novo.
+    cep_visto: Option<String>,
+    /// O que o ultimo CEP escreveu em cada campo.
+    posto_pelo_cep: BTreeMap<&'static str, String>,
+    /// O endereco achado que nao entrou por cima do digitado: a pessoa e' que decide.
+    endereco_do_cep: Option<Cep>,
     /// Identifica o pedido de criacao: o clique repetido, ou o envio cuja resposta se perdeu, nao cria dois.
     pub(super) chave: String,
     gravando: bool,
     foco: FocusHandle,
+    rolagem: ScrollHandle,
+    /// O que o proximo desenho tem de trazer para dentro da vista: um campo, ou a `FAIXA`.
+    a_vista: Rc<Cell<Option<&'static str>>>,
     leitura: Option<Task<()>>,
     busca_cep: Option<Task<()>>,
     /// Pediram para salvar com o CEP ainda em busca: a ficha espera travada, e salva quando o endereco chegar.
@@ -140,9 +154,14 @@ impl Ficha {
             falha: None,
             pronta: false,
             aviso_cep: None,
+            cep_visto: None,
+            posto_pelo_cep: BTreeMap::new(),
+            endereco_do_cep: None,
             chave: sortear_chave(),
             gravando: false,
             foco,
+            rolagem: ScrollHandle::new(),
+            a_vista: Rc::default(),
             leitura: None,
             busca_cep: None,
             salvar_depois: false,
@@ -302,6 +321,14 @@ impl Ficha {
         self.erros.clear();
         self.aviso_cep = None;
         self.busca_cep = None;
+        self.endereco_do_cep = None;
+        self.posto_pelo_cep.clear();
+        self.cep_visto = self.campos.iter().find_map(|(c, controle)| match controle {
+            Controle::Texto(i) if c.tipo == TipoCampo::Cep => {
+                regras::cep_inteiro(&i.read(cx).value())
+            }
+            _ => None,
+        });
         if std::mem::take(&mut self.salvar_depois) {
             self.travar(false, cx);
         }
@@ -436,10 +463,49 @@ impl Ficha {
             Some(nome) if self.campos.iter().any(|(c, _)| c.nome == nome) => {
                 self.erros.insert(nome, f.mensagem);
                 self.focar(nome, window, cx);
+                self.a_vista.set(Some(nome));
             }
-            _ => self.falha = Some(f),
+            _ => self.falhou(f),
         }
         cx.notify();
+    }
+
+    /// Com a ficha rolada, a faixa nasceria fora da vista e o botao pareceria nao ter feito nada.
+    fn falhou(&mut self, f: Falha) {
+        self.falha = Some(f);
+        self.a_vista.set(Some(FAIXA));
+    }
+
+    /// Poe o elemento onde a ficha sabe rolar ate' ele, quando `a_vista` o pede pelo nome.
+    fn rolavel(&self, nome: &'static str, elemento: Div) -> Div {
+        let (pedido, rolagem) = (self.a_vista.clone(), self.rolagem.clone());
+        elemento.relative().child(
+            canvas(
+                move |onde, window, _| {
+                    if pedido.get() != Some(nome) {
+                        return;
+                    }
+                    pedido.set(None);
+                    let vista = rolagem.bounds();
+                    let mut ate = rolagem.offset();
+                    if onde.top() < vista.top() {
+                        ate.y += vista.top() - onde.top() + px(8.);
+                    } else if onde.bottom() > vista.bottom() {
+                        ate.y -= onde.bottom() - vista.bottom() + px(8.);
+                    } else {
+                        return;
+                    }
+                    rolagem.set_offset(ate);
+                    // este quadro ja' tem o lugar de tudo: a rolagem vale no proximo
+                    window.on_next_frame(|window, _| window.refresh());
+                },
+                |_, (), _, _| {},
+            )
+            .absolute()
+            .size_full()
+            .top_0()
+            .left_0(),
+        )
     }
 
     /// A resposta do primeiro envio se perdeu e a pessoa mudou os dados: so' ela sabe se quer mesmo dois cadastros.
@@ -499,7 +565,7 @@ impl Ficha {
                         cx.emit(Recado::Sair(this.lista_de_volta()));
                     }
                     Err(f) => {
-                        this.falha = Some(f);
+                        this.falhou(f);
                         cx.notify();
                     }
                 }
@@ -572,11 +638,15 @@ impl Ficha {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let cep = regras::cep_inteiro(&estado.read(cx).value());
+        if cep == self.cep_visto {
+            return;
+        }
+        self.cep_visto.clone_from(&cep);
         self.aviso_cep = None;
         self.busca_cep = None;
-        let Some(cep) = regras::cep_inteiro(&estado.read(cx).value()) else {
-            return;
-        };
+        self.endereco_do_cep = None;
+        let Some(cep) = cep else { return };
         let pedido = self.servicos.cep(cep);
         self.busca_cep = Some(cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
@@ -588,8 +658,7 @@ impl Ficha {
                 }
                 match r {
                     Ok(achado) => {
-                        this.preencher_endereco(&achado, window, cx);
-                        this.aviso_cep = Some("Endereço preenchido pela tabela de exemplo.".into());
+                        this.encaixar_endereco(achado, window, cx);
                         if depois {
                             this.salvar(window, cx);
                         }
@@ -611,20 +680,80 @@ impl Ficha {
         }));
     }
 
-    fn preencher_endereco(&mut self, e: &Cep, window: &mut Window, cx: &mut Context<Self>) {
-        for (c, controle) in &self.campos {
-            let valor = match c.nome {
-                "logradouro" => &e.logradouro,
-                "bairro" => &e.bairro,
-                "cidade" => &e.cidade,
-                "uf" => &e.uf,
-                _ => continue,
-            };
-            if let Controle::Texto(i) = controle {
-                i.update(cx, |i, cx| i.set_value(valor.clone(), window, cx));
-                self.erros.remove(c.nome);
+    /// O CEP so' escreve no campo vazio, ou no que ainda tem o que o CEP anterior pos. O que a pessoa digitou fica, e ela
+    /// decide se troca.
+    fn encaixar_endereco(&mut self, achado: Cep, window: &mut Window, cx: &mut Context<Self>) {
+        let mut muda = BTreeMap::new();
+        let mut ficou = false;
+        for (nome, valor, i) in self.partes_do_endereco(&achado) {
+            let atual = i.read(cx).value();
+            let do_cep = self
+                .posto_pelo_cep
+                .get(nome)
+                .is_some_and(|p| *p == atual.as_ref());
+            if atual.trim().is_empty() || do_cep {
+                muda.insert(nome, valor);
+            } else if !valor.is_empty() && valor != atual.as_ref() {
+                ficou = true;
             }
         }
+        self.preencher(&achado, muda, window, cx);
+        if ficou {
+            self.aviso_cep = Some("Mantive o endereço que já estava na ficha.".into());
+            self.endereco_do_cep = Some(achado);
+        }
+    }
+
+    fn usar_endereco_do_cep(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(achado) = self.endereco_do_cep.take() else {
+            return;
+        };
+        // o que a tabela nao sabe nao apaga o digitado
+        let partes = self
+            .partes_do_endereco(&achado)
+            .into_iter()
+            .filter(|(_, valor, _)| !valor.is_empty())
+            .map(|(nome, valor, _)| (nome, valor))
+            .collect();
+        self.preencher(&achado, partes, window, cx);
+        cx.notify();
+    }
+
+    fn preencher(
+        &mut self,
+        achado: &Cep,
+        partes: BTreeMap<&'static str, String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        for (nome, _, i) in self.partes_do_endereco(achado) {
+            if let Some(valor) = partes.get(nome) {
+                i.update(cx, |i, cx| i.set_value(valor.clone(), window, cx));
+                self.erros.remove(nome);
+            }
+        }
+        self.posto_pelo_cep = partes;
+        self.aviso_cep = Some("Endereço preenchido pela tabela de exemplo.".into());
+    }
+
+    /// Cada parte do endereco que esta ficha tem, com o valor achado e o campo dela.
+    fn partes_do_endereco(&self, e: &Cep) -> Vec<(&'static str, String, Entity<InputState>)> {
+        self.campos
+            .iter()
+            .filter_map(|(c, controle)| {
+                let valor = match c.nome {
+                    "logradouro" => &e.logradouro,
+                    "bairro" => &e.bairro,
+                    "cidade" => &e.cidade,
+                    "uf" => &e.uf,
+                    _ => return None,
+                };
+                match controle {
+                    Controle::Texto(i) => Some((c.nome, valor.clone(), i.clone())),
+                    _ => None,
+                }
+            })
+            .collect()
     }
 
     fn topo(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -727,7 +856,8 @@ impl Ficha {
             ),
             _ => None,
         };
-        Some(div().mb_3().child(aviso(f, acao, cx)).into_any_element())
+        let faixa = div().mb_3().child(aviso(f, acao, cx));
+        Some(self.rolavel(FAIXA, faixa).into_any_element())
     }
 
     fn um_campo(&self, i: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -758,6 +888,21 @@ impl Ficha {
                     .aria_label(c.rotulo)
                     .disabled(self.gravando),
                 cx,
+            )
+            .when(
+                c.tipo == TipoCampo::Cep && self.endereco_do_cep.is_some(),
+                |d| {
+                    d.child(
+                        Button::new("usar-endereco")
+                            .outline()
+                            .small()
+                            .label("Usar o endereço do CEP")
+                            .disabled(self.gravando)
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.usar_endereco_do_cep(window, cx);
+                            })),
+                    )
+                },
             ),
             Controle::Cor(estado) => campo(
                 rotulo,
@@ -789,6 +934,7 @@ impl Ficha {
                     })),
             ),
         };
+        let pronto = self.rolavel(c.nome, pronto);
         Some(pronto.col_span(colunas).into_any_element())
     }
 
@@ -879,6 +1025,7 @@ impl Render for Ficha {
             .track_focus(&self.foco)
             .size_full()
             .overflow_y_scroll()
+            .track_scroll(&self.rolagem)
             .on_action(cx.listener(|this, _: &Salvar, window, cx| this.salvar(window, cx)))
             .on_action(cx.listener(|this, _: &Voltar, _, cx| this.voltar(cx)))
             .on_action(cx.listener(|this, _: &Anterior, _, cx| {

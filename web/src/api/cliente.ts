@@ -58,18 +58,39 @@ function endereco(caminho: string, consulta: Consulta): string {
   return `/api/v1${caminho}${texto ? `?${texto}` : ""}`;
 }
 
-export async function pedir<T>(
-  metodo: "GET" | "POST" | "PUT" | "DELETE",
-  caminho: string,
-  opcoes: { consulta?: Consulta; corpo?: unknown; sinal?: AbortSignal } = {},
-): Promise<T> {
+/** Quanto a tela espera a resposta. O pedido mais lento leva poucos segundos: passou disto, o programa travou. */
+export const ESPERA_MS = 20_000;
+
+type Metodo = "GET" | "POST" | "PUT" | "DELETE";
+type Opcoes = { consulta?: Consulta; corpo?: unknown; sinal?: AbortSignal };
+
+export async function pedir<T>(metodo: Metodo, caminho: string, opcoes: Opcoes = {}): Promise<T> {
+  const demora = new AbortController();
+  const relogio = setTimeout(() => demora.abort(), ESPERA_MS);
+  const sinal = opcoes.sinal ? AbortSignal.any([opcoes.sinal, demora.signal]) : demora.signal;
+  try {
+    return await enviar<T>(metodo, caminho, opcoes, sinal);
+  } catch (e) {
+    if (!foiCancelado(e) || opcoes.sinal?.aborted) throw e;
+    throw new ErroApi(
+      "sem_resposta",
+      metodo === "GET"
+        ? "O programa demorou demais para responder. Tente de novo."
+        : "O programa não respondeu, e não dá para saber se gravou. Faça de novo: repetir não duplica nada.",
+    );
+  } finally {
+    clearTimeout(relogio);
+  }
+}
+
+async function enviar<T>(metodo: Metodo, caminho: string, opcoes: Opcoes, sinal: AbortSignal): Promise<T> {
   let resposta: Response;
   try {
     resposta = await fetch(endereco(caminho, opcoes.consulta ?? {}), {
       method: metodo,
       headers: opcoes.corpo === undefined ? {} : { "content-type": "application/json" },
       body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
-      signal: opcoes.sinal,
+      signal: sinal,
     });
   } catch (e) {
     if (foiCancelado(e)) throw e;

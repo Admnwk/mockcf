@@ -95,6 +95,48 @@ void main() {
     });
   }
 
+  // deitado, a tela é baixa: o que deu errado tem de vir para dentro dela, sem ninguém rolar
+  testWidgets('a falha aparece com a tela rolada', (t) async {
+    t.view.physicalSize = const Size(772, 360) * 3;
+    final p = await Prova.nova(t);
+    void rolarAteOFim() {
+      final s = t.state<ScrollableState>(find.byType(Scrollable).first);
+      s.position.jumpTo(s.position.maxScrollExtent);
+    }
+
+    void aVista(String id) {
+      final r = t.getRect(chave(id));
+      expect(r.top, greaterThanOrEqualTo(0), reason: id);
+      expect(r.bottom, lessThanOrEqualTo(360), reason: id);
+      expect(chave(id).hitTestable(), findsOneWidget, reason: id);
+    }
+
+    // a lista: a página que não veio
+    p.nucleo.antes = (pedido) async => throw falhaProvocada;
+    rolarAteOFim();
+    await t.pump();
+    await t.tap(chave('pag-proxima'));
+    await p.ateTexto('Falha provocada.');
+    aVista('tentar');
+    p.nucleo.antes = null;
+    await p.tocar('tentar');
+    await p.ate('a lista', () => !p.existe('tentar'));
+
+    // a ficha
+    await p.tocar('nome-0');
+    await p.ate('a ficha', () => p.existe('salvar'));
+    final c = (await p.procurar(p.valor('nome'))).single;
+    await p.digitar('nome', 'Zz Rolada');
+    await p.noBanco(
+      (b) => b.excluir(cadastro: 'contatos', id: c.id, rev: c.rev),
+    );
+    rolarAteOFim();
+    await t.pump();
+    await t.tap(chave('salvar'));
+    await p.ate('o aviso', () => p.existe('sair'));
+    aVista('sair');
+  });
+
   testWidgets('deitado, nada fica sob os botões do aparelho', (t) async {
     const largura = 772.0;
     const barra = 48.0;

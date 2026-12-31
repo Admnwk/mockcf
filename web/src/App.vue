@@ -8,10 +8,9 @@
       </header>
       <main>
         <div v-if="falha" class="pagina">
-          <div class="aviso" role="alert">
-            {{ falha }}
+          <Aviso :texto="falha">
             <q-btn flat dense label="Tentar de novo" @click="iniciar" />
-          </div>
+          </Aviso>
         </div>
         <!-- cada registro tem a própria tela: resposta atrasada de um nunca cai na ficha de outro -->
         <router-view v-else-if="pronto" v-slot="{ Component, route }">
@@ -28,6 +27,7 @@ import { matMenu } from "@quasar/extras/material-icons";
 import { onMounted, ref, watch } from "vue";
 import type { RouteLocationNormalizedLoaded } from "vue-router";
 import { textoDoErro } from "@/api/cliente";
+import Aviso from "@/componentes/Aviso.vue";
 import MenuLateral from "@/componentes/MenuLateral.vue";
 import { carregar, empresa } from "@/estado";
 

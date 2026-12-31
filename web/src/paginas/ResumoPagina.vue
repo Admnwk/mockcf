@@ -1,10 +1,9 @@
 <template>
   <div class="pagina estreita">
     <h1 class="so-leitor">Resumo</h1>
-    <div v-if="falha" class="aviso" role="alert">
-      {{ falha }}
+    <Aviso v-if="falha" :texto="falha">
       <q-btn flat dense label="Tentar de novo" @click="ler" />
-    </div>
+    </Aviso>
     <div v-if="resumo" class="numeros">
       <router-link v-for="n in numeros" :key="n.rotulo" class="cartao numero-cartao" :to="n.para">
         <span class="fraco">{{ n.rotulo }}</span>
@@ -32,6 +31,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { pedir, textoDoErro, type Resumo, type Saude } from "@/api/cliente";
+import Aviso from "@/componentes/Aviso.vue";
 
 const ATALHOS = [
   ["/", "Na lista: vai para a busca"],

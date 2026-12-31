@@ -75,6 +75,11 @@ class Aviso extends StatelessWidget {
   }
 }
 
+/// Leva a tela ao topo, onde mora o [Aviso]: com ela rolada, ele nasceria fora da vista e o botão pareceria não ter feito nada.
+void mostrarOTopo(ScrollController rolagem) {
+  if (rolagem.hasClients) rolagem.jumpTo(0);
+}
+
 /// A moldura de um grupo de campos ou de números.
 class Cartao extends StatelessWidget {
   const Cartao({

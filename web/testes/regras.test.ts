@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   andar,
   cepInteiro,
+  encaixarEndereco,
   faixa,
   filtroNaConsulta,
   formatarCep,
@@ -48,6 +49,39 @@ describe("textos", () => {
 
   it("acha o par de uma relação", () => {
     expect(parDaRelacao("categoria_id", "nome")).toBe("categoria_nome");
+  });
+});
+
+describe("endereço do CEP", () => {
+  const campinas = { logradouro: "Rua General Osório", bairro: "Centro", cidade: "Campinas", uf: "SP" };
+  const vazia = { nome: "Zz", logradouro: "", bairro: "", cidade: "", uf: "" };
+
+  it("enche a ficha vazia", () => {
+    expect(encaixarEndereco(vazia, {}, campinas)).toEqual({ muda: campinas, ficou: false });
+  });
+
+  it("não escreve por cima do que a pessoa digitou, e diz que ficou", () => {
+    const { muda, ficou } = encaixarEndereco({ ...vazia, logradouro: "Rua Osório, 123, apto 4" }, {}, campinas);
+    expect(muda).toEqual({ bairro: "Centro", cidade: "Campinas", uf: "SP" });
+    expect(ficou).toBe(true);
+  });
+
+  it("troca o que o CEP anterior pôs, menos o que foi completado depois", () => {
+    const curitiba = { logradouro: "Rua XV de Novembro", bairro: "Centro", cidade: "Curitiba", uf: "PR" };
+    const ficha = { ...vazia, ...campinas, logradouro: "Rua General Osório, 123" };
+    const { muda, ficou } = encaixarEndereco(ficha, campinas, curitiba);
+    expect(muda).toEqual({ bairro: "Centro", cidade: "Curitiba", uf: "PR" });
+    expect(ficou).toBe(true);
+  });
+
+  it("igual ao achado, ou o que a tabela não sabe, não é diferença", () => {
+    const ficha = { ...vazia, ...campinas };
+    expect(encaixarEndereco(ficha, {}, campinas)).toEqual({ muda: {}, ficou: false });
+    expect(encaixarEndereco(ficha, {}, { ...campinas, logradouro: "" })).toEqual({ muda: {}, ficou: false });
+  });
+
+  it("só mexe em campo que a ficha tem", () => {
+    expect(encaixarEndereco({ nome: "", cidade: "" }, {}, campinas)).toEqual({ muda: { cidade: "Campinas" }, ficou: false });
   });
 });
 

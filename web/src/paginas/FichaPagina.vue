@@ -13,13 +13,12 @@
       </nav>
     </div>
 
-    <div v-if="falha" class="aviso" role="alert">
-      {{ falha.texto }}
+    <Aviso v-if="falha" :texto="falha.texto">
       <q-btn v-if="falha.codigo === 'rev_antiga'" flat dense label="Ver a versão atual" @click="verAtual" />
       <q-btn v-else-if="chaveGasta(falha.codigo)" flat dense label="Salvar como outro cadastro" @click="salvarComoOutro" />
       <q-btn v-else-if="falha.codigo === 'nao_encontrado'" flat dense label="Voltar à lista" @click="sairSemPerguntar" />
       <q-btn v-else-if="!pronta" flat dense label="Tentar de novo" @click="ler" />
-    </div>
+    </Aviso>
 
     <q-form v-if="pronta" novalidate :inert="gravando" @submit="salvar">
       <fieldset v-for="g in grupos" :key="g.nome" class="cartao grupo">
@@ -68,6 +67,7 @@
               @update:model-value="aoDigitar(c)"
               @blur="arrumar(c)"
             />
+            <q-btn v-if="c.tipo === 'cep' && enderecoDoCep" outline dense class="do-cep" label="Usar o endereço do CEP" @click="usarEnderecoDoCep" />
           </div>
         </div>
       </fieldset>
@@ -98,11 +98,12 @@ import {
   type Registro,
   type Vizinhos,
 } from "@/api/cliente";
+import Aviso from "@/componentes/Aviso.vue";
 import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import { aindaSalvando, algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
 import { CORES, emTexto } from "@/componentes/valores";
 import { cadastro, porPagina } from "@/estado";
-import { cepInteiro, filtroNaConsulta, lerFiltro, telefoneInteiro } from "@/regras";
+import { cepInteiro, encaixarEndereco, filtroNaConsulta, lerFiltro, telefoneInteiro, type Endereco } from "@/regras";
 
 const props = defineProps<{ cadastro: string; id: number | null }>();
 const rota = useRoute();
@@ -126,11 +127,21 @@ const falha = ref<{ codigo: string; texto: string } | null>(null);
 const pronta = ref(false);
 const gravando = ref(false);
 const avisoCep = ref("");
+/** O endereço achado pelo CEP que não entrou por cima do digitado: a pessoa é que decide. */
+const enderecoDoCep = ref<Endereco | null>(null);
 const original = ref("");
 const sujo = computed(() => pronta.value && JSON.stringify(modelo.value) !== original.value);
 
 let controle: AbortController | null = null;
 let chave = "";
+/** O CEP já procurado: mexer na pontuação dele não procura de novo. */
+let cepVisto: string | null = null;
+/** Só a busca mais nova vale. */
+let vezDoCep = 0;
+/** O que o último CEP escreveu em cada campo. */
+let postoPeloCep: Partial<Endereco> = {};
+/** A busca do endereço em andamento. Diz se ele veio. */
+let buscaCep: Promise<boolean> | null = null;
 let liberado = false;
 /** A pessoa ainda está nesta ficha? A resposta que chega depois só avisa: não navega. */
 let aqui = true;
@@ -151,6 +162,12 @@ function encher(r: Registro | null): void {
   original.value = JSON.stringify(m);
   erros.value = {};
   avisoCep.value = "";
+  enderecoDoCep.value = null;
+  const cep = campos.value.find((c) => c.tipo === "cep");
+  cepVisto = cep ? cepInteiro(String(m[cep.nome])) : null;
+  vezDoCep++;
+  postoPeloCep = {};
+  buscaCep = null;
 }
 
 function falhou(e: unknown): void {
@@ -205,7 +222,8 @@ async function atualizarPosicao(id: number): Promise<void> {
     const v = await lerVizinhos(id, meu.signal);
     if (controle === meu) vizinhos.value = v;
   } catch (e) {
-    if (!foiCancelado(e) && controle === meu) falhou(e);
+    if (foiCancelado(e) || controle !== meu) return;
+    Notify.create({ type: "warning", message: `Salvo, mas não li o lugar na lista: ${textoDoErro(e)}` });
   }
 }
 
@@ -221,12 +239,16 @@ async function verAtual(): Promise<void> {
 }
 
 async function salvar(): Promise<void> {
-  if (gravando.value || !pronta.value) return;
+  if (gravando.value || !pronta.value || (!novo.value && !sujo.value)) return;
   const foco = document.activeElement;
   gravando.value = true;
   falha.value = null;
   erros.value = {};
   try {
+    if (buscaCep && !(await buscaCep)) {
+      Notify.create({ type: "warning", message: "Ainda não salvei: o endereço não veio pelo CEP. Confira e salve de novo." });
+      return;
+    }
     const criando = props.id === null;
     const corpo = { ...modelo.value, ...(criando ? { chave } : { rev: registro.value?.rev }) };
     const salvo = criando
@@ -258,9 +280,9 @@ async function salvar(): Promise<void> {
     }
   } finally {
     gravando.value = false;
-    // travar a ficha tirou o foco de onde a pessoa estava
+    // travar a ficha tirou o foco de onde a pessoa estava. Sem rolar: a faixa do erro acabou de vir à vista
     await nextTick();
-    if (aqui && document.activeElement === document.body && foco instanceof HTMLElement) foco.focus();
+    if (aqui && document.activeElement === document.body && foco instanceof HTMLElement) foco.focus({ preventScroll: falha.value !== null });
   }
 }
 
@@ -316,7 +338,7 @@ function escolherRelacao(campo: string, o: { id: number; nome: string } | null):
 
 function aoDigitar(c: Campo): void {
   delete erros.value[c.nome];
-  if (c.tipo === "cep") void buscarCep(c.nome);
+  if (c.tipo === "cep") aoDigitarCep(String(modelo.value[c.nome] ?? ""));
 }
 
 /** Põe a máscara ao sair do campo, se o que foi digitado está completo. */
@@ -327,22 +349,50 @@ function arrumar(c: Campo): void {
   if (digitos) modelo.value[c.nome] = emTexto(c, { [c.nome]: digitos } as Registro);
 }
 
-async function buscarCep(campo: string): Promise<void> {
-  const digitos = cepInteiro(String(modelo.value[campo] ?? ""));
+function aoDigitarCep(texto: string): void {
+  const digitos = cepInteiro(texto);
+  if (digitos === cepVisto) return;
+  cepVisto = digitos;
+  vezDoCep++;
   avisoCep.value = "";
-  if (!digitos) return;
+  enderecoDoCep.value = null;
+  buscaCep = digitos ? buscarCep(digitos) : null;
+}
+
+async function buscarCep(digitos: string): Promise<boolean> {
   // a pessoa pode ter mudado o CEP enquanto a resposta vinha
-  const aindaVale = (): boolean => cepInteiro(String(modelo.value[campo] ?? "")) === digitos;
+  const vez = vezDoCep;
+  const aindaVale = (): boolean => aqui && vez === vezDoCep;
   try {
     const achado = await pedir<Cep>("GET", `/ceps/${digitos}`);
-    if (!aindaVale()) return;
-    for (const nome of ["logradouro", "bairro", "cidade", "uf"] as const) {
-      if (nome in modelo.value) modelo.value[nome] = achado[nome];
-    }
-    avisoCep.value = "Endereço preenchido pela tabela de exemplo.";
+    if (!aindaVale()) return true;
+    const { muda, ficou } = encaixarEndereco(modelo.value, postoPeloCep, achado);
+    preencherEndereco(muda);
+    enderecoDoCep.value = ficou ? achado : null;
+    avisoCep.value = ficou ? "Mantive o endereço que já estava na ficha." : "Endereço preenchido pela tabela de exemplo.";
+    return true;
   } catch (e) {
     if (aindaVale()) avisoCep.value = textoDoErro(e);
+    return false;
+  } finally {
+    if (aindaVale()) buscaCep = null;
   }
+}
+
+function preencherEndereco(partes: Partial<Endereco>): void {
+  Object.assign(modelo.value, partes);
+  for (const nome of Object.keys(partes)) delete erros.value[nome];
+  postoPeloCep = partes;
+}
+
+function usarEnderecoDoCep(): void {
+  const achado = enderecoDoCep.value;
+  if (!achado) return;
+  // o que a tabela não sabe não apaga o digitado
+  const partes = Object.entries(achado).filter(([nome, valor]) => nome in modelo.value && nome !== "cep" && valor);
+  preencherEndereco(Object.fromEntries(partes));
+  enderecoDoCep.value = null;
+  avisoCep.value = "Endereço preenchido pela tabela de exemplo.";
 }
 
 async function podeSair(): Promise<boolean> {
@@ -426,6 +476,9 @@ onBeforeUnmount(() => {
 .campo-cep,
 .campo-uf {
   grid-column: span 2;
+}
+.do-cep {
+  margin-bottom: 14px;
 }
 @media (max-width: 700px) {
   .campo {
