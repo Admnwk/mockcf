@@ -18,7 +18,7 @@ mockcf-contrato = { path = "crates/contrato" }
 
 aws-lc-rs = { version = "1", default-features = false }
 axum = { version = "0.8.9", features = ["macros"] }
-axum-server = { version = "0.8.0", features = ["tls-rustls-no-provider"] }
+axum-server = { version = "0.9.2", features = ["tls-rustls-no-provider"] }
 base64 = "0.23.1"
 clap = { version = "4.6", features = ["derive"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
