@@ -924,7 +924,7 @@ dependencies = [
 
 [[package]]
 name = "mockcf-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "sqlx",
@@ -936,7 +936,7 @@ dependencies = [
 
 [[package]]
 name = "mockcf-ponte"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "flutter_rust_bridge",
  "log",

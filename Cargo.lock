@@ -1253,7 +1253,7 @@ dependencies = [
 
 [[package]]
 name = "mockcf"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -1281,7 +1281,7 @@ dependencies = [
 
 [[package]]
 name = "mockcf-contrato"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1292,7 +1292,7 @@ dependencies = [
 
 [[package]]
 name = "mockcf-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",

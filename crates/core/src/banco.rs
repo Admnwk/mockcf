@@ -10,14 +10,14 @@ use std::time::{Duration, Instant};
 
 use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
-use sqlx::{Sqlite, SqliteConnection, Transaction};
+use sqlx::{ConnectOptions as _, Connection as _, Sqlite, SqliteConnection, Transaction};
 use tokio::sync::Mutex;
 
 use crate::copia::{self, Copias};
 use crate::{Erro, Resultado, parametro, semente};
 
 /// Quanto uma copia do programa espera a outra terminar de abrir o mesmo banco.
-const ESPERA_ABRIR: Duration = Duration::from_secs(10);
+pub(crate) const ESPERA_ABRIR: Duration = Duration::from_secs(10);
 /// Quanto um pedido espera por uma conexao livre.
 const ESPERA_VEZ: Duration = Duration::from_secs(10);
 /// De quanto em quanto tempo se olha se o dia mudou, para a copia do dia.
@@ -41,12 +41,24 @@ pub struct Banco {
 impl Banco {
     /// Pede um runtime do tokio: a copia do dia se faz por tras, enquanto o banco esta' aberto.
     pub async fn abrir(arquivo: &Path) -> Resultado<Self> {
+        Self::abrir_com(arquivo, false).await
+    }
+
+    /// Como [`Banco::abrir`], mas le antes o arquivo inteiro atras de estrago: abrir so' toca numa parte dele, e o resto
+    /// apareceria no meio do uso. O estragado se recusa antes de mudar de estrutura e de ganhar a copia do dia, que tomaria a
+    /// vez de uma boa.
+    pub async fn abrir_conferido(arquivo: &Path) -> Resultado<Self> {
+        Self::abrir_com(arquivo, true).await
+    }
+
+    async fn abrir_com(arquivo: &Path, conferir: bool) -> Resultado<Self> {
         let _vez = vez(&arquivo.with_extension("trava"), ESPERA_ABRIR).await?;
         let opcoes = SqliteConnectOptions::new()
             .filename(arquivo)
             .foreign_keys(true)
             .busy_timeout(Duration::from_secs(5));
         let copias = Copias::de(arquivo, opcoes.clone());
+        copia::terminar_volta(arquivo)?;
         if vazio(arquivo)? && copias.alguma()? {
             return Err(Erro::Sumiu);
         }
@@ -60,6 +72,14 @@ impl Banco {
                     .journal_mode(SqliteJournalMode::Wal),
             )
             .await?;
+        if conferir {
+            let achado = inteiro(&mut *escrita.acquire().await?).await;
+            if achado.is_err() {
+                // quem vai trocar o arquivo precisa dele solto
+                escrita.close().await;
+            }
+            achado?;
+        }
         let antes = versao_gravada(&mut *escrita.acquire().await?).await?;
         let copia = match falta_migrar(antes) {
             Some(versao) => Some(copias.antes_da_versao(versao).await?),
@@ -95,11 +115,12 @@ impl Banco {
         Ok(banco)
     }
 
-    /// Fecha as conexoes; o SQLite junta o `-wal` ao arquivo principal. Uma copia em andamento termina antes.
+    /// Fecha as conexoes. Uma copia em andamento termina antes, e quem grava sai por ultimo: e' ao fechar a ultima conexao que o
+    /// SQLite junta o `-wal` ao arquivo principal.
     pub async fn fechar(&self) {
         self.leitura.close().await;
-        self.escrita.close().await;
         drop(self.copiando.lock().await);
+        self.escrita.close().await;
     }
 
     /// Para ler. A conexao recusa gravacao.
@@ -137,8 +158,45 @@ async fn copiar_todo_dia(banco: Banco, mut espera: Duration) {
     }
 }
 
+async fn inteiro(con: &mut SqliteConnection) -> Resultado<()> {
+    let achado: String = sqlx::query_scalar("PRAGMA quick_check(1)")
+        .fetch_one(con)
+        .await?;
+    if achado == "ok" {
+        Ok(())
+    } else {
+        Err(Erro::Estragado(sqlx::Error::Protocol(achado)))
+    }
+}
+
+/// O arquivo e' um banco nosso, inteiro, e de uma versao que este programa abre? So' le: nao cria nem muda nada.
+/// `parado`: ninguem mais mexe nele, e o SQLite nao precisa deixar arquivos ao lado.
+pub(crate) async fn serve(arquivo: &Path, parado: bool) -> Resultado<()> {
+    let mut con = SqliteConnectOptions::new()
+        .filename(arquivo)
+        .read_only(true)
+        .immutable(parado)
+        .busy_timeout(Duration::from_secs(5))
+        .connect()
+        .await?;
+    let conferido = async {
+        inteiro(&mut con).await?;
+        let ultima = MIGRACOES.iter().map(|m| m.version).max();
+        match versao_gravada(&mut con).await? {
+            None => Err(Erro::Estragado(sqlx::Error::Protocol(
+                "o banco nao tem a nossa estrutura".to_owned(),
+            ))),
+            Some(v) if Some(v) > ultima => Err(Erro::MaisNovo),
+            Some(_) => Ok(()),
+        }
+    }
+    .await;
+    con.close().await?;
+    conferido
+}
+
 /// O arquivo nao existe, ou nao tem nada dentro.
-fn vazio(arquivo: &Path) -> Resultado<bool> {
+pub(crate) fn vazio(arquivo: &Path) -> Resultado<bool> {
     match std::fs::metadata(arquivo) {
         Ok(m) => Ok(m.len() == 0),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(true),

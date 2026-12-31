@@ -65,19 +65,26 @@ Para voltar uma cópia:
    os apague antes de conferir a cópia.
 3. Copie o arquivo escolhido de `copias` para `dados`, com o nome `mockcf.db`, e abra o programa.
 
+No celular ninguém alcança essa pasta: quando o banco não abre, o próprio aplicativo oferece "Voltar à cópia mais nova", com a
+data dela, e guarda o banco estragado junto das cópias.
+
 O registro fica em `dados/mockcf.log`. É lá que se acha o número que acompanha uma falha na tela ("nº ..."). Ele não guarda
-nenhum dado do cadastro.
+nenhum dado do cadastro. O da janela em GPUI é o `dados/janela.log`; o cheio fica guardado como `janela.1.log`.
 
 ### A janela em GPUI
 
-Só para Windows. É um programa à parte, que usa as mesmas regras e o mesmo banco sem passar por HTTP:
+Só para Windows. É um programa à parte, que usa as mesmas regras sem passar por HTTP:
 
 ```
 cd gpui
 cargo run --release
 ```
 
-Tem o menu, a lista e a ficha; parâmetros e resumo, por enquanto, só na tela web. Aceita `--dados PASTA`, e pode ficar aberta
+O banco fica na pasta `dados`, ao lado do executável. No pacote pronto, os dois programas estão na mesma pasta e usam o mesmo
+banco. Compilados, cada um fica na sua: para usarem o mesmo, diga a pasta aos dois, com `--dados`. Por exemplo, dentro de
+`gpui`: `cargo run --release -- --dados ../target/release/dados`.
+
+Tem o menu, a lista e a ficha; parâmetros e resumo, por enquanto, só na tela web e no celular. Pode ficar aberta
 junto com o servidor na mesma pasta: quem salva por cima de uma versão antiga é avisado, nas duas telas. A primeira
 compilação demora, porque o GPUI traz centenas de bibliotecas.
 
@@ -96,7 +103,9 @@ cd app
 flutter build apk --release --target-platform android-arm64
 ```
 
-O núcleo compila junto. O pacote sai com a chave de depuração: serve para experimentar, não para publicar. O que se digita
+O núcleo compila junto. O pacote sai com a chave de depuração do computador que o montou: serve para experimentar, não para
+publicar. O Android só atualiza um aplicativo com outro da mesma chave; montado em outro computador, ele pede para desinstalar
+antes, e desinstalar apaga o banco. Para montar nos dois, leve o arquivo `debug.keystore` de um para o outro. O que se digita
 numa ficha e não se salva se perde se o Android encerrar o aplicativo em segundo plano.
 
 As jornadas de `app/test` tocam a tela com o núcleo de verdade, no computador (`flutter test`) e no aparelho ligado no cabo

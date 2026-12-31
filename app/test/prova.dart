@@ -29,7 +29,10 @@ class Prova {
       await t.pumpWidget(const SizedBox());
       await t.runAsync(() async {
         await p.banco.fechar();
-        await p.nucleo.fechar();
+        // um teste pode ter aberto o aplicativo mais de uma vez: espera cada banco terminar de se fechar
+        for (final n in p._abertos) {
+          await n.fechar();
+        }
         await p.pasta.delete(recursive: true);
       });
     });
@@ -45,6 +48,7 @@ class Prova {
 
   /// O que o aplicativo usa.
   late NucleoDeProva nucleo;
+  final _abertos = <Nucleo>[];
 
   Future<void> abrirAplicativo() async {
     await t.pumpWidget(
@@ -53,6 +57,7 @@ class Prova {
         pasta: () async => pasta.path,
         abrir: (pasta) async {
           nucleo = NucleoDeProva(await Nucleo.abrir(pasta: pasta));
+          _abertos.add(nucleo);
           return Estado.com(nucleo, pasta);
         },
       ),
@@ -89,9 +94,23 @@ class Prova {
   Future<void> ateTexto(String texto) =>
       ate('o texto "$texto"', () => temTexto(texto));
 
+  /// Os botões dos recados de falha. Quem toca não os procura rolando a tela: eles é que têm de vir à vista.
+  static const _dosRecados = {
+    'tentar',
+    'ver-atual',
+    'salvar-outro',
+    'salvar-novo',
+    'sair',
+    'reler',
+  };
+
   Future<void> tocar(String id) async {
-    await t.ensureVisible(chave(id));
-    await t.pump();
+    if (_dosRecados.contains(id)) {
+      expect(chave(id).hitTestable(), findsOneWidget, reason: '$id à vista');
+    } else {
+      await t.ensureVisible(chave(id));
+      await t.pump();
+    }
     await t.tap(chave(id));
     await t.pump();
   }
@@ -226,8 +245,14 @@ class NucleoDeProva implements Nucleo {
     () => _real.excluir(cadastro: cadastro, id: id, rev: rev),
   );
 
+  /// Quantas vezes o fecharam.
+  int fechado = 0;
+
   @override
-  Future<void> fechar() => _real.fechar();
+  Future<void> fechar() {
+    fechado++;
+    return _real.fechar();
+  }
 
   @override
   Future<List<Parametro>> gravarParametros({required List<Mudanca> mudancas}) =>

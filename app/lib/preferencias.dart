@@ -29,8 +29,11 @@ class Preferencias {
   /// Vazio: ainda não escolheu, vale o parâmetro `tema_padrao`.
   bool? temaEscuro;
 
+  /// O arquivo novo só toma o lugar do outro depois de inteiro: disco cheio ou queda no meio não apagam a escolha de antes.
   Future<void> guardarTema({required bool escuro}) async {
     temaEscuro = escuro;
-    await _arquivo.writeAsString(jsonEncode({'tema_escuro': escuro}));
+    File('${_arquivo.path}.parte')
+      ..writeAsStringSync(jsonEncode({'tema_escuro': escuro}), flush: true)
+      ..renameSync(_arquivo.path);
   }
 }

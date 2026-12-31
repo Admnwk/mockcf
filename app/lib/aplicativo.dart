@@ -8,6 +8,7 @@ import 'casca.dart';
 import 'estado.dart';
 import 'falhas.dart';
 import 'pecas/pecas.dart';
+import 'ponte/api.dart';
 import 'tema.dart';
 
 /// Por onde o programa inteiro mostra um recado curto.
@@ -31,6 +32,10 @@ class _AplicativoState extends State<Aplicativo> {
   ({String codigo, String texto})? _falha;
   String? _pasta;
 
+  /// A cópia que pode tomar o lugar do banco que não abre.
+  Copia? _copia;
+  bool _voltando = false;
+
   @override
   void initState() {
     super.initState();
@@ -47,11 +52,84 @@ class _AplicativoState extends State<Aplicativo> {
     setState(() => _falha = null);
     try {
       final estado = await widget.abrir(_pasta ??= await widget.pasta());
-      if (mounted) setState(() => _estado = estado);
+      if (!mounted) return await estado.nucleo.fechar();
+      setState(() => _estado = estado);
     } catch (e) {
-      final falha = (codigo: codigoDoErro(e), texto: textoDoErro(e));
-      if (mounted) setState(() => _falha = falha);
+      await _naoAbriu(e);
     }
+  }
+
+  /// O que houve e o que dá para fazer. No aparelho ninguém alcança a pasta do banco: quem volta uma cópia é o aplicativo.
+  Future<void> _naoAbriu(Object erro, {Copia? tentada}) async {
+    final codigo = codigoDoErro(erro);
+    var texto = textoDoErro(erro);
+    Copia? copia;
+    final houve = switch (codigo) {
+      'banco_estragado' => 'O arquivo do banco está estragado.',
+      'banco_sumiu' => 'O arquivo do banco sumiu.',
+      _ => null,
+    };
+    if (houve != null) {
+      try {
+        copia = await copiaParaVoltar(pasta: _pasta!);
+        texto = copia == null
+            ? '$houve Não há cópia que sirva. Limpar os dados do aplicativo, nas configurações do aparelho, começa do zero '
+                  'e apaga também as cópias.'
+            : '$houve A cópia mais nova é de ${_dia(copia)}.';
+      } catch (e) {
+        texto = '$houve Não consegui usar uma cópia: ${textoDoErro(e)}';
+      }
+    }
+    if (tentada != null) {
+      texto = 'Não consegui voltar à cópia de ${_dia(tentada)}. $texto';
+    }
+    if (!mounted) return;
+    setState(() {
+      _falha = (codigo: codigo, texto: texto);
+      _copia = copia;
+    });
+  }
+
+  Future<void> _voltarCopia(BuildContext context, Copia copia) async {
+    final guarda = _falha?.codigo == 'banco_estragado'
+        ? ' O banco estragado fica guardado.'
+        : '';
+    final sim = await confirmar(
+      context,
+      titulo: 'Voltar à cópia?',
+      mensagem: 'O que foi feito depois de ${_dia(copia)} se perde.$guarda',
+      acao: 'Voltar à cópia',
+    );
+    if (!sim || !mounted || _voltando) return;
+    setState(() {
+      _falha = null;
+      _copia = null;
+      _voltando = true;
+    });
+    final bool voltou;
+    try {
+      voltou = await voltarCopia(pasta: _pasta!, nome: copia.nome);
+    } catch (e) {
+      await _naoAbriu(e, tentada: copia);
+      return;
+    } finally {
+      if (mounted) setState(() => _voltando = false);
+    }
+    if (!mounted) return;
+    await _abrir();
+    if (_estado == null || !voltou) return;
+    // a tela que recebe o recado ainda vai nascer
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => recados.currentState?.showSnackBar(
+        SnackBar(content: Text('O banco voltou à cópia de ${_dia(copia)}.')),
+      ),
+    );
+  }
+
+  /// `2026-12-31 14:05` como a pessoa lê.
+  static String _dia(Copia c) {
+    final [dia, hora] = c.quando.split(' ');
+    return '${dia.split('-').reversed.join('/')}, $hora';
   }
 
   @override
@@ -94,13 +172,25 @@ class _AplicativoState extends State<Aplicativo> {
         child: switch (_falha) {
           // tentar de novo não muda a versão do banco: só o aplicativo novo abre
           (codigo: 'banco_mais_novo', :final texto) => Aviso(texto),
-          (codigo: _, :final texto) => Aviso(
-            texto,
-            acao: 'Tentar de novo',
-            chave: 'tentar',
-            aoTocar: _abrir,
+          (codigo: _, :final texto) => Builder(
+            builder: (context) => Aviso(
+              texto,
+              acao: 'Tentar de novo',
+              chave: 'tentar',
+              aoTocar: _abrir,
+              antes: switch (_copia) {
+                final copia? => (
+                  acao: 'Voltar à cópia mais nova',
+                  chave: 'voltar-copia',
+                  aoTocar: () => _voltarCopia(context, copia),
+                ),
+                null => null,
+              },
+            ),
           ),
-          null => const Center(child: Text('Abrindo…')),
+          null => Center(
+            child: Text(_voltando ? 'Voltando à cópia…' : 'Abrindo…'),
+          ),
         },
       ),
     ),

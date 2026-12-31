@@ -4,23 +4,39 @@
 
 //! As copias do banco, na pasta `copias` ao lado dele: uma por dia de uso, e uma antes de cada mudanca de estrutura. Cada
 //! copia e' um banco inteiro, num arquivo so': para voltar, feche o programa, tire o banco com o `-wal` e o `-shm` dele, e
-//! ponha a copia no lugar.
+//! ponha a copia no lugar. Onde a pessoa nao alcanca a pasta, [`para_voltar`] e [`voltar`] fazem isso.
 
 use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{ConnectOptions, Connection, SqliteConnection};
 
-use crate::banco::vez;
-use crate::{Banco, Resultado, parametro};
+use crate::banco::{ESPERA_ABRIR, serve, vazio, vez};
+use crate::{Banco, Erro, Resultado, parametro};
 
 /// Quanto se espera outro programa terminar a copia dele.
 const ESPERA_COPIA: Duration = Duration::from_secs(60);
 
 const ANTES_DA_VERSAO: &str = "antes-da-versao-";
+
+/// A copia ja' conferida, pronta para tomar o lugar do banco. Com este nome, falta so' a troca.
+const VOLTA: &str = "volta";
+const PARTE_DA_VOLTA: &str = "volta-parte";
+
+/// O que o SQLite deixa ao lado do banco com dado dentro.
+const AO_LADO: [&str; 2] = ["-wal", "-journal"];
+
+/// Uma copia que abre e esta' inteira.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Copia {
+    /// O nome do arquivo, na pasta `copias`.
+    pub nome: String,
+    /// Quando ela saiu, na hora deste aparelho: `2026-12-31 14:05`.
+    pub quando: String,
+}
 
 #[derive(Debug, Clone)]
 pub(crate) struct Copias {
@@ -64,10 +80,30 @@ impl Copias {
 
     /// Ha' copia, de qualquer tipo, de um banco que ja' existiu aqui?
     pub(crate) fn alguma(&self) -> Resultado<bool> {
-        let nossos = self.nossos(".db").map_err(sqlx::Error::from)?;
-        Ok(nossos
-            .iter()
-            .any(|n| e_dia(n) || n.starts_with(ANTES_DA_VERSAO)))
+        Ok(!self.todas().map_err(sqlx::Error::from)?.is_empty())
+    }
+
+    /// O nome do arquivo de cada copia, de qualquer tipo.
+    fn todas(&self) -> io::Result<Vec<String>> {
+        let mut nomes = self.nossos(".db")?;
+        nomes.retain(|n| e_dia(n) || n.starts_with(ANTES_DA_VERSAO));
+        Ok(nomes
+            .into_iter()
+            .map(|n| format!("{}-{n}.db", self.nome))
+            .collect())
+    }
+
+    /// As copias e quando sairam, da mais nova para a mais velha. O relogio pode ter andado adiantado: as que dizem ter saido
+    /// depois de agora ficam para o fim.
+    fn das_mais_novas(&self) -> io::Result<Vec<(String, SystemTime)>> {
+        let agora = SystemTime::now();
+        let mut todas = Vec::new();
+        for nome in self.todas()? {
+            let quando = fs::metadata(self.pasta.join(&nome))?.modified()?;
+            todas.push((nome, quando));
+        }
+        todas.sort_by_key(|(_, q)| std::cmp::Reverse((*q <= agora, *q)));
+        Ok(todas)
     }
 
     async fn vez(&self) -> Resultado<File> {
@@ -160,6 +196,185 @@ impl Copias {
     pub(crate) fn ultima(&self, hoje: &str) -> Resultado<Option<String>> {
         Ok(self.dias_ate(hoje)?.pop())
     }
+}
+
+/// A copia mais nova que abre e esta' inteira. `None`: nao ha' copia, ou todas estao estragadas. Se alguma ainda pode estar boa,
+/// por ser de uma versao mais nova do programa ou por nao se deixar ler agora, a falta de outra e' erro: quem le' `None` pode
+/// decidir comecar do zero.
+pub async fn para_voltar(arquivo: &Path) -> Resultado<Option<Copia>> {
+    let copias = Copias::de(arquivo, SqliteConnectOptions::new());
+    let mut em_duvida = None;
+    for (nome, quando) in copias.das_mais_novas().map_err(sqlx::Error::from)? {
+        match serve(&copias.pasta.join(&nome), true).await {
+            Ok(()) => {
+                let quando = por_extenso(quando).await?;
+                return Ok(Some(Copia { nome, quando }));
+            }
+            Err(e) => {
+                tracing::warn!(codigo = e.codigo(), "a copia {nome} nao serve");
+                if !matches!(e, Erro::Estragado(_)) {
+                    em_duvida.get_or_insert(e);
+                }
+            }
+        }
+    }
+    em_duvida.map_or(Ok(None), Err)
+}
+
+/// Poe a copia `nome` no lugar do banco que nao abre, e guarda o que estava la' na pasta das copias, como
+/// `{banco}-estragado-N.db`. Se o banco que esta' la' serve, nao mexe em nada. So' com o banco fechado.
+///
+/// Uma queda no meio nao deixa sem banco: ate' a copia estar inteira e conferida ao lado dele, nada sai do lugar; depois disso,
+/// quem abrir termina a troca. `false`: nao foi preciso trocar por esta copia.
+pub async fn voltar(arquivo: &Path, nome: &str) -> Resultado<bool> {
+    let _vez = vez(&arquivo.with_extension("trava"), ESPERA_ABRIR).await?;
+    let copias = Copias::de(arquivo, SqliteConnectOptions::new());
+    // o nome vem da tela: so' vale o de uma copia que esta' na lista
+    if !copias
+        .todas()
+        .map_err(sqlx::Error::from)?
+        .iter()
+        .any(|n| n == nome)
+    {
+        return Err(Erro::NaoEncontrado);
+    }
+    if terminar_volta(arquivo)? {
+        return Ok(false);
+    }
+    if !vazio(arquivo)? {
+        match serve(arquivo, false).await {
+            Ok(()) => return Ok(false),
+            Err(Erro::Estragado(_)) => {}
+            // ocupado, ou de uma versao mais nova: pode estar bom
+            Err(e) => return Err(e),
+        }
+    }
+    let volta = arquivo.with_extension(VOLTA);
+    let parte = arquivo.with_extension(PARTE_DA_VOLTA);
+    let trouxe = trazer(&copias.pasta.join(nome), &parte).await;
+    if let Err(e) = trouxe {
+        // sem isto, um disco cheio continuaria cheio por causa do pedaco
+        if let Err(sobrou) = apagar(&parte) {
+            tracing::warn!("nao apaguei o pedaco da copia: {sobrou}");
+        }
+        return Err(e);
+    }
+    let trocou = fs::rename(&parte, &volta)
+        .and_then(|()| guardar_estragado(arquivo, &copias))
+        .and_then(|()| por_no_lugar(arquivo, &volta));
+    if trocou.is_err() && arquivo.try_exists().map_err(sqlx::Error::from)? {
+        largar_volta(arquivo).map_err(sqlx::Error::from)?;
+    }
+    trocou
+        .map(|()| true)
+        .map_err(|e| sqlx::Error::from(e).into())
+}
+
+/// Tira o que sobrou de uma volta que nao chegou a trocar o banco.
+fn largar_volta(arquivo: &Path) -> io::Result<()> {
+    apagar(&arquivo.with_extension(VOLTA))?;
+    apagar(&arquivo.with_extension(PARTE_DA_VOLTA))
+}
+
+/// A copia inteira no disco, e conferida la': o que se leu dela pode ter vindo errado.
+async fn trazer(copia: &Path, parte: &Path) -> Resultado<()> {
+    fs::copy(copia, parte)
+        .and_then(|_| File::options().write(true).open(parte)?.sync_all())
+        .map_err(sqlx::Error::from)?;
+    serve(parte, true).await
+}
+
+/// Uma volta que caiu depois de tirar o banco do lugar: poe a copia, que ja' estava conferida. Com um banco no lugar, a
+/// troca nem comecou, e fica por decidir de novo: larga o que sobrou dela. `true`: terminou agora. So' se chama com a vez de abrir.
+pub(crate) fn terminar_volta(arquivo: &Path) -> Resultado<bool> {
+    let volta = arquivo.with_extension(VOLTA);
+    let terminou = || -> io::Result<bool> {
+        if arquivo.try_exists()? {
+            largar_volta(arquivo)?;
+            return Ok(false);
+        }
+        if !volta.try_exists()? {
+            return Ok(false);
+        }
+        let copias = Copias::de(arquivo, SqliteConnectOptions::new());
+        guardar_estragado(arquivo, &copias)?;
+        por_no_lugar(arquivo, &volta)?;
+        Ok(true)
+    };
+    terminou().map_err(|e| sqlx::Error::from(e).into())
+}
+
+/// Tira o banco do lugar, e depois o que o SQLite deixa ao lado dele: um `-wal` do estragado junto da copia seria lido como
+/// parte dela. O banco sai primeiro: sem o `-wal`, ele poderia abrir com dado velho, como se estivesse bom.
+fn guardar_estragado(arquivo: &Path, copias: &Copias) -> io::Result<()> {
+    fs::create_dir_all(&copias.pasta)?;
+    let mut n = 1;
+    let destino = loop {
+        let d = copias
+            .pasta
+            .join(format!("{}-estragado-{n}.db", copias.nome));
+        // com o banco sumido, so' o `-wal` se guarda: o numero dele tambem esta' tomado
+        let mut tomado = d.try_exists()?;
+        for fim in AO_LADO {
+            tomado |= com_fim(&d, fim).try_exists()?;
+        }
+        if !tomado {
+            break d;
+        }
+        n += 1;
+    };
+    mover(arquivo, &destino)?;
+    for fim in AO_LADO {
+        mover(&com_fim(arquivo, fim), &com_fim(&destino, fim))?;
+    }
+    apagar(&com_fim(arquivo, "-shm"))?;
+    // as saidas no disco antes da entrada da copia
+    sincronizar_pasta(arquivo)
+}
+
+fn por_no_lugar(arquivo: &Path, volta: &Path) -> io::Result<()> {
+    fs::rename(volta, arquivo)?;
+    sincronizar_pasta(arquivo)
+}
+
+fn com_fim(arquivo: &Path, fim: &str) -> PathBuf {
+    let mut nome = arquivo.as_os_str().to_owned();
+    nome.push(fim);
+    nome.into()
+}
+
+/// Quem nao existe ja' saiu do lugar.
+fn mover(de: &Path, para: &Path) -> io::Result<()> {
+    match fs::rename(de, para) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// Os nomes trocados na pasta deste arquivo chegam ao disco. O Windows nao abre pasta como arquivo, e grava os nomes em ordem.
+fn sincronizar_pasta(arquivo: &Path) -> io::Result<()> {
+    match arquivo.parent() {
+        Some(pasta) if cfg!(unix) => File::open(pasta)?.sync_all(),
+        _ => Ok(()),
+    }
+}
+
+/// A hora deste aparelho, como `2026-12-31 14:05`.
+async fn por_extenso(quando: SystemTime) -> Resultado<String> {
+    let segundos = quando
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
+    let mut con = SqliteConnectOptions::new()
+        .in_memory(true)
+        .connect()
+        .await?;
+    let texto =
+        sqlx::query_scalar("SELECT strftime('%Y-%m-%d %H:%M', ?, 'unixepoch', 'localtime')")
+            .bind(segundos)
+            .fetch_one(&mut con)
+            .await?;
+    con.close().await?;
+    Ok(texto)
 }
 
 /// `AAAA-MM-DD`: nesta forma, a ordem do texto e' a do tempo.

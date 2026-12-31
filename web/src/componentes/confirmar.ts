@@ -16,8 +16,8 @@ export function confirmar(titulo: string, mensagem: string, acao: string): Promi
 }
 
 /** Sair no meio de uma gravação deixaria a pessoa sem saber se salvou. */
-export function aindaSalvando(): false {
-  Notify.create({ message: "Ainda salvando. Espere terminar para sair." });
+export function aindaSalvando(fazendo = "salvando"): false {
+  Notify.create({ message: `Ainda ${fazendo}. Espere terminar para sair.` });
   return false;
 }
 

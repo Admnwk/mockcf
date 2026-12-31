@@ -2,7 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A janela nativa do mockcf. Usa o nucleo direto, sem servidor e sem HTTP, no mesmo banco da versao web.
+//! A janela nativa do mockcf. Usa o nucleo direto, sem servidor e sem HTTP. O banco e' o da versao web quando os dois usam a
+//! mesma pasta de dados: a que esta' ao lado dos programas, ou a que se diz em `--dados`.
 //!
 //! * [`regras`]: como um valor se mostra e como se anda pela lista, sem janela;
 //! * [`servicos`]: a ponte com o nucleo;

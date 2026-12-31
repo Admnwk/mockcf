@@ -4428,7 +4428,7 @@ dependencies = [
 
 [[package]]
 name = "mockcf-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "sqlx",
@@ -4440,10 +4440,11 @@ dependencies = [
 
 [[package]]
 name = "mockcf-gpui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpui-kit",
  "mockcf-core",
+ "raw-window-handle",
  "serde",
  "serde_json",
  "tempfile",
@@ -4451,6 +4452,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

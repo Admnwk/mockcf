@@ -1,6 +1,10 @@
 # Mudanças
 
-## Ainda sem versão
+## 0.3.0
+
+O que a pessoa digita não some, o erro aparece onde ela está, e lista e ficha fazem o que foi pedido.
+
+**Ao atualizar:** troque os arquivos do programa e deixe a pasta `dados` onde está. O banco é o mesmo da 0.2.0, nos dois sentidos.
 
 ### Para quem usa
 
@@ -25,6 +29,21 @@
 * Na tela web, os parâmetros mudados em outra aba aparecem ao trocar de tela, Esc volta para a lista também com o cursor na
   categoria ou na cor, e uma busca que falha não deixa na tela as linhas da anterior.
 * Na tela web, no tablet, o primeiro toque num grupo do menu o abre. Na tela estreita, Esc fecha só o menu.
+* **A janela nativa avisa antes de o Windows encerrar a sessão** com uma ficha por salvar ou uma exclusão em andamento, e espera
+  a exclusão terminar para fechar. Clicar várias vezes no X faz uma pergunta só.
+* Sair no meio de uma exclusão diz "Ainda excluindo", e não "Ainda salvando". Vale nas três telas.
+* Fechar o programa enquanto a cópia do dia sai não deixa mais parte do banco no arquivo `-wal`, ao lado dele.
+* Disco cheio ou queda ao trocar o tema não apagam a escolha de antes, na janela e no celular.
+* O `janela.log` diz a versão e o lugar em que o programa parou, e o cheio fica guardado como `janela.1.log`.
+
+### No código-fonte, fora do pacote
+
+* **No aplicativo para Android, banco que não abre volta a uma cópia.** A tela diz de quando é a cópia mais nova e pergunta antes. O banco
+  estragado fica guardado, a cópia que também estragou dá a vez à anterior, e uma queda no meio da troca não deixa sem banco. O
+  estrago agora se procura ao abrir, no arquivo inteiro.
+* No aplicativo, cancelar uma pergunta não rola mais a tela para longe do recado de erro.
+* No aplicativo, na troca de aparelho o banco fica no antigo: antes, em alguns aparelhos, ele podia ir junto.
+* Testes de tela com o Playwright, em `web/testes/telas`.
 
 ## 0.2.0
 

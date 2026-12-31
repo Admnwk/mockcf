@@ -5,10 +5,10 @@
 //! O que o aplicativo chama. O registro viaja no mesmo formato JSON da API, para a tela se montar pelo dicionario, sem
 //! conhecer cada cadastro.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use flutter_rust_bridge::frb;
-use mockcf_core::{Banco, Erro, categoria, contato, dicionario, mascara, pagina, texto};
+use mockcf_core::{Banco, Erro, categoria, contato, copia, dicionario, mascara, pagina, texto};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -35,14 +35,11 @@ impl Falha {
 
 /// No aparelho ninguem alcanca a pasta do banco: o recado do nucleo, que manda trocar o arquivo, nao serve aqui.
 fn recado(e: &Erro) -> String {
-    let houve = match e {
-        Erro::Estragado(_) => "O arquivo do banco está estragado",
-        Erro::Sumiu => "O arquivo do banco sumiu",
-        _ => return e.to_string(),
-    };
-    format!(
-        "{houve}, e o aplicativo ainda não sabe voltar uma cópia. Limpar os dados dele, nas configurações do aparelho, começa do zero e apaga também as cópias."
-    )
+    match e {
+        Erro::Estragado(_) => "O arquivo do banco está estragado. Feche o aplicativo e abra de novo: ele procura uma cópia para voltar.".to_owned(),
+        Erro::Sumiu => "O arquivo do banco sumiu.".to_owned(),
+        _ => e.to_string(),
+    }
 }
 
 impl From<Erro> for Falha {
@@ -356,6 +353,31 @@ fn qual(cadastro: &str) -> Result<Qual, Falha> {
 
 // ---------------------------------------------------------------- o banco aberto
 
+/// Uma copia do banco que abre e esta' inteira.
+pub struct Copia {
+    pub nome: String,
+    /// Quando ela saiu, na hora do aparelho: `2026-12-31 14:05`.
+    pub quando: String,
+}
+
+fn arquivo(pasta: &str) -> PathBuf {
+    Path::new(pasta).join("mockcf.db")
+}
+
+/// A copia mais nova que serve para voltar o banco que nao abre. Vazio: nenhuma serve.
+pub async fn copia_para_voltar(pasta: String) -> Result<Option<Copia>, Falha> {
+    let c = copia::para_voltar(&arquivo(&pasta)).await?;
+    Ok(c.map(|c| Copia {
+        nome: c.nome,
+        quando: c.quando,
+    }))
+}
+
+/// Poe a copia no lugar do banco, que fica guardado. So' com o banco fechado. `false`: nao foi preciso.
+pub async fn voltar_copia(pasta: String, nome: String) -> Result<bool, Falha> {
+    Ok(copia::voltar(&arquivo(&pasta), &nome).await?)
+}
+
 /// O banco aberto. O pedido que comecou vai ate' o fim mesmo que a tela desista de esperar: gravacao nao fica pela metade.
 #[frb(opaque)]
 pub struct Nucleo {
@@ -363,9 +385,10 @@ pub struct Nucleo {
 }
 
 impl Nucleo {
-    /// Abre, ou cria com os dados de exemplo, o banco na `pasta`.
+    /// Abre, ou cria com os dados de exemplo, o banco na `pasta`. O estragado nao abre: so' ao abrir se volta uma copia, e o
+    /// estrago que aparecesse mais tarde, no meio do uso, nao teria saida.
     pub async fn abrir(pasta: String) -> Result<Nucleo, Falha> {
-        let banco = Banco::abrir(&Path::new(&pasta).join("mockcf.db")).await?;
+        let banco = Banco::abrir_conferido(&arquivo(&pasta)).await?;
         Ok(Nucleo { banco })
     }
 
@@ -520,6 +543,8 @@ mod testes {
         // no aparelho nao ha' como trocar o arquivo: o recado nao pode mandar
         assert!(!f.mensagem.contains("-wal"), "{}", f.mensagem);
         assert!(f.detalhe.unwrap().contains("not a database"));
+        let nenhuma = copia_para_voltar(pasta.path().to_str().unwrap().to_owned()).await;
+        assert!(nenhuma.unwrap().is_none());
     }
 
     #[tokio::test]

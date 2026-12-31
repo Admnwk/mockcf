@@ -64,7 +64,8 @@ fn todo_cenario_do_contrato_tem_resposta_aqui() {
     let aqui = include_str!("testes.rs");
     for (cenario, teste) in COBERTURA {
         assert!(
-            teste.starts_with("nao se aplica: ") || aqui.contains(&format!("\nfn {teste}(")),
+            teste.starts_with("nao se aplica: ")
+                || aqui.contains(&format!("\n#[gpui_kit::test]\nfn {teste}(")),
             "{cenario}: nao ha' teste {teste}"
         );
     }
@@ -641,6 +642,141 @@ fn a_exclusao_que_demora_nao_se_repete(cx: &mut TestAppContext) {
     // o proximo se exclui normalmente
     p.tecla("delete");
     assert!(p.com_dialogo());
+}
+
+/// Outro programa mudou o que esta lista, ou esta ficha, ainda mostra como antes: excluir e' recusado, e a pessoa ve por que.
+#[gpui_kit::test]
+fn excluir_confere_a_versao(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let c = p.procurar("").remove(0);
+    let mudar = |p: &Prova, nome: &str, rev: i64| {
+        let mut e = entrada(nome);
+        e.rev = Some(rev);
+        tokio()
+            .block_on(contato::alterar(&p.banco, c.id, &e))
+            .unwrap();
+    };
+    mudar(&p, "Abel Mudou", c.rev);
+    p.tecla("delete");
+    p.clicar("confirmar");
+    p.ate("o recado", |w, cx| w.notifications(cx).len() == 1);
+    assert!(
+        p.textos().contains("Outra pessoa alterou este registro."),
+        "{}",
+        p.textos()
+    );
+    // a lista ja' mostra como ficou, e a linha se exclui
+    p.ate("reler", |w, _| {
+        w.find(("linha", 0usize)).label() == Some("Abel Mudou")
+    });
+    p.abrir_linha(0);
+    mudar(&p, "Abel Mudou Mais", c.rev + 1);
+    p.clicar("excluir");
+    p.clicar("confirmar");
+    p.ate("a faixa", |w, _| w.try_find("ver-atual").is_some());
+    assert_eq!(p.valor("nome"), "Abel Mudou");
+    p.clicar("ver-atual");
+    p.ate("a versao atual", |w, _| {
+        w.find("nome").value() == Some("Abel Mudou Mais")
+    });
+    // depois da recusa, a ficha que salva diz que salva
+    let ficha = p.ficha();
+    p.digitar("cidade", "Olinda");
+    p.sem_esperar(|w, cx| w.press("ctrl-s", cx));
+    p.sem_esperar(|_, cx| assert_eq!(ficha.read(cx).fazendo(), Some("salvando")));
+    p.ate("salvar", |_, cx| ficha.read(cx).fazendo().is_none());
+    p.clicar("excluir");
+    p.clicar("confirmar");
+    p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
+    assert!(p.procurar("abel mudou").is_empty());
+}
+
+/// Excluindo, a janela espera: se falhar, e' nela que a pessoa fica sabendo. E o recado diz o que se espera.
+#[gpui_kit::test]
+fn a_janela_espera_a_exclusao_para_fechar(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let raiz = p.raiz.clone();
+    p.tecla("delete");
+    p.sem_esperar(|w, cx| w.click("confirmar", cx));
+    // mesmo ja' em outra tela
+    p.sem_esperar(|w, cx| w.press("insert", cx));
+    p.sem_esperar(|w, cx| {
+        assert!(matches!(raiz.read(cx).tela, Tela::Ficha(_)));
+        assert!(!raiz.update(cx, |r, cx| r.pode_fechar(w, cx)));
+    });
+    p.sem_esperar(|w, _| {
+        let textos: Vec<_> = gpui_kit::base::test_support::texts(w)
+            .iter()
+            .map(|t| t.text().to_owned())
+            .collect();
+        assert!(
+            textos.iter().any(|t| t.starts_with("Ainda excluindo.")),
+            "{textos:?}"
+        );
+    });
+    p.ate("poder fechar", |w, cx| {
+        raiz.update(cx, |r, cx| r.pode_fechar(w, cx))
+    });
+    assert_eq!(p.procurar("").len(), 44);
+
+    // pela ficha
+    p.tecla("escape");
+    p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
+    p.abrir_linha(0);
+    let ficha = p.ficha();
+    p.clicar("excluir");
+    p.sem_esperar(|w, cx| w.click("confirmar", cx));
+    p.sem_esperar(|w, cx| {
+        assert_eq!(ficha.read(cx).fazendo(), Some("excluindo"));
+        assert!(!raiz.update(cx, |r, cx| r.pode_fechar(w, cx)));
+    });
+    p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
+}
+
+/// O X da janela, muitas vezes: uma pergunta so', e uma resposta a fecha.
+#[gpui_kit::test]
+fn fechar_varias_vezes_pergunta_uma_so(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    p.digitar("nome", "Mudei");
+    let raiz = p.raiz.clone();
+    for _ in 0..3 {
+        assert!(!p.com(|w, cx| raiz.update(cx, |r, cx| r.pode_fechar(w, cx))));
+    }
+    p.clicar("cancelar");
+    assert!(!p.com_dialogo());
+    assert_eq!(p.valor("nome"), "Mudei");
+    // cancelada, a proxima vez pergunta de novo
+    assert!(!p.com(|w, cx| raiz.update(cx, |r, cx| r.pode_fechar(w, cx))));
+    assert!(p.com_dialogo());
+}
+
+/// O que o Windows consulta ao encerrar a sessao acompanha a ficha.
+#[gpui_kit::test]
+fn a_janela_sabe_se_ha_algo_por_salvar(cx: &mut TestAppContext) {
+    use std::sync::atomic::Ordering;
+
+    let mut p = Prova::nova(cx);
+    let raiz = p.raiz.clone();
+    let falta =
+        |p: &mut Prova| p.com(|_, cx| raiz.read(cx).pendente.por_salvar.load(Ordering::Relaxed));
+    assert!(!falta(&mut p));
+    p.abrir_linha(0);
+    assert!(!falta(&mut p));
+    let cidade = p.valor("cidade");
+    p.digitar("cidade", "Olinda");
+    assert!(falta(&mut p));
+    p.digitar("cidade", &cidade);
+    assert!(!falta(&mut p), "voltou ao que era");
+    p.digitar("cidade", "Olinda");
+    p.tecla("ctrl-s");
+    p.ate_salvo();
+    assert!(!falta(&mut p));
+    p.digitar("cidade", "Santos");
+    p.tecla("escape");
+    p.clicar("confirmar");
+    p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
+    assert!(!falta(&mut p));
 }
 
 #[gpui_kit::test]

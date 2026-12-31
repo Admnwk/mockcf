@@ -15,7 +15,8 @@ do ramo principal.
 * O erro interno mostra à pessoa um número; o detalhe fica no registro do servidor.
 * Com `--https`, só aceita TLS 1.3 com X25519MLKEM768, e a janela confia só no certificado que o programa acabou de criar.
 
-* O aplicativo de celular não pede permissão de rede, e o banco fica fora da cópia do Android para a nuvem.
+* O aplicativo de celular não pede permissão de rede, e o banco fica fora da cópia do Android para a nuvem e da
+  troca de aparelho.
 
 ## O que ele não protege
 

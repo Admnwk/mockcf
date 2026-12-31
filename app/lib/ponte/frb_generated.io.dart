@@ -54,6 +54,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  Copia dco_decode_box_autoadd_copia(dynamic raw);
+
+  @protected
   Filtro dco_decode_box_autoadd_filtro(dynamic raw);
 
   @protected
@@ -70,6 +73,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Cep dco_decode_cep(dynamic raw);
+
+  @protected
+  Copia dco_decode_copia(dynamic raw);
 
   @protected
   Falha dco_decode_falha(dynamic raw);
@@ -115,6 +121,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  Copia? dco_decode_opt_box_autoadd_copia(dynamic raw);
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
@@ -174,6 +183,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  Copia sse_decode_box_autoadd_copia(SseDeserializer deserializer);
+
+  @protected
   Filtro sse_decode_box_autoadd_filtro(SseDeserializer deserializer);
 
   @protected
@@ -190,6 +202,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Cep sse_decode_cep(SseDeserializer deserializer);
+
+  @protected
+  Copia sse_decode_copia(SseDeserializer deserializer);
 
   @protected
   Falha sse_decode_falha(SseDeserializer deserializer);
@@ -235,6 +250,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  Copia? sse_decode_opt_box_autoadd_copia(SseDeserializer deserializer);
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
@@ -297,6 +315,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_copia(Copia self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_filtro(Filtro self, SseSerializer serializer);
 
   @protected
@@ -316,6 +337,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_cep(Cep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_copia(Copia self, SseSerializer serializer);
 
   @protected
   void sse_encode_falha(Falha self, SseSerializer serializer);
@@ -367,6 +391,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_copia(Copia? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_i_64(
