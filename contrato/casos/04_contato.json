@@ -60,6 +60,46 @@
       }
     },
     {
+      "faz": "o que foi apagado fica vazio",
+      "pede": "GET /contatos/{id}",
+      "status": 200,
+      "confere": {
+        "/cep": "",
+        "/cidade": "",
+        "/uf": "",
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "alterar confere os campos como ao criar",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zzelda Nova",
+        "telefone": "123",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 2
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "telefone_invalido",
+        "/erro/campo": "telefone"
+      }
+    },
+    {
+      "faz": "a busca nao acha mais a cidade antiga",
+      "pede": "GET /contatos?q=sao%20paulo&por_pagina=50",
+      "status": 200,
+      "confere": {
+        "/total": 4
+      }
+    },
+    {
       "faz": "a busca acha o nome novo",
       "pede": "GET /contatos?q=zzelda%20nova",
       "status": 200,
@@ -132,6 +172,14 @@
       }
     },
     {
+      "faz": "versao que nao e' numero",
+      "pede": "DELETE /contatos/{id}?rev=abc",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
       "faz": "exclui",
       "pede": "DELETE /contatos/{id}?rev=2",
       "status": 204
@@ -171,6 +219,53 @@
       "confere": {
         "/erro/codigo": "nao_encontrado"
       }
+    },
+    {
+      "faz": "acento separado vira a letra de sempre, e todo campo e' limpo",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Érico  Zzacento",
+        "telefone": "(11) 3251-0001",
+        "cep": "13015-000",
+        "logradouro": " Rua  Um ",
+        "bairro": "Vila\tDois",
+        "cidade": "São José",
+        "uf": " sp ",
+        "categoria_id": null,
+        "ativo": false
+      },
+      "status": 201,
+      "confere": {
+        "/nome": "Érico Zzacento",
+        "/telefone": "1132510001",
+        "/cep": "13015000",
+        "/logradouro": "Rua Um",
+        "/bairro": "Vila Dois",
+        "/cidade": "São José",
+        "/uf": "SP",
+        "/ativo": false
+      },
+      "guarda": {
+        "id": "/id"
+      }
+    },
+    {
+      "faz": "e ficou gravado assim",
+      "pede": "GET /contatos/{id}",
+      "status": 200,
+      "confere": {
+        "/nome": "Érico Zzacento",
+        "/logradouro": "Rua Um",
+        "/bairro": "Vila Dois",
+        "/cidade": "São José",
+        "/ativo": false,
+        "/rev": 1
+      }
+    },
+    {
+      "faz": "limpa",
+      "pede": "DELETE /contatos/{id}?rev=1",
+      "status": 204
     }
   ]
 }

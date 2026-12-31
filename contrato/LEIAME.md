@@ -16,7 +16,20 @@ Suba o servidor com um banco novo (os dados de exemplo entram sozinhos) e rode:
 cargo run -p mockcf-contrato -- http://127.0.0.1:8641
 ```
 
-O executor fala HTTP simples, sem TLS.
+O executor fala HTTP simples, sem TLS, direto com o servidor: não usa proxy nem segue redirecionamento.
+
+## O que vale para toda resposta
+
+O executor confere em cada passo, sem o cenário pedir:
+
+- O status e o corpo são os descritos no `openapi.json`: nenhum campo a mais, nenhum a menos. Campo que pode ser `null`
+  também vem.
+- Todo erro (4xx e 5xx) tem o corpo `Envelope`, até o de uma rota que não existe. O `id` do erro é o mesmo do cabeçalho
+  `x-request-id`, e a `mensagem` serve para a pessoa: não é vazia nem traz texto do banco, da linguagem ou caminho de arquivo.
+- O corpo vem como `application/json`.
+- Os cabeçalhos de proteção vêm sempre, no erro também: `content-security-policy` com `frame-ancestors 'none'`,
+  `x-content-type-options`, `x-frame-options`, `referrer-policy`, `cross-origin-opener-policy`,
+  `cross-origin-resource-policy`, `cache-control: no-store` e `x-request-id`.
 
 ## Face sem servidor
 
@@ -44,11 +57,14 @@ sem resposta.
 }
 ```
 
-- `pede`: método e caminho, sem o `/api/v1`. `{nome}` vira o valor guardado.
+- `pede`: método e caminho, sem o `/api/v1`. `{nome}` vira o valor guardado, aqui e em `cabecalhos`.
+- `{base}` e `{porta}` já vêm guardados: o endereço do servidor e a porta dele.
 - `corpo`: um texto em vez de um objeto vai como está, para mandar um JSON quebrado.
 - `confere` e `guarda`: a chave ou o valor é um ponteiro JSON (RFC 6901).
-- `"$nome"` num valor vira o valor guardado, com o tipo dele.
-- Regras no lugar do valor: `{"$contem": "texto"}`, `{"$tamanho": 3}`, `{"$minimo": 1}` e `{"$existe": false}`.
+- `"$nome"` num valor vira o valor guardado, com o tipo dele. Nome que nenhum passo guardou reprova o cenário.
+- `{"$repete": ["a", 120]}` vira o texto repetido, para provar limite de tamanho.
+- Regras no lugar do valor: `{"$contem": "texto"}`, `{"$tamanho": 3}`, `{"$minimo": 1}` e `{"$existe": false}`. Com mais
+  de uma no mesmo valor, todas contam.
 
 Cada cenário funciona sozinho num banco novo e também depois dos outros: ele cria o que altera e só conta com os dados de
 exemplo que nenhum outro muda.

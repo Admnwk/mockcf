@@ -5,6 +5,8 @@
 //! Executor do contrato: le os cenarios de `contrato/casos` e confere uma implementacao por HTTP. Nao sabe em que linguagem
 //! ela foi escrita. O formato dos cenarios esta' em `contrato/LEIAME.md`.
 
+mod descricao;
+
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
@@ -13,12 +15,16 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use thiserror::Error;
 use ureq::Agent;
-use ureq::http::Request;
+use ureq::http::{HeaderMap, Request};
+
+pub use descricao::Descricao;
 
 #[derive(Debug, Error)]
 pub enum FalhaContrato {
     #[error("nao consegui ler o cenario {arquivo}: {causa}")]
     Cenario { arquivo: String, causa: String },
+    #[error("nao consegui ler a descricao das respostas em {arquivo}: {causa}")]
+    Descricao { arquivo: String, causa: String },
     #[error("{cenario} / {passo}: {causa}")]
     Passo {
         cenario: String,
@@ -73,24 +79,64 @@ pub fn carregar(pasta: &Path) -> Result<Vec<Cenario>, FalhaContrato> {
         .iter()
         .map(|a| {
             let texto = std::fs::read_to_string(a).map_err(|e| falha(a, e.to_string()))?;
-            serde_json::from_str(&texto).map_err(|e| falha(a, e.to_string()))
+            let cenario: Cenario =
+                serde_json::from_str(&texto).map_err(|e| falha(a, e.to_string()))?;
+            if cenario.passos.is_empty() {
+                return Err(falha(a, "cenario sem passo nenhum".to_owned()));
+            }
+            Ok(cenario)
         })
         .collect()
 }
 
+/// O que toda resposta traz, a de erro tambem.
+const CABECALHOS: [(&str, &str); 6] = [
+    ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"),
+    ("referrer-policy", "no-referrer"),
+    ("cross-origin-opener-policy", "same-origin"),
+    ("cross-origin-resource-policy", "same-origin"),
+    ("cache-control", "no-store"),
+];
+
+/// Pedaco de mensagem de dentro (banco, linguagem, caminho de arquivo), que nao diz nada a quem usa e ensina quem ataca.
+const DE_DENTRO: [&str; 10] = [
+    "sql",
+    "constraint",
+    "no such",
+    "panic",
+    "exception",
+    "traceback",
+    "expected",
+    ".rs:",
+    ".blood:",
+    ":\\",
+];
+
+type Guardado = BTreeMap<String, Value>;
+
 /// Roda um cenario contra `base` (`http://127.0.0.1:8641`). Para no primeiro passo que nao confere.
-pub fn rodar(base: &str, cenario: &Cenario) -> Result<(), FalhaContrato> {
+pub fn rodar(base: &str, descricao: &Descricao, cenario: &Cenario) -> Result<(), FalhaContrato> {
+    // sem intermediario e sem seguir desvio: quem responde e' o proprio servidor, na primeira resposta
     let agente: Agent = Agent::config_builder()
         .http_status_as_error(false)
+        .proxy(None)
+        .max_redirects(0)
         .timeout_global(Some(Duration::from_secs(15)))
         .build()
         .into();
-    let mut guardado = BTreeMap::new();
+    let porta = base.rsplit_once(':').map_or(base, |(_, p)| p);
+    let mut guardado = Guardado::from([
+        ("base".to_owned(), json!(base)),
+        ("porta".to_owned(), json!(porta)),
+    ]);
     for passo in &cenario.passos {
-        um_passo(&agente, base, passo, &mut guardado).map_err(|causa| FalhaContrato::Passo {
-            cenario: cenario.nome.clone(),
-            passo: passo.faz.clone(),
-            causa,
+        um_passo(&agente, base, descricao, passo, &mut guardado).map_err(|causa| {
+            FalhaContrato::Passo {
+                cenario: cenario.nome.clone(),
+                passo: passo.faz.clone(),
+                causa,
+            }
         })?;
     }
     Ok(())
@@ -99,19 +145,20 @@ pub fn rodar(base: &str, cenario: &Cenario) -> Result<(), FalhaContrato> {
 fn um_passo(
     agente: &Agent,
     base: &str,
+    descricao: &Descricao,
     passo: &Passo,
-    guardado: &mut BTreeMap<String, Value>,
+    guardado: &mut Guardado,
 ) -> Result<(), String> {
     let (metodo, caminho) = passo
         .pede
         .split_once(' ')
         .ok_or("`pede` precisa de metodo e caminho")?;
-    let caminho = no_caminho(caminho, guardado);
+    let caminho = format!("/api/v1{}", no_texto(caminho, guardado)?);
     let mut pedido = Request::builder()
         .method(metodo)
-        .uri(format!("{base}/api/v1{caminho}"));
+        .uri(format!("{base}{caminho}"));
     for (nome, valor) in &passo.cabecalhos {
-        pedido = pedido.header(nome, valor);
+        pedido = pedido.header(nome, no_texto(valor, guardado)?);
     }
     let resposta = match &passo.corpo {
         Some(corpo) => {
@@ -119,7 +166,7 @@ fn um_passo(
                 pedido = pedido.header("content-type", "application/json");
             }
             // texto puro vai como esta', para dar para mandar um JSON quebrado
-            let texto = match trocar(corpo, guardado) {
+            let texto = match trocar(corpo, guardado)? {
                 Value::String(s) => s,
                 v => v.to_string(),
             };
@@ -142,19 +189,18 @@ fn um_passo(
         serde_json::from_str(&texto)
             .map_err(|e| format!("a resposta nao e' JSON ({e}): {texto}"))?
     };
+    toda_resposta(resposta.headers(), &texto, &corpo)?;
+    let sem_consulta = caminho.split_once('?').map_or(caminho.as_str(), |(c, _)| c);
+    descricao.conferir(metodo, sem_consulta, status, &corpo)?;
     for (ponteiro, esperado) in &passo.confere {
         conferir(
             ponteiro,
-            &trocar(esperado, guardado),
+            &trocar(esperado, guardado)?,
             corpo.pointer(ponteiro),
         )?;
     }
     for (nome, esperado) in &passo.confere_cabecalhos {
-        let veio = resposta
-            .headers()
-            .get(nome)
-            .and_then(|v| v.to_str().ok())
-            .map(|v| json!(v));
+        let veio = cabecalho(resposta.headers(), nome).map(|v| json!(v));
         conferir(nome, esperado, veio.as_ref())?;
     }
     for (nome, ponteiro) in &passo.guarda {
@@ -166,49 +212,112 @@ fn um_passo(
     Ok(())
 }
 
-/// `{id}` no caminho vira o valor guardado.
-fn no_caminho(caminho: &str, guardado: &BTreeMap<String, Value>) -> String {
-    guardado.iter().fold(caminho.to_owned(), |c, (nome, v)| {
-        let texto = v.as_str().map_or_else(|| v.to_string(), str::to_owned);
-        c.replace(&format!("{{{nome}}}"), &texto)
-    })
+fn cabecalho<'a>(cabecalhos: &'a HeaderMap, nome: &str) -> Option<&'a str> {
+    cabecalhos.get(nome).and_then(|v| v.to_str().ok())
 }
 
-/// `"$id"` num valor vira o valor guardado, com o tipo dele.
-fn trocar(v: &Value, guardado: &BTreeMap<String, Value>) -> Value {
-    match v {
-        Value::String(s) => s
-            .strip_prefix('$')
-            .and_then(|nome| guardado.get(nome))
-            .unwrap_or(v)
-            .clone(),
-        Value::Array(a) => a.iter().map(|x| trocar(x, guardado)).collect(),
-        Value::Object(o) => o
-            .iter()
-            .map(|(k, x)| (k.clone(), trocar(x, guardado)))
-            .collect(),
-        _ => v.clone(),
+/// O que vale para toda resposta, sem o cenario precisar pedir.
+fn toda_resposta(cabecalhos: &HeaderMap, texto: &str, corpo: &Value) -> Result<(), String> {
+    for (nome, quer) in CABECALHOS {
+        conferir(
+            nome,
+            &json!(quer),
+            cabecalho(cabecalhos, nome).map(|v| json!(v)).as_ref(),
+        )?;
+    }
+    let politica = cabecalho(cabecalhos, "content-security-policy");
+    if !politica.is_some_and(|p| p.contains("frame-ancestors 'none'")) {
+        return Err(format!(
+            "content-security-policy sem frame-ancestors 'none': {politica:?}"
+        ));
+    }
+    let numero = cabecalho(cabecalhos, "x-request-id")
+        .filter(|n| !n.is_empty())
+        .ok_or("resposta sem x-request-id")?;
+    let tipo = cabecalho(cabecalhos, "content-type");
+    let e_json = tipo
+        .and_then(|t| t.split(';').next())
+        .is_some_and(|t| t.trim().eq_ignore_ascii_case("application/json"));
+    if !texto.is_empty() && !e_json {
+        return Err(format!("o corpo veio como {tipo:?}, nao application/json"));
+    }
+    let Some(erro) = corpo.get("erro") else {
+        return Ok(());
+    };
+    if erro["id"] != numero {
+        return Err(format!(
+            "o erro diz o numero {}, e o x-request-id diz {numero}",
+            erro["id"]
+        ));
+    }
+    let mensagem = &erro["mensagem"];
+    let serve = mensagem.as_str().is_some_and(|m| {
+        let baixa = m.to_lowercase();
+        !m.trim().is_empty() && !DE_DENTRO.iter().any(|d| baixa.contains(d))
+    });
+    if serve {
+        Ok(())
+    } else {
+        Err(format!("mensagem que nao serve para a pessoa: {mensagem}"))
     }
 }
 
-fn conferir(onde: &str, esperado: &Value, veio: Option<&Value>) -> Result<(), String> {
-    let regra = esperado
-        .as_object()
-        .and_then(|o| o.iter().next())
-        .filter(|(k, _)| k.starts_with('$'));
-    let certo = match (regra, veio) {
-        (Some((k, quer)), _) if k == "$existe" => Some(veio.is_some()) == quer.as_bool(),
-        (_, None) => false,
-        (Some((k, quer)), Some(v)) => match k.as_str() {
-            "$contem" => match (v.as_str(), quer.as_str()) {
-                (Some(v), Some(q)) => v.contains(q),
-                _ => false,
-            },
-            "$tamanho" => v.as_array().map(|a| a.len() as u64) == quer.as_u64(),
-            "$minimo" => v.as_i64().zip(quer.as_i64()).is_some_and(|(v, q)| v >= q),
-            _ => return Err(format!("regra desconhecida no cenario: {k}")),
+/// `{id}` no caminho ou num cabecalho vira o valor guardado.
+fn no_texto(texto: &str, guardado: &Guardado) -> Result<String, String> {
+    let texto = guardado.iter().fold(texto.to_owned(), |c, (nome, v)| {
+        let valor = v.as_str().map_or_else(|| v.to_string(), str::to_owned);
+        c.replace(&format!("{{{nome}}}"), &valor)
+    });
+    if texto.contains(['{', '}']) {
+        return Err(format!("nenhum passo guardou o que `{texto}` usa"));
+    }
+    Ok(texto)
+}
+
+/// `"$id"` num valor vira o valor guardado, com o tipo dele; `{"$repete": ["a", 3]}` vira `"aaa"`.
+fn trocar(v: &Value, guardado: &Guardado) -> Result<Value, String> {
+    Ok(match v {
+        Value::String(s) => match s.strip_prefix('$') {
+            Some(nome) => guardado
+                .get(nome)
+                .ok_or_else(|| format!("nenhum passo guardou `{s}`"))?
+                .clone(),
+            None => v.clone(),
         },
-        (None, Some(v)) => v == esperado,
+        Value::Array(a) => a
+            .iter()
+            .map(|x| trocar(x, guardado))
+            .collect::<Result<_, _>>()?,
+        Value::Object(o) => match o.get("$repete") {
+            Some(r) => json!(repetir(r).ok_or_else(|| format!("$repete malfeito: {r}"))?),
+            None => o
+                .iter()
+                .map(|(k, x)| Ok((k.clone(), trocar(x, guardado)?)))
+                .collect::<Result<_, String>>()?,
+        },
+        _ => v.clone(),
+    })
+}
+
+fn repetir(r: &Value) -> Option<String> {
+    let vezes = usize::try_from(r.get(1)?.as_u64()?).ok()?;
+    Some(r.get(0)?.as_str()?.repeat(vezes))
+}
+
+fn conferir(onde: &str, esperado: &Value, veio: Option<&Value>) -> Result<(), String> {
+    let regras = esperado
+        .as_object()
+        .filter(|o| o.keys().any(|k| k.starts_with('$')));
+    let certo = match regras {
+        None => veio == Some(esperado),
+        // todas as regras do valor, nao so' a primeira
+        Some(regras) => {
+            let mut todas = true;
+            for (k, quer) in regras {
+                todas &= regra(k, quer, veio)?;
+            }
+            todas
+        }
     };
     if certo {
         Ok(())
@@ -216,6 +325,29 @@ fn conferir(onde: &str, esperado: &Value, veio: Option<&Value>) -> Result<(), St
         let veio = veio.map_or_else(|| "nada".to_owned(), Value::to_string);
         Err(format!("em `{onde}` esperava {esperado}, veio {veio}"))
     }
+}
+
+/// Uma regra no lugar do valor. `Err`: o cenario esta' malfeito, e nao a resposta.
+fn regra(nome: &str, quer: &Value, veio: Option<&Value>) -> Result<bool, String> {
+    let malfeita = || format!("regra malfeita no cenario: {nome} {quer}");
+    Ok(match nome {
+        "$existe" => veio.is_some() == quer.as_bool().ok_or_else(malfeita)?,
+        "$contem" => {
+            let quer = quer.as_str().ok_or_else(malfeita)?;
+            veio.and_then(Value::as_str)
+                .is_some_and(|v| v.contains(quer))
+        }
+        "$tamanho" => {
+            let quer = quer.as_u64().ok_or_else(malfeita)?;
+            veio.and_then(Value::as_array)
+                .is_some_and(|a| a.len() as u64 == quer)
+        }
+        "$minimo" => {
+            let quer = quer.as_i64().ok_or_else(malfeita)?;
+            veio.and_then(Value::as_i64).is_some_and(|v| v >= quer)
+        }
+        _ => return Err(format!("regra desconhecida no cenario: {nome}")),
+    })
 }
 
 #[cfg(test)]
@@ -235,15 +367,72 @@ mod testes {
         assert!(conferir("x", &json!(1), None).is_err());
         assert!(conferir("x", &json!(1), Some(&json!("1"))).is_err());
         assert!(conferir("x", &json!({"$errada": 1}), Some(&v)).is_err());
+        assert!(conferir("x", &json!({"$tamanho": "2"}), Some(&v)).is_err());
+        // as duas regras do valor contam
+        let entre = json!({"$existe": true, "$minimo": 5});
+        assert!(conferir("x", &entre, Some(&json!(5))).is_ok());
+        assert!(conferir("x", &entre, Some(&json!(4))).is_err());
     }
 
     #[test]
     fn troca_pelo_valor_guardado() {
-        let g = BTreeMap::from([("id".to_owned(), json!(7))]);
-        assert_eq!(no_caminho("/contatos/{id}?rev=1", &g), "/contatos/7?rev=1");
+        let g = Guardado::from([("id".to_owned(), json!(7))]);
         assert_eq!(
-            trocar(&json!({"a": ["$id", "$x"]}), &g),
-            json!({"a": [7, "$x"]})
+            no_texto("/contatos/{id}?rev=1", &g).unwrap(),
+            "/contatos/7?rev=1"
         );
+        assert!(no_texto("/contatos/{outro}", &g).is_err());
+        assert_eq!(
+            trocar(&json!({"a": ["$id", {"$repete": ["ab", 2]}]}), &g).unwrap(),
+            json!({"a": [7, "abab"]})
+        );
+        assert!(trocar(&json!(["$x"]), &g).is_err());
+        assert!(trocar(&json!({"$repete": "a"}), &g).is_err());
+    }
+
+    fn resposta(trocas: &[(&'static str, &str)], corpo: &Value) -> Result<(), String> {
+        let mut c = HeaderMap::new();
+        for (nome, valor) in CABECALHOS.into_iter().chain([
+            ("content-security-policy", "frame-ancestors 'none'"),
+            ("x-request-id", "a1"),
+            ("content-type", "application/json"),
+        ]) {
+            c.insert(nome, valor.parse().unwrap());
+        }
+        for (nome, valor) in trocas {
+            c.insert(*nome, valor.parse().unwrap());
+        }
+        toda_resposta(&c, &corpo.to_string(), corpo)
+    }
+
+    #[test]
+    fn o_que_vale_para_toda_resposta() {
+        let erro = |id: &str, mensagem: &str| json!({"erro": {"id": id, "mensagem": mensagem}});
+        let bom = erro("a1", "O nome é curto.");
+        assert_eq!(resposta(&[], &bom), Ok(()));
+        assert_eq!(resposta(&[], &json!([])), Ok(()));
+        let utf8 = ("content-type", "application/json; charset=utf-8");
+        assert_eq!(resposta(&[utf8], &bom), Ok(()));
+        for troca in [
+            ("content-type", "text/plain"),
+            ("x-content-type-options", ""),
+            ("cache-control", "public"),
+            ("content-security-policy", "default-src 'none'"),
+            ("x-request-id", ""),
+            ("x-request-id", "b2"),
+        ] {
+            assert!(resposta(&[troca], &bom).is_err(), "{troca:?}");
+        }
+        for ruim in ["", "  ", "UNIQUE constraint failed", "nao abriu :\\dados\\x"] {
+            assert!(resposta(&[], &erro("a1", ruim)).is_err(), "{ruim:?}");
+        }
+    }
+
+    #[test]
+    fn cenario_sem_passo_e_recusado() {
+        let pasta = tempfile::tempdir().unwrap();
+        let arquivo = pasta.path().join("a.json");
+        std::fs::write(&arquivo, r#"{"nome": "nada", "passos": []}"#).unwrap();
+        assert!(carregar(pasta.path()).is_err());
     }
 }

@@ -34,6 +34,42 @@
       }
     },
     {
+      "faz": "a ultima traz so' o resto",
+      "pede": "GET /contatos?por_pagina=20&pagina=3",
+      "status": 200,
+      "confere": {
+        "/pagina": 3,
+        "/itens": {
+          "$tamanho": 5
+        },
+        "/itens/4/nome": "Zeca Cambuci"
+      }
+    },
+    {
+      "faz": "de dez em dez",
+      "pede": "GET /contatos?por_pagina=10&pagina=2",
+      "status": 200,
+      "confere": {
+        "/por_pagina": 10,
+        "/itens": {
+          "$tamanho": 10
+        },
+        "/itens/0/nome": "Edu Mármore"
+      }
+    },
+    {
+      "faz": "ate' cinquenta de uma vez",
+      "pede": "GET /contatos?por_pagina=50",
+      "status": 200,
+      "confere": {
+        "/paginas": 1,
+        "/itens": {
+          "$tamanho": 45
+        },
+        "/itens/44/nome": "Zeca Cambuci"
+      }
+    },
+    {
       "faz": "com filtro, so' o que casa",
       "pede": "GET /contatos?q=ipe&por_pagina=10",
       "status": 200,
@@ -85,6 +121,58 @@
     {
       "faz": "parametro com nome errado e' recusado, nao ignorado",
       "pede": "GET /contatos??pagina=2",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "numero que nao e' numero",
+      "pede": "GET /contatos?pagina=abc",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "o desativado aparece na lista",
+      "pede": "GET /contatos?q=edu%20marmore",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/ativo": false
+      }
+    },
+    {
+      "faz": "so' os ativos esconde o desativado",
+      "pede": "GET /contatos?q=edu%20marmore&so_ativos=true",
+      "status": 200,
+      "confere": {
+        "/total": 0
+      }
+    },
+    {
+      "faz": "e mostra os outros",
+      "pede": "GET /contatos?so_ativos=true&por_pagina=50",
+      "status": 200,
+      "confere": {
+        "/total": 41,
+        "/itens": {
+          "$tamanho": 41
+        }
+      }
+    },
+    {
+      "faz": "liga e desliga so' aceita sim ou nao",
+      "pede": "GET /contatos?so_ativos=talvez",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "a lista de categorias tambem recusa nome errado",
+      "pede": "GET /categorias?so_ativas=true",
       "status": 400,
       "confere": {
         "/erro/codigo": "pedido_invalido"

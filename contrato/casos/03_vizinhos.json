@@ -42,6 +42,29 @@
       }
     },
     {
+      "faz": "no meio",
+      "pede": "GET /contatos/{b}/vizinhos?categoria_id={cat}",
+      "status": 200,
+      "confere": {
+        "/posicao": 2,
+        "/primeiro": "$a",
+        "/anterior": "$a",
+        "/ultimo": "$z"
+      },
+      "guarda": {
+        "c": "/proximo"
+      }
+    },
+    {
+      "faz": "e volta",
+      "pede": "GET /contatos/{c}/vizinhos?categoria_id={cat}",
+      "status": 200,
+      "confere": {
+        "/posicao": 3,
+        "/anterior": "$b"
+      }
+    },
+    {
       "faz": "no fim",
       "pede": "GET /contatos/{z}/vizinhos?categoria_id={cat}",
       "status": 200,
@@ -83,8 +106,84 @@
       }
     },
     {
+      "faz": "so' os ativos",
+      "pede": "GET /contatos/{a}/vizinhos?so_ativos=true",
+      "status": 200,
+      "confere": {
+        "/total": 41
+      }
+    },
+    {
+      "faz": "tamanho de pagina nao e' filtro",
+      "pede": "GET /contatos/{a}/vizinhos?por_pagina=10",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
       "faz": "registro que nao existe",
       "pede": "GET /contatos/999999/vizinhos",
+      "status": 404,
+      "confere": {
+        "/erro/codigo": "nao_encontrado"
+      }
+    },
+    {
+      "faz": "as categorias em ordem",
+      "pede": "GET /categorias?por_pagina=10",
+      "status": 200,
+      "confere": {
+        "/total": 6,
+        "/itens/0/nome": "Cliente",
+        "/itens/1/nome": "Colaborador",
+        "/itens/5/nome": "Parceiro"
+      },
+      "guarda": {
+        "g0": "/itens/0/id",
+        "g1": "/itens/1/id",
+        "g2": "/itens/2/id",
+        "g5": "/itens/5/id"
+      }
+    },
+    {
+      "faz": "categoria no comeco",
+      "pede": "GET /categorias/{g0}/vizinhos",
+      "status": 200,
+      "confere": {
+        "/posicao": 1,
+        "/total": 6,
+        "/primeiro": "$g0",
+        "/anterior": null,
+        "/proximo": "$g1",
+        "/ultimo": "$g5"
+      }
+    },
+    {
+      "faz": "categoria no meio",
+      "pede": "GET /categorias/{g1}/vizinhos?so_ativos=true",
+      "status": 200,
+      "confere": {
+        "/posicao": 2,
+        "/anterior": "$g0",
+        "/proximo": "$g2"
+      }
+    },
+    {
+      "faz": "categoria fora do filtro",
+      "pede": "GET /categorias/{g0}/vizinhos?q=parceiro",
+      "status": 200,
+      "confere": {
+        "/posicao": null,
+        "/anterior": null,
+        "/proximo": null,
+        "/primeiro": "$g5",
+        "/total": 1
+      }
+    },
+    {
+      "faz": "categoria que nao existe",
+      "pede": "GET /categorias/999999/vizinhos",
       "status": 404,
       "confere": {
         "/erro/codigo": "nao_encontrado"

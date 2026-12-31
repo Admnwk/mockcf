@@ -10,7 +10,7 @@ use std::path::Path;
 
 use axum_server::Handle;
 use mockcf::{Estado, api, parar, reservar, rotas, servir};
-use mockcf_contrato::Cenario;
+use mockcf_contrato::{Cenario, Descricao};
 use mockcf_core::Banco;
 
 fn pasta() -> &'static Path {
@@ -28,10 +28,11 @@ async fn conferir(cenarios: Vec<Cenario>) -> Vec<String> {
         cifrado: false,
     };
     let servidor = tokio::spawn(servir(ouvinte, rotas(estado), None, controle.clone()));
+    let descricao = Descricao::ler(&pasta().join("openapi.json")).unwrap();
     let falhas = tokio::task::spawn_blocking(move || {
         cenarios
             .iter()
-            .filter_map(|c| mockcf_contrato::rodar(&base, c).err())
+            .filter_map(|c| mockcf_contrato::rodar(&base, &descricao, c).err())
             .map(|e| e.to_string())
             .collect()
     })

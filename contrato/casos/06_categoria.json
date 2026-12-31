@@ -21,6 +21,107 @@
       }
     },
     {
+      "faz": "abre",
+      "pede": "GET /categorias/{id}",
+      "status": 200,
+      "confere": {
+        "/id": "$id",
+        "/nome": "Zz Vip",
+        "/ativa": true,
+        "/rev": 1
+      }
+    },
+    {
+      "faz": "nome de uma letra",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Z",
+        "cor": "acento",
+        "ativa": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_curto",
+        "/erro/campo": "nome"
+      }
+    },
+    {
+      "faz": "nome comprido demais",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": {
+          "$repete": [
+            "Z",
+            61
+          ]
+        },
+        "cor": "acento",
+        "ativa": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "nome_longo",
+        "/erro/campo": "nome"
+      }
+    },
+    {
+      "faz": "no limite cabe",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": {
+          "$repete": [
+            "É",
+            60
+          ]
+        },
+        "cor": "acento",
+        "ativa": true
+      },
+      "status": 201,
+      "confere": {
+        "/nome": {
+          "$repete": [
+            "É",
+            60
+          ]
+        }
+      },
+      "guarda": {
+        "longa": "/id"
+      }
+    },
+    {
+      "faz": "limpa a comprida",
+      "pede": "DELETE /categorias/{longa}?rev=1",
+      "status": 204
+    },
+    {
+      "faz": "campo faltando",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Outra",
+        "cor": "ok"
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "campo que nao existe",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Outra",
+        "cor": "acento",
+        "ativa": true,
+        "uso": 3
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
       "faz": "mesmo nome, outra caixa",
       "pede": "POST /categorias",
       "corpo": {
@@ -111,6 +212,69 @@
       }
     },
     {
+      "faz": "a versao antiga nao grava por cima",
+      "pede": "PUT /categorias/{id}",
+      "corpo": {
+        "nome": "Zz Velha",
+        "cor": "ruim",
+        "ativa": true,
+        "rev": 1
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "nem exclui",
+      "pede": "DELETE /categorias/{id}?rev=1",
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "alterar sem dizer a versao",
+      "pede": "PUT /categorias/{id}",
+      "corpo": {
+        "nome": "Zz Velha",
+        "cor": "ruim",
+        "ativa": true
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "rev_obrigatoria"
+      }
+    },
+    {
+      "faz": "excluir sem dizer a versao",
+      "pede": "DELETE /categorias/{id}",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "nada mudou",
+      "pede": "GET /categorias/{id}",
+      "status": 200,
+      "confere": {
+        "/nome": "Zz Vip",
+        "/cor": "marca",
+        "/ativa": false,
+        "/uso": 1,
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "sem o filtro ela aparece",
+      "pede": "GET /categorias?q=zz%20vip",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      }
+    },
+    {
       "faz": "some do filtro das ativas",
       "pede": "GET /categorias?q=zz%20vip&so_ativos=true",
       "status": 200,
@@ -136,6 +300,75 @@
       "confere": {
         "/erro/codigo": "categoria_inativa"
       }
+    },
+    {
+      "faz": "cria um contato sem categoria",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Troca",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "confere": {
+        "/categoria_id": null
+      },
+      "guarda": {
+        "t": "/id"
+      }
+    },
+    {
+      "faz": "nem quem ja' existe pode passar a usar",
+      "pede": "PUT /contatos/{t}",
+      "corpo": {
+        "nome": "Zz Troca",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": "$id",
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "categoria_inativa",
+        "/erro/campo": "categoria_id"
+      }
+    },
+    {
+      "faz": "nem uma que nao existe",
+      "pede": "PUT /contatos/{t}",
+      "corpo": {
+        "nome": "Zz Troca",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": 999999,
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "categoria_inexistente",
+        "/erro/campo": "categoria_id"
+      }
+    },
+    {
+      "faz": "limpa",
+      "pede": "DELETE /contatos/{t}?rev=1",
+      "status": 204
     },
     {
       "faz": "quem ja' usava continua podendo salvar",
@@ -191,6 +424,22 @@
         "ativa": true,
         "rev": 2
       },
+      "status": 404,
+      "confere": {
+        "/erro/codigo": "nao_encontrado"
+      }
+    },
+    {
+      "faz": "nem abre",
+      "pede": "GET /categorias/{id}",
+      "status": 404,
+      "confere": {
+        "/erro/codigo": "nao_encontrado"
+      }
+    },
+    {
+      "faz": "nem exclui de novo",
+      "pede": "DELETE /categorias/{id}?rev=2",
       "status": 404,
       "confere": {
         "/erro/codigo": "nao_encontrado"

@@ -98,6 +98,147 @@
       }
     },
     {
+      "faz": "versao que ainda nao existe tambem",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "por_pagina",
+          "valor": "50",
+          "rev": 999999
+        }
+      ],
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "sem dizer a versao",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "por_pagina",
+          "valor": "50"
+        }
+      ],
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "o mesmo duas vezes no pedido nao grava nenhuma",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "por_pagina",
+          "valor": "50",
+          "rev": "$n1"
+        },
+        {
+          "chave": "por_pagina",
+          "valor": "20",
+          "rev": "$n1"
+        }
+      ],
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "valor fora da lista",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "por_pagina",
+          "valor": "30",
+          "rev": "$n1"
+        }
+      ],
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "valor_invalido",
+        "/erro/campo": "por_pagina"
+      }
+    },
+    {
+      "faz": "liga e desliga so' aceita sim ou nao",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "mascara_telefone",
+          "valor": "talvez",
+          "rev": 1
+        }
+      ],
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "valor_invalido",
+        "/erro/campo": "mascara_telefone"
+      }
+    },
+    {
+      "faz": "nome comprido demais",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "empresa_nome",
+          "valor": {
+            "$repete": [
+              "Z",
+              61
+            ]
+          },
+          "rev": "$n0"
+        }
+      ],
+      "status": 422,
+      "confere": {
+        "/erro/codigo": "valor_invalido",
+        "/erro/campo": "empresa_nome"
+      }
+    },
+    {
+      "faz": "nada mudou de novo",
+      "pede": "GET /parametros",
+      "status": 200,
+      "confere": {
+        "/0/valor": "Zz Empresa",
+        "/0/rev": "$n0",
+        "/1/valor": "10",
+        "/1/rev": "$n1"
+      }
+    },
+    {
+      "faz": "no limite cabe",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "empresa_nome",
+          "valor": {
+            "$repete": [
+              "É",
+              60
+            ]
+          },
+          "rev": "$n0"
+        }
+      ],
+      "status": 200,
+      "confere": {
+        "/0/valor": {
+          "$repete": [
+            "É",
+            60
+          ]
+        }
+      },
+      "guarda": {
+        "n0": "/0/rev"
+      }
+    },
+    {
       "faz": "parametro que nao existe",
       "pede": "PUT /parametros",
       "corpo": [
@@ -127,6 +268,16 @@
           "rev": "$n1"
         }
       ],
+      "status": 200,
+      "confere": {
+        "/0/valor": "Mock CF",
+        "/1/valor": "20"
+      }
+    },
+    {
+      "faz": "nenhuma mudanca nao muda nada",
+      "pede": "PUT /parametros",
+      "corpo": [],
       "status": 200,
       "confere": {
         "/0/valor": "Mock CF",
