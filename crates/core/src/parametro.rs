@@ -258,8 +258,12 @@ pub(crate) async fn copia_diaria(banco: &Banco) -> Resultado<bool> {
     Ok(valor(banco, COPIA).await? == SIM)
 }
 
-pub(crate) async fn copias_guardadas(banco: &Banco) -> Resultado<usize> {
-    numero(banco, COPIAS).await
+/// `None`: o valor gravado nao e' deste programa. O de fabrica nao serve aqui, porque apagaria copia que a versao mais nova
+/// mandou guardar.
+pub(crate) async fn copias_guardadas(banco: &Banco) -> Resultado<Option<usize>> {
+    let v = verbete(COPIAS)?;
+    let (gravado, _) = v.gravado(&mut *banco.pool().acquire().await?).await?;
+    Ok(v.conferir(&gravado).ok().and_then(|n| n.parse().ok()))
 }
 
 /// Grava tudo ou nada: um valor recusado ou uma versao antiga desfaz os outros.

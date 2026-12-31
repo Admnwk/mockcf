@@ -98,11 +98,12 @@ async fn total(banco: &Banco, q: &str) -> i64 {
     contato::listar(banco, &f, 10, 1).await.unwrap().total
 }
 
-/// Espera a copia do dia, que se faz por tras.
+/// Espera a copia do dia, que se faz por tras. As de 2020 sao as que o teste pos.
 async fn copia_do_dia(banco: &Banco) -> String {
     let inicio = Instant::now();
     loop {
-        if let Some(dia) = resumo::ler(banco).await.unwrap().ultima_copia {
+        let dia = resumo::ler(banco).await.unwrap().ultima_copia;
+        if let Some(dia) = dia.filter(|d| !d.starts_with("2020")) {
             return dia;
         }
         assert!(inicio.elapsed() < Duration::from_secs(20), "sem copia");
@@ -273,13 +274,7 @@ async fn a_copia_do_dia_guarda_as_mais_novas() {
     caso.por_copias(&alheios);
     let banco = caso.abrir().await;
     contato::criar(&banco, &um("Zz Hoje")).await.unwrap();
-    let hoje = loop {
-        let dia = copia_do_dia(&banco).await;
-        if !dia.starts_with("2020") {
-            break dia;
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    };
+    let hoje = copia_do_dia(&banco).await;
     banco.fechar().await;
     let mut certo: Vec<String> = alheios.map(str::to_owned).to_vec();
     certo.extend(velhas[3..].iter().cloned());
@@ -317,4 +312,92 @@ async fn desligada_a_copia_nao_sai_nem_apaga() {
     tokio::time::sleep(Duration::from_millis(300)).await;
     banco.fechar().await;
     assert_eq!(caso.copias(), velhas);
+}
+
+/// Abre, espera a copia de hoje e fecha.
+async fn copiar_hoje(caso: &Caso) -> String {
+    let banco = caso.abrir().await;
+    let hoje = copia_do_dia(&banco).await;
+    banco.fechar().await;
+    format!("t-{hoje}.db")
+}
+
+/// Voltar o banco velho e abrir de novo nao toma o lugar da copia que ja' estava guardada.
+#[tokio::test]
+async fn a_copia_de_antes_da_versao_nao_se_perde() {
+    let caso = Caso::novo().await;
+    caso.por_copias(&["t-antes-da-versao-2.db"]);
+    caso.mexer(PRIMEIRA_VERSAO).await;
+    caso.abrir().await.fechar().await;
+    let pasta = caso.pasta.path().join("copias");
+    assert_eq!(
+        fs::read_to_string(pasta.join("t-antes-da-versao-2.db")).unwrap(),
+        "velha"
+    );
+    abre(&pasta.join("t-antes-da-versao-2-copia-2.db")).await;
+}
+
+/// Sem o banco e com copias dele, nascer de novo esconderia a perda.
+#[tokio::test]
+async fn banco_que_sumiu_nao_nasce_de_novo_calado() {
+    let caso = Caso::novo().await;
+    let copia = copiar_hoje(&caso).await;
+    for deixou in [None, Some("")] {
+        fs::remove_file(caso.arquivo()).unwrap();
+        if let Some(texto) = deixou {
+            fs::write(caso.arquivo(), texto).unwrap();
+        }
+        let e = Banco::abrir(&caso.arquivo()).await.unwrap_err();
+        assert_eq!(e.codigo(), "banco_sumiu");
+        assert_eq!(caso.arquivo().exists(), deixou.is_some());
+        assert_eq!(caso.copias(), [copia.as_str()]);
+        // a copia no lugar resolve
+        fs::copy(
+            caso.pasta.path().join("copias").join(&copia),
+            caso.arquivo(),
+        )
+        .unwrap();
+        let banco = caso.abrir().await;
+        assert_eq!(total(&banco, "").await, 45);
+        banco.fechar().await;
+    }
+}
+
+/// O relogio andou adiantado: a copia de hoje sai e fica, e as de data futura nao se tocam.
+#[tokio::test]
+async fn copia_com_data_futura_nao_toma_a_vez() {
+    let caso = Caso::novo().await;
+    let futuras: Vec<String> = (1..=7).map(|d| format!("t-2999-01-0{d}.db")).collect();
+    caso.por_copias(&futuras.iter().map(String::as_str).collect::<Vec<_>>());
+    let hoje = copiar_hoje(&caso).await;
+    let mut certo = vec![hoje];
+    certo.extend(futuras);
+    assert_eq!(caso.copias(), certo);
+}
+
+/// Quantas guardar veio de uma versao mais nova: copia hoje, e nao apaga nenhuma.
+#[tokio::test]
+async fn quantas_guardar_desconhecido_nao_apaga() {
+    let caso = Caso::novo().await;
+    caso.mexer("UPDATE parametros SET valor = '60' WHERE chave = 'copias_guardadas'")
+        .await;
+    let velhas: Vec<String> = (10..=29).map(|d| format!("t-2020-01-{d}.db")).collect();
+    caso.por_copias(&velhas.iter().map(String::as_str).collect::<Vec<_>>());
+    let hoje = copiar_hoje(&caso).await;
+    let mut certo = velhas;
+    certo.push(hoje);
+    assert_eq!(caso.copias(), certo);
+}
+
+/// O pedaco que uma copia interrompida deixou sai na proxima; o de outro banco fica.
+#[tokio::test]
+async fn pedaco_de_copia_velho_se_limpa() {
+    let caso = Caso::novo().await;
+    caso.por_copias(&[
+        "t-2020-01-01.parte",
+        "t-antes-da-versao-2.parte",
+        "x-2020-01-01.parte",
+    ]);
+    let hoje = copiar_hoje(&caso).await;
+    assert_eq!(caso.copias(), [hoje.as_str(), "x-2020-01-01.parte"]);
 }

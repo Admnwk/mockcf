@@ -52,6 +52,7 @@ Não há cenário para elas, porque dependem da máquina. O código diz o que a 
 | `disco_cheio` | 507 | nada foi gravado |
 | `somente_leitura` | 500 | falta permissão no arquivo ou na pasta |
 | `banco_estragado` | 500 | o arquivo não se lê mais |
+| `banco_sumiu` | não abre | o arquivo não está lá, mas há cópias dele |
 | `erro_interno` | 500 | o resto; o motivo está no registro, pelo número do pedido |
 
 O pedido que não chega inteiro em 30 segundos é `pedido_demorado` (408), e o corpo acima de 64 KB, `pedido_grande` (413). Um

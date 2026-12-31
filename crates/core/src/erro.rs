@@ -48,9 +48,14 @@ pub enum Erro {
     )]
     SomenteLeitura(#[source] sqlx::Error),
     #[error(
-        "O arquivo do banco está estragado. Se houver uma cópia na pasta \"copias\", ponha no lugar dele."
+        "O arquivo do banco está estragado. Se houver uma cópia na pasta \"copias\", tire o banco e os arquivos \"-wal\" e \"-shm\" dele, e ponha a cópia no lugar."
     )]
     Estragado(#[source] sqlx::Error),
+    /// Nascer de novo, so' com o exemplo, esconderia a perda, e as copias boas sairiam uma a uma para dar lugar as dele.
+    #[error(
+        "O arquivo do banco sumiu, mas há cópias dele na pasta \"copias\". Ponha a mais nova no lugar dele, ou tire essa pasta daí para começar do zero."
+    )]
+    Sumiu,
     #[error("Este banco é de uma versão mais nova do programa. Atualize o programa para abrir.")]
     MaisNovo,
     #[error("Não foi possível gravar ou ler os dados.")]
@@ -141,6 +146,7 @@ impl Erro {
             Self::DiscoCheio(_) => "disco_cheio",
             Self::SomenteLeitura(_) => "somente_leitura",
             Self::Estragado(_) => "banco_estragado",
+            Self::Sumiu => "banco_sumiu",
             Self::MaisNovo => "banco_mais_novo",
             Self::Banco(_) | Self::Migracao(_) => "erro_interno",
         }
@@ -154,6 +160,7 @@ impl Erro {
                 | Self::DiscoCheio(_)
                 | Self::SomenteLeitura(_)
                 | Self::Estragado(_)
+                | Self::Sumiu
                 | Self::MaisNovo
                 | Self::Banco(_)
                 | Self::Migracao(_)

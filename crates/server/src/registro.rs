@@ -37,8 +37,17 @@ impl Registro {
         })
     }
 
+    /// Outro programa na mesma pasta pode ter virado antes: entao o arquivo de agora e' novo, e virar de novo poria o quase
+    /// vazio por cima do que acabou de ser guardado.
     fn virar(&mut self) -> io::Result<()> {
-        fs::rename(&self.arquivo, self.arquivo.with_extension("1.log"))?;
+        let cheio = match fs::metadata(&self.arquivo) {
+            Ok(m) => m.len() >= self.maximo,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => false,
+            Err(e) => return Err(e),
+        };
+        if cheio {
+            fs::rename(&self.arquivo, self.arquivo.with_extension("1.log"))?;
+        }
         *self = Self::abrir(self.arquivo.clone(), self.maximo)?;
         Ok(())
     }
@@ -105,5 +114,24 @@ mod testes {
             fs::read_to_string(&arquivo).unwrap(),
             "terceira 3\nquarta\n"
         );
+    }
+
+    #[test]
+    fn dois_programas_viram_uma_vez_so() {
+        let pasta = tempfile::tempdir().unwrap();
+        let arquivo = pasta.path().join("mockcf.log");
+        let mut a = Registro::abrir(arquivo.clone(), 20).unwrap();
+        let mut b = Registro::abrir(arquivo.clone(), 20).unwrap();
+        for linha in ["a 1234567\n", "a 2345678\n"] {
+            a.write_all(linha.as_bytes()).unwrap();
+            b.write_all(linha.replace('a', "b").as_bytes()).unwrap();
+        }
+        a.write_all(b"a nova\n").unwrap();
+        b.write_all(b"b nova\n").unwrap();
+        assert_eq!(
+            fs::read_to_string(pasta.path().join("mockcf.1.log")).unwrap(),
+            "a 1234567\nb 1234567\na 2345678\nb 2345678\n"
+        );
+        assert_eq!(fs::read_to_string(&arquivo).unwrap(), "a nova\nb nova\n");
     }
 }

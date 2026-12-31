@@ -1,6 +1,6 @@
 name: entrega
 
-# O executavel de uma versao. Com uma tag `v*`, abre a versao como RASCUNHO, com o arquivo e o SHA-256: quem publica e' uma
+# Os executaveis de uma versao: o servidor com a tela web, e a janela em GPUI. Com uma tag `v*`, abre a versao como RASCUNHO, com o arquivo e o SHA-256: quem publica e' uma
 # pessoa, depois de conferir. Disparado a mao, ou quando a proposta mexe nele, so' monta e guarda o pacote: e' o ensaio.
 # O que sai daqui vai para o computador de alguem: cada action esta' presa pelo commit e nada vem de cache.
 
@@ -8,7 +8,7 @@ on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: [".github/workflows/entrega.yml", "about.toml", "about.hbs"]
+    paths: [".github/workflows/entrega.yml", "about.toml", "about.hbs", "gpui/about.toml"]
   workflow_dispatch:
 
 permissions:
@@ -60,11 +60,22 @@ jobs:
           grep -q '  - axum ' TERCEIROS.txt
           grep -qF 'Yuxi (Evan) You' TERCEIROS.txt
           grep -q 'Apache License' TERCEIROS.txt
+      - name: Juntar as licencas da janela
+        run: |
+          ./cargo-about generate --locked --fail -c gpui/about.toml -m gpui/Cargo.toml -o TERCEIROS-JANELA.txt about.hbs
+          # os icones sao do Lucide, e vao dentro do executavel
+          icones=$(cargo metadata --manifest-path gpui/Cargo.toml --locked --format-version 1 |
+            jq -er '[.packages[] | select(.name == "gpui-kit-assets")][0].manifest_path | rtrimstr("/Cargo.toml")')
+          { printf '\n%s\n%s\n%s\n' "$(printf '=%.0s' {1..80})" "Lucide (icones)" "$(printf -- '-%.0s' {1..80})"
+            cat "$icones/LICENSE-LUCIDE"; } >> TERCEIROS-JANELA.txt
+          grep -q '  - gpui-kit ' TERCEIROS-JANELA.txt
+          grep -q 'Lucide' TERCEIROS-JANELA.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tela
           path: |
             TERCEIROS.txt
+            TERCEIROS-JANELA.txt
             web/dist
           if-no-files-found: error
 
@@ -84,6 +95,9 @@ jobs:
           toolchain: stable
       - name: Compilar
         run: cargo build --release --locked -p mockcf -p mockcf-contrato
+      - name: Compilar a janela
+        working-directory: gpui
+        run: cargo build --release --locked
       - name: Conferir a versao e as bibliotecas exigidas
         shell: pwsh
         run: |
@@ -95,16 +109,20 @@ jobs:
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           $dumpbin = & $vswhere -latest -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
           if (-not $dumpbin) { throw 'dumpbin nao encontrado' }
-          $dlls = & $dumpbin /dependents target\release\mockcf.exe | Where-Object { $_ -match '\.dll\s*$' } | ForEach-Object { $_.Trim().ToLower() }
-          if (-not $dlls) { throw 'o dumpbin nao listou nada' }
-          "exige: $($dlls -join ', ')"
-          $de_fora = $dlls | Where-Object { $_ -match '^(vcruntime|msvcp|ucrtbased)' }
-          if ($de_fora) { throw "nao vem com o Windows: $($de_fora -join ', ')" }
+          foreach ($exe in 'target\release\mockcf.exe', 'gpui\target\release\mockcf-gpui.exe') {
+            $dlls = & $dumpbin /dependents $exe | Where-Object { $_ -match '\.dll\s*$' } | ForEach-Object { $_.Trim().ToLower() }
+            if (-not $dlls) { throw "o dumpbin nao listou nada de $exe" }
+            "$exe exige: $($dlls -join ', ')"
+            $de_fora = $dlls | Where-Object { $_ -match '^(vcruntime|msvcp|ucrtbased)' }
+            if ($de_fora) { throw "nao vem com o Windows: $($de_fora -join ', ')" }
+          }
+          $janela = (Select-String -Path gpui\Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($janela -ne $versao) { throw "a janela e' $janela, e o programa, $versao" }
       - name: Empacotar
         shell: pwsh
         run: |
           New-Item -ItemType Directory $env:NOME | Out-Null
-          Copy-Item target\release\mockcf.exe, LICENSE, NOTICE, TERCEIROS.txt, CHANGELOG.md $env:NOME
+          Copy-Item target\release\mockcf.exe, gpui\target\release\mockcf-gpui.exe, LICENSE, NOTICE, TERCEIROS.txt, TERCEIROS-JANELA.txt, CHANGELOG.md $env:NOME
           Compress-Archive -Path $env:NOME -DestinationPath "$env:NOME.zip"
       - name: Abrir o que esta' no pacote e passar o contrato
         shell: pwsh
@@ -118,6 +136,25 @@ jobs:
             ./target/release/mockcf-contrato.exe http://127.0.0.1:8641
             if ($LASTEXITCODE) { throw 'o pacote nao cumpre o contrato' }
           } finally { Stop-Process $p }
+      - name: Abrir a janela em GPUI, e fechar
+        shell: pwsh
+        run: |
+          $p = Start-Process "prova\$env:NOME\mockcf-gpui.exe" -ArgumentList '--dados dados-gpui' -PassThru
+          $null = $p.Handle
+          foreach ($i in 1..60) {
+            Start-Sleep -Milliseconds 500
+            $p.Refresh()
+            if ($p.HasExited -or $p.MainWindowHandle) { break }
+          }
+          Start-Sleep 5
+          $p.Refresh()
+          Get-Content dados-gpui\janela.log -ErrorAction SilentlyContinue
+          if ($p.HasExited) { throw "a janela saiu com $($p.ExitCode)" }
+          if (-not $p.MainWindowHandle) { throw 'a janela nao apareceu' }
+          if (-not (Test-Path dados-gpui\mockcf.db)) { throw 'o banco nao nasceu' }
+          if (-not $p.CloseMainWindow()) { throw 'algo por cima da janela' }
+          if (-not $p.WaitForExit(20000)) { throw 'fechar a janela nao encerrou o programa' }
+          if ($p.ExitCode) { throw "saiu com $($p.ExitCode)" }
       - name: Abrir a janela no Edge e no Chrome, e fechar
         shell: pwsh
         run: |

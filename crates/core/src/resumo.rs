@@ -5,7 +5,7 @@
 use serde::Serialize;
 use sqlx::FromRow;
 
-use crate::{Banco, Resultado};
+use crate::{Banco, Resultado, copia};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, FromRow)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -19,13 +19,15 @@ pub struct Resumo {
 }
 
 pub async fn ler(banco: &Banco) -> Resultado<Resumo> {
+    let mut con = banco.pool().acquire().await?;
     let mut resumo: Resumo = sqlx::query_as(
         "SELECT (SELECT COUNT(*) FROM contatos) AS contatos,
                 (SELECT COUNT(*) FROM contatos WHERE ativo = 1) AS ativos,
                 (SELECT COUNT(*) FROM categorias) AS categorias",
     )
-    .fetch_one(banco.pool())
+    .fetch_one(&mut *con)
     .await?;
-    resumo.ultima_copia = banco.copias().ultima()?;
+    let hoje = copia::hoje(&mut con).await?;
+    resumo.ultima_copia = banco.copias().ultima(&hoje)?;
     Ok(resumo)
 }

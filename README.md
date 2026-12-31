@@ -19,10 +19,11 @@ vai mesmo ao último, erro que aparece na tela em português e não vaza o banco
 ## Baixar pronto
 
 Para Windows 10 ou 11 de 64 bits, na página de [versões](https://github.com/Admnwk/mockcf/releases): descompacte o
-arquivo numa pasta sua e abra o `mockcf.exe`. Não instala nada, e o banco fica na pasta `dados`, ao lado dele.
+arquivo numa pasta sua e abra o `mockcf.exe`. Não instala nada, e o banco fica na pasta `dados`, ao lado dele. O
+`mockcf-gpui.exe`, no mesmo pacote, é a janela nativa: usa o mesmo banco, sem servidor e sem navegador.
 
-O executável não é assinado, e o Windows pode avisar que não conhece o programa: "Mais informações" e "Executar assim
-mesmo". Junto com a janela abre um console, que se fecha com ela.
+Os executáveis não são assinados, e o Windows pode avisar que não conhece o programa: "Mais informações" e "Executar assim
+mesmo". Junto com a tela do `mockcf.exe` abre um console, que se fecha com ela.
 
 ## Compilar
 
@@ -51,6 +52,9 @@ encerra o programa. O banco (SQLite) nasce na pasta `dados`, com 45 contatos de 
 Uma vez por dia de uso, o programa guarda uma cópia do banco na pasta `copias`, ao lado dele, e fica com as 7 mais novas.
 Ligar, desligar e quantas guardar estão em Parâmetros, "Cópia do banco"; o Resumo mostra o dia da última. Antes de mudar a
 estrutura do banco, uma versão nova guarda também `mockcf-antes-da-versao-N.db`, que não se apaga sozinha.
+
+Se o `mockcf.db` sumir e houver cópias do dia, o programa não abre com um banco novo: diz que o arquivo sumiu. Para começar do
+zero, tire também a pasta `copias`.
 
 A cópia protege de arquivo estragado e de engano, não de disco perdido: para isso, leve a pasta `dados` para outro lugar.
 

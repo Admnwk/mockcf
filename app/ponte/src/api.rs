@@ -55,6 +55,12 @@ fn com_causa(e: &dyn std::error::Error) -> String {
     texto
 }
 
+/// Roda sozinha quando a ponte abre: a falha que nao tem tela, como a da copia do dia, vai para o registro do aparelho.
+#[frb(init)]
+pub fn ligar_registro() {
+    flutter_rust_bridge::setup_log_to_console(log::LevelFilter::Warn);
+}
+
 // ---------------------------------------------------------------- a descricao dos cadastros
 
 pub enum TipoCampo {

@@ -46,6 +46,10 @@ impl Banco {
             .filename(arquivo)
             .foreign_keys(true)
             .busy_timeout(Duration::from_secs(5));
+        let copias = Copias::de(arquivo, opcoes.clone());
+        if vazio(arquivo)? && copias.alguma()? {
+            return Err(Erro::Sumiu);
+        }
         let escrita = SqlitePoolOptions::new()
             .max_connections(1)
             .acquire_timeout(ESPERA_VEZ)
@@ -56,7 +60,6 @@ impl Banco {
                     .journal_mode(SqliteJournalMode::Wal),
             )
             .await?;
-        let copias = Copias::de(arquivo, opcoes.clone());
         let antes = versao_gravada(&mut *escrita.acquire().await?).await?;
         if let Some(versao) = falta_migrar(antes) {
             copias.antes_da_versao(versao).await?;
@@ -122,6 +125,15 @@ async fn copiar_todo_dia(banco: Banco, mut espera: Duration) {
             tracing::error!(codigo = e.codigo(), causa, "a copia do dia nao saiu");
         }
         espera = ENTRE_COPIAS;
+    }
+}
+
+/// O arquivo nao existe, ou nao tem nada dentro.
+fn vazio(arquivo: &Path) -> Resultado<bool> {
+    match std::fs::metadata(arquivo) {
+        Ok(m) => Ok(m.len() == 0),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(true),
+        Err(e) => Err(sqlx::Error::from(e).into()),
     }
 }
 
