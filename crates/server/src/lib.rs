@@ -16,9 +16,13 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 use std::time::Duration;
 
 use axum::Router;
-use axum_server::Handle;
 use axum_server::tls_rustls::RustlsConfig;
+use axum_server::{Handle, Server};
+use hyper_util::rt::TokioTimer;
 use mockcf_core::Banco;
+
+/// Quanto se espera um pedido chegar inteiro: primeiro os cabecalhos, depois o corpo. Quem para no meio nao segura a conexao.
+pub(crate) const ESPERA_PEDIDO: Duration = Duration::from_secs(30);
 
 /// O que as rotas recebem.
 #[derive(Debug, Clone)]
@@ -50,18 +54,25 @@ pub async fn servir(
     let servico = rotas.into_make_service();
     match tls {
         Some(config) => {
-            axum_server::from_tcp_rustls(ouvinte, config)?
-                .handle(controle)
-                .serve(servico)
-                .await
+            let mut servidor = axum_server::from_tcp_rustls(ouvinte, config)?.handle(controle);
+            limitar(&mut servidor);
+            servidor.serve(servico).await
         }
         None => {
-            axum_server::from_tcp(ouvinte)?
-                .handle(controle)
-                .serve(servico)
-                .await
+            let mut servidor = axum_server::from_tcp(ouvinte)?.handle(controle);
+            limitar(&mut servidor);
+            servidor.serve(servico).await
         }
     }
+}
+
+/// Sem relogio, o limite que o hyper ja' traz para os cabecalhos nao funciona.
+fn limitar<A>(servidor: &mut Server<SocketAddr, A>) {
+    servidor
+        .http_builder()
+        .http1()
+        .timer(TokioTimer::new())
+        .header_read_timeout(ESPERA_PEDIDO);
 }
 
 /// Para de aceitar e espera o que estava em andamento terminar.

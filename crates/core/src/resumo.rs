@@ -13,14 +13,19 @@ pub struct Resumo {
     pub contatos: i64,
     pub ativos: i64,
     pub categorias: i64,
+    /// O dia da copia mais nova do banco, como `2026-12-31`. Vazio: ainda nao ha' nenhuma.
+    #[sqlx(skip)]
+    pub ultima_copia: Option<String>,
 }
 
 pub async fn ler(banco: &Banco) -> Resultado<Resumo> {
-    Ok(sqlx::query_as(
+    let mut resumo: Resumo = sqlx::query_as(
         "SELECT (SELECT COUNT(*) FROM contatos) AS contatos,
                 (SELECT COUNT(*) FROM contatos WHERE ativo = 1) AS ativos,
                 (SELECT COUNT(*) FROM categorias) AS categorias",
     )
     .fetch_one(banco.pool())
-    .await?)
+    .await?;
+    resumo.ultima_copia = banco.copias().ultima()?;
+    Ok(resumo)
 }

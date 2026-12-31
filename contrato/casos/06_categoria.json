@@ -191,9 +191,44 @@
       "confere": {
         "/erro/codigo": "categoria_em_uso",
         "/erro/mensagem": {
-          "$contem": "1 contato"
+          "$contem": "1 contato usa esta categoria"
         }
       }
+    },
+    {
+      "faz": "outro contato passa a usar",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Usa Tambem",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": "$id",
+        "ativo": true
+      },
+      "status": 201,
+      "guarda": {
+        "c2": "/id"
+      }
+    },
+    {
+      "faz": "com mais de um, a frase vai para o plural",
+      "pede": "DELETE /categorias/{id}?rev=1",
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "categoria_em_uso",
+        "/erro/mensagem": {
+          "$contem": "2 contatos usam esta categoria"
+        }
+      }
+    },
+    {
+      "faz": "solta o outro",
+      "pede": "DELETE /contatos/{c2}?rev=1",
+      "status": 204
     },
     {
       "faz": "desativa",
@@ -374,7 +409,7 @@
       "faz": "quem ja' usava continua podendo salvar",
       "pede": "PUT /contatos/{c}",
       "corpo": {
-        "nome": "Zz Usa Vip",
+        "nome": "Zz Usa Ainda",
         "telefone": "",
         "cep": "",
         "logradouro": "",

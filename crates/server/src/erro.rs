@@ -82,9 +82,11 @@ impl From<Erro> for Falha {
             Erro::NaoEncontrado | Erro::CepNaoEncontrado => StatusCode::NOT_FOUND,
             Erro::RevAntiga
             | Erro::ChaveUsada
+            | Erro::ChaveExcluida
             | Erro::CategoriaRepetida
             | Erro::CategoriaEmUso { .. } => StatusCode::CONFLICT,
-            Erro::Banco(_) | Erro::Migracao(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Erro::Ocupado(_) => StatusCode::SERVICE_UNAVAILABLE,
+            Erro::DiscoCheio(_) => StatusCode::INSUFFICIENT_STORAGE,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
         Self {
@@ -96,13 +98,17 @@ impl From<Erro> for Falha {
 }
 
 fn pedido_invalido(status: StatusCode, detalhe: String) -> Falha {
-    Falha {
-        interno: Some(detalhe),
-        ..Falha::nova(
-            status,
+    let (codigo, mensagem) = if status == StatusCode::PAYLOAD_TOO_LARGE {
+        ("pedido_grande", "O pedido é grande demais.")
+    } else {
+        (
             "pedido_invalido",
             "O pedido veio com um campo faltando, sobrando ou no formato errado.",
         )
+    };
+    Falha {
+        interno: Some(detalhe),
+        ..Falha::nova(status, codigo, mensagem)
     }
 }
 

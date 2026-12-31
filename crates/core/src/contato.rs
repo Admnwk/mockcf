@@ -7,8 +7,9 @@ use sqlx::{FromRow, QueryBuilder, Sqlite, SqliteConnection};
 
 use crate::categoria::Cor;
 use crate::pagina::{self, Lista, Vizinhos};
-use crate::{Banco, Erro, Resultado, texto};
+use crate::{Banco, Erro, Resultado, chave, texto};
 
+const CADASTRO: chave::Cadastro = chave::Cadastro::Contatos;
 pub const NOME_MAXIMO: usize = 120;
 pub const TEXTO_MAXIMO: usize = 120;
 
@@ -93,7 +94,7 @@ fn conferir(e: &Entrada) -> Resultado<Pronto> {
     })
 }
 
-/// O registro que ja' existe e' o que este pedido criaria? So' assim repetir a `chave` pode responder que deu certo.
+/// O que esta' gravado e' o que este pedido gravaria? So' assim repetir o pedido pode responder que deu certo.
 fn mesmo(p: &Pronto, e: &Entrada, c: &Contato) -> bool {
     p.nome == c.nome
         && p.telefone == c.telefone
@@ -118,23 +119,29 @@ fn onde(sql: &mut QueryBuilder<Sqlite>, f: &Filtro) {
     if let Some(id) = f.categoria_id {
         sql.push(" AND c.categoria_id = ").push_bind(id);
     }
-    // so' numero e pontuacao procura em telefone e CEP; o resto, em nome e cidade
-    // `instr` em vez de `LIKE`: `%` e `_` digitados sao letras comuns
-    let (a, b, q) = match texto::busca_numerica(&f.q) {
-        Some(digitos) => ("c.telefone", "c.cep", digitos),
-        None => ("c.nome_busca", "c.cidade_busca", texto::chave_busca(&f.q)),
-    };
-    if !q.is_empty() {
-        sql.push(" AND (instr(")
-            .push(a)
-            .push(", ")
-            .push_bind(q.clone())
-            .push(") > 0 OR instr(")
-            .push(b)
-            .push(", ")
-            .push_bind(q)
-            .push(") > 0)");
+    let q = texto::chave_busca(&f.q);
+    if q.is_empty() {
+        return;
     }
+    let mut onde = vec![("c.nome_busca", q.clone()), ("c.cidade_busca", q)];
+    // so' numero e pontuacao procura tambem em telefone e CEP, que o banco guarda sem pontuacao
+    if let Some(digitos) = texto::busca_numerica(&f.q) {
+        let digitos = texto::sem_pais(&digitos).to_owned();
+        onde.push(("c.telefone", digitos.clone()));
+        onde.push(("c.cep", digitos));
+    }
+    // `instr` em vez de `LIKE`: `%` e `_` digitados sao letras comuns
+    let mut ou = " AND (";
+    for (coluna, procura) in onde {
+        sql.push(ou)
+            .push("instr(")
+            .push(coluna)
+            .push(", ")
+            .push_bind(procura)
+            .push(") > 0");
+        ou = " OR ";
+    }
+    sql.push(")");
 }
 
 pub async fn listar(
@@ -240,6 +247,7 @@ pub async fn criar(banco: &Banco, e: &Entrada) -> Resultado<(Contato, bool)> {
                 Err(Erro::ChaveUsada)
             };
         }
+        chave::conferir(&mut tx, CADASTRO, c).await?;
     }
     categoria_valida(&mut tx, e.categoria_id, None).await?;
     let id = sqlx::query(
@@ -272,6 +280,9 @@ pub async fn alterar(banco: &Banco, id: i64, e: &Entrada) -> Resultado<Contato> 
     let rev = pagina::rev_obrigatoria(e.rev)?;
     let mut tx = banco.gravar().await?;
     let atual = ler(&mut tx, id).await?;
+    if mesmo(&p, e, &atual) && pagina::ja_gravado(atual.rev, rev) {
+        return Ok(atual);
+    }
     if atual.rev != rev {
         return Err(Erro::RevAntiga);
     }
@@ -305,6 +316,7 @@ pub async fn excluir(banco: &Banco, id: i64, rev: i64) -> Resultado<()> {
     if ler(&mut tx, id).await?.rev != rev {
         return Err(Erro::RevAntiga);
     }
+    chave::guardar(&mut tx, CADASTRO, id).await?;
     sqlx::query("DELETE FROM contatos WHERE id = ?")
         .bind(id)
         .execute(&mut *tx)

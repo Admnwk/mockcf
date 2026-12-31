@@ -99,6 +99,13 @@ pub(crate) fn rev_obrigatoria(rev: Option<i64>) -> Resultado<i64> {
     })
 }
 
+/// Com os dados pedidos ja' gravados, `vista` serve em dois casos: e' a versao de agora, e nada mudou (gravar subiria a versao
+/// a' toa e tiraria a vez de quem esta' com a ficha aberta); ou e' a de logo antes, e este pedido ja' gravou, so' que a
+/// resposta se perdeu.
+pub(crate) fn ja_gravado(atual: i64, vista: i64) -> bool {
+    atual == vista || atual - 1 == vista
+}
+
 /// Termina a consulta de vizinhos. `sql` ja' traz `WITH f AS (...)`, com `id`, `n` (a posicao), `antes` e `depois` de cada
 /// linha do filtro. O banco numera as linhas; nada e' carregado para a memoria.
 pub(crate) async fn vizinhos(

@@ -97,6 +97,98 @@
           "$minimo": 45
         }
       }
+    },
+    {
+      "faz": "um nome com numero",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Loja 987-65 Horas",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "Zz Km 98766",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "guarda": {
+        "n": "/id"
+      }
+    },
+    {
+      "faz": "so' o numero acha o nome",
+      "pede": "GET /contatos?q=987-65",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/id": "$n"
+      }
+    },
+    {
+      "faz": "e a cidade",
+      "pede": "GET /contatos?q=98766",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/id": "$n"
+      }
+    },
+    {
+      "faz": "no nome, a pontuacao conta",
+      "pede": "GET /contatos?q=98765",
+      "status": 200,
+      "confere": {
+        "/total": 0
+      }
+    },
+    {
+      "faz": "telefone com o codigo do Brasil",
+      "pede": "GET /contatos?q=%2B55%20%2811%29%2090000-0002",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/telefone": "11900000002"
+      }
+    },
+    {
+      "faz": "limpa o nome com numero",
+      "pede": "DELETE /contatos/{n}?rev=1",
+      "status": 204
+    },
+    {
+      "faz": "acento solto no nome",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Solto ́ Meio",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true
+      },
+      "status": 201,
+      "guarda": {
+        "s": "/id"
+      }
+    },
+    {
+      "faz": "a busca acha como se ele nao existisse",
+      "pede": "GET /contatos?q=zz%20solto%20meio",
+      "status": 200,
+      "confere": {
+        "/total": 1,
+        "/itens/0/id": "$s"
+      }
+    },
+    {
+      "faz": "limpa o do acento",
+      "pede": "DELETE /contatos/{s}?rev=1",
+      "status": 204
     }
   ]
 }

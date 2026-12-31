@@ -1,0 +1,161 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! As copias do banco, na pasta `copias` ao lado dele: uma por dia de uso, e uma antes de cada mudanca de estrutura. Cada
+//! copia e' um banco inteiro, num arquivo so': para voltar, feche o programa e ponha a copia no lugar do banco.
+
+use std::fs::{self, File};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use sqlx::sqlite::SqliteConnectOptions;
+use sqlx::{ConnectOptions, Connection};
+
+use crate::banco::vez;
+use crate::{Banco, Resultado, parametro};
+
+/// Quanto se espera outro programa terminar a copia dele.
+const ESPERA_COPIA: Duration = Duration::from_secs(60);
+
+#[derive(Debug, Clone)]
+pub(crate) struct Copias {
+    pasta: PathBuf,
+    /// O nome do banco, sem a extensao: e' como o nome de toda copia comeca.
+    nome: String,
+    opcoes: SqliteConnectOptions,
+}
+
+impl Copias {
+    pub(crate) fn de(arquivo: &Path, opcoes: SqliteConnectOptions) -> Self {
+        Self {
+            pasta: arquivo.with_file_name("copias"),
+            nome: arquivo
+                .file_stem()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            opcoes,
+        }
+    }
+
+    /// Fica guardada: nao entra na conta das copias do dia.
+    pub(crate) async fn antes_da_versao(&self, versao: i64) -> Resultado<()> {
+        let _vez = self.vez().await?;
+        self.copiar(&format!("{}-antes-da-versao-{versao}.db", self.nome))
+            .await
+    }
+
+    async fn vez(&self) -> Resultado<File> {
+        fs::create_dir_all(&self.pasta).map_err(sqlx::Error::from)?;
+        vez(
+            &self.pasta.join(format!("{}.trava", self.nome)),
+            ESPERA_COPIA,
+        )
+        .await
+    }
+
+    /// So' vira copia o que terminou de ser escrito: quem cai no meio deixa um `.parte`, que a proxima refaz.
+    async fn copiar(&self, nome: &str) -> Resultado<()> {
+        let destino = self.pasta.join(nome);
+        let parte = destino.with_extension("parte");
+        apagar(&parte)?;
+        let caminho = parte.to_str().ok_or_else(|| {
+            sqlx::Error::from(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "o caminho da copia tem caractere que o SQLite nao le",
+            ))
+        })?;
+        let mut con = self.opcoes.connect().await?;
+        let copiou = sqlx::query("VACUUM INTO ?")
+            .bind(caminho)
+            .execute(&mut con)
+            .await;
+        con.close().await?;
+        copiou?;
+        // o conteudo no disco antes do nome: sem isso uma queda de energia deixaria uma copia vazia com nome de boa
+        File::options()
+            .write(true)
+            .open(&parte)
+            .and_then(|f| f.sync_all())
+            .and_then(|()| fs::rename(&parte, &destino))
+            .map_err(sqlx::Error::from)?;
+        Ok(())
+    }
+
+    /// Os dias que tem copia, do mais velho ao mais novo. So' o nome exato conta: o resto da pasta nao e' nosso.
+    fn dias(&self) -> io::Result<Vec<String>> {
+        let pasta = match fs::read_dir(&self.pasta) {
+            Ok(p) => p,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(e),
+        };
+        let mut dias = Vec::new();
+        for item in pasta {
+            let nome = item?.file_name();
+            let dia = nome
+                .to_str()
+                .and_then(|n| n.strip_prefix(&self.nome)?.strip_prefix('-'))
+                .and_then(|n| n.strip_suffix(".db"))
+                .filter(|d| e_dia(d));
+            dias.extend(dia.map(str::to_owned));
+        }
+        dias.sort();
+        Ok(dias)
+    }
+
+    fn do_dia(&self, dia: &str) -> String {
+        format!("{}-{dia}.db", self.nome)
+    }
+
+    /// O dia da copia mais nova, como `2026-12-31`.
+    pub(crate) fn ultima(&self) -> Resultado<Option<String>> {
+        Ok(self.dias().map_err(sqlx::Error::from)?.pop())
+    }
+}
+
+/// `AAAA-MM-DD`: nesta forma, a ordem do texto e' a do tempo.
+fn e_dia(s: &str) -> bool {
+    s.len() == 10
+        && s.char_indices().all(|(i, c)| {
+            if i == 4 || i == 7 {
+                c == '-'
+            } else {
+                c.is_ascii_digit()
+            }
+        })
+}
+
+fn apagar(arquivo: &Path) -> Result<(), sqlx::Error> {
+    match fs::remove_file(arquivo) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+
+/// A copia de hoje, se esta' ligada e ainda nao saiu; as mais velhas que passam da conta se apagam depois dela.
+pub(crate) async fn do_dia(banco: &Banco) -> Resultado<()> {
+    if !parametro::copia_diaria(banco).await? {
+        return Ok(());
+    }
+    let quantas = parametro::copias_guardadas(banco).await?;
+    let hoje: String = sqlx::query_scalar("SELECT strftime('%Y-%m-%d', 'now', 'localtime')")
+        .fetch_one(banco.pool())
+        .await?;
+    let copias = banco.copias();
+    if copias.dias().map_err(sqlx::Error::from)?.contains(&hoje) {
+        return Ok(());
+    }
+    let _vez = copias.vez().await?;
+    let mut dias = copias.dias().map_err(sqlx::Error::from)?;
+    // outro programa pode ter copiado enquanto este esperava a vez
+    if !dias.contains(&hoje) {
+        copias.copiar(&copias.do_dia(&hoje)).await?;
+        dias.push(hoje);
+        dias.sort();
+    }
+    for velho in &dias[..dias.len().saturating_sub(quantas)] {
+        apagar(&copias.pasta.join(copias.do_dia(velho)))?;
+    }
+    Ok(())
+}

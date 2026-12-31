@@ -1,5 +1,5 @@
 {
-  "nome": "o mesmo pedido de criacao duas vezes grava uma vez so'",
+  "nome": "o mesmo pedido duas vezes grava uma vez so'",
   "passos": [
     {
       "faz": "primeira vez",
@@ -241,9 +241,239 @@
       "status": 204
     },
     {
-      "faz": "limpa",
-      "pede": "DELETE /contatos/{id}?rev=1",
+      "faz": "alterar sem mudar nada nao sobe a versao",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Duplo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/rev": 1
+      }
+    },
+    {
+      "faz": "altera",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Mudou",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/nome": "Zz Clique Mudou",
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "a resposta se perdeu: alterar de novo da' certo",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Mudou",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/nome": "Zz Clique Mudou",
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "com outros dados, a versao antiga e' recusada",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Terceiro",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "um campo diferente ja' sao outros dados",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Mudou",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": false,
+        "rev": 1
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "muda mais uma vez",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Fim",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 2
+      },
+      "status": 200,
+      "confere": {
+        "/rev": 3
+      }
+    },
+    {
+      "faz": "mesmo com os dados iguais, versao de duas atras e' recusada",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Fim",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 1
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "versao que ainda nao existe tambem",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Fim",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": 4
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "o menor numero que existe nao derruba nada",
+      "pede": "PUT /contatos/{id}",
+      "corpo": {
+        "nome": "Zz Clique Fim",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "rev": -9223372036854775808
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "exclui",
+      "pede": "DELETE /contatos/{id}?rev=3",
       "status": 204
+    },
+    {
+      "faz": "a criacao atrasada nao traz o excluido de volta",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Duplo",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": "clique-duplo-0001"
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "chave_excluida"
+      }
+    },
+    {
+      "faz": "nem com outros dados",
+      "pede": "POST /contatos",
+      "corpo": {
+        "nome": "Zz Clique Outro",
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "chave": "clique-duplo-0001"
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "chave_excluida"
+      }
+    },
+    {
+      "faz": "e nada voltou",
+      "pede": "GET /contatos?q=zz%20clique",
+      "status": 200,
+      "confere": {
+        "/total": 0
+      }
     },
     {
       "faz": "categoria: primeira vez",
@@ -302,9 +532,99 @@
       }
     },
     {
-      "faz": "limpa a categoria",
-      "pede": "DELETE /categorias/{g}?rev=1",
+      "faz": "categoria: alterar sem mudar nada nao sobe a versao",
+      "pede": "PUT /categorias/{g}",
+      "corpo": {
+        "nome": "Zz Clique",
+        "cor": "acento",
+        "ativa": true,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/rev": 1
+      }
+    },
+    {
+      "faz": "categoria: altera",
+      "pede": "PUT /categorias/{g}",
+      "corpo": {
+        "nome": "Zz Clique Mudou",
+        "cor": "acento",
+        "ativa": true,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "categoria: alterar de novo da' certo",
+      "pede": "PUT /categorias/{g}",
+      "corpo": {
+        "nome": "Zz Clique Mudou",
+        "cor": "acento",
+        "ativa": true,
+        "rev": 1
+      },
+      "status": 200,
+      "confere": {
+        "/nome": "Zz Clique Mudou",
+        "/rev": 2
+      }
+    },
+    {
+      "faz": "categoria: com outros dados, a versao antiga e' recusada",
+      "pede": "PUT /categorias/{g}",
+      "corpo": {
+        "nome": "Zz Clique Terceiro",
+        "cor": "acento",
+        "ativa": true,
+        "rev": 1
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "rev_antiga"
+      }
+    },
+    {
+      "faz": "categoria: a mesma chave de um contato excluido e' outra coisa",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Clique Chave",
+        "cor": "acento",
+        "ativa": true,
+        "chave": "clique-duplo-0001"
+      },
+      "status": 201,
+      "guarda": {
+        "g2": "/id"
+      }
+    },
+    {
+      "faz": "limpa a outra categoria",
+      "pede": "DELETE /categorias/{g2}?rev=1",
       "status": 204
+    },
+    {
+      "faz": "exclui a categoria",
+      "pede": "DELETE /categorias/{g}?rev=2",
+      "status": 204
+    },
+    {
+      "faz": "categoria: a criacao atrasada nao traz a excluida de volta",
+      "pede": "POST /categorias",
+      "corpo": {
+        "nome": "Zz Clique",
+        "cor": "acento",
+        "ativa": true,
+        "chave": "clique-duplo-0002"
+      },
+      "status": 409,
+      "confere": {
+        "/erro/codigo": "chave_excluida"
+      }
     }
   ]
 }

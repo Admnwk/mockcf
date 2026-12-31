@@ -6,8 +6,9 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, QueryBuilder, Sqlite, SqliteConnection};
 
 use crate::pagina::{self, Lista, Vizinhos};
-use crate::{Banco, Erro, Resultado, texto};
+use crate::{Banco, Erro, Resultado, chave, texto};
 
+const CADASTRO: chave::Cadastro = chave::Cadastro::Categorias;
 pub const NOME_MAXIMO: usize = 60;
 
 /// A cor da etiqueta. E' um papel, nao um valor: quem decide o tom e' o tema da tela.
@@ -130,6 +131,11 @@ async fn ler(con: &mut SqliteConnection, id: i64) -> Resultado<Categoria> {
         .ok_or(Erro::NaoEncontrado)
 }
 
+/// O que esta' gravado e' o que este pedido gravaria? So' assim repetir o pedido pode responder que deu certo.
+fn mesma(nome: &str, e: &Entrada, c: &Categoria) -> bool {
+    c.nome == nome && c.cor == e.cor && c.ativa == e.ativa
+}
+
 /// Confere e grava na mesma transacao. O `UNIQUE` da tabela e' a segunda trava.
 async fn nome_livre(con: &mut SqliteConnection, nome_busca: &str, menos: i64) -> Resultado<()> {
     let repetida: bool = sqlx::query_scalar(
@@ -159,13 +165,13 @@ pub async fn criar(banco: &Banco, e: &Entrada) -> Resultado<(Categoria, bool)> {
             .await?;
         if let Some(id) = ja {
             let c = ler(&mut tx, id).await?;
-            // so' o mesmo pedido pode ouvir que deu certo
-            return if c.nome == nome && c.cor == e.cor && c.ativa == e.ativa {
+            return if mesma(&nome, e, &c) {
                 Ok((c, false))
             } else {
                 Err(Erro::ChaveUsada)
             };
         }
+        chave::conferir(&mut tx, CADASTRO, c).await?;
     }
     nome_livre(&mut tx, &busca, 0).await?;
     let id = sqlx::query(
@@ -189,7 +195,11 @@ pub async fn alterar(banco: &Banco, id: i64, e: &Entrada) -> Resultado<Categoria
     let rev = pagina::rev_obrigatoria(e.rev)?;
     let busca = texto::chave_busca(&nome);
     let mut tx = banco.gravar().await?;
-    if ler(&mut tx, id).await?.rev != rev {
+    let atual = ler(&mut tx, id).await?;
+    if mesma(&nome, e, &atual) && pagina::ja_gravado(atual.rev, rev) {
+        return Ok(atual);
+    }
+    if atual.rev != rev {
         return Err(Erro::RevAntiga);
     }
     nome_livre(&mut tx, &busca, id).await?;
@@ -217,6 +227,7 @@ pub async fn excluir(banco: &Banco, id: i64, rev: i64) -> Resultado<()> {
     if atual.uso > 0 {
         return Err(Erro::CategoriaEmUso { quantos: atual.uso });
     }
+    chave::guardar(&mut tx, CADASTRO, id).await?;
     sqlx::query("DELETE FROM categorias WHERE id = ?")
         .bind(id)
         .execute(&mut *tx)

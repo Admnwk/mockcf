@@ -11,8 +11,11 @@ use std::time::{Duration, Instant};
 
 use axum_server::Handle;
 use clap::Parser;
+use clap::builder::{PathBufValueParser, TypedValueParser as _};
 use mockcf::{Estado, janela, parar, reservar, rotas, servir, tls};
 use mockcf_core::Banco;
+
+mod registro;
 
 /// Janela que dura menos que isto nao foi fechada por uma pessoa: o navegador nao chegou a mostra-la.
 const JANELA_MINIMA: Duration = Duration::from_secs(2);
@@ -28,7 +31,7 @@ struct Opcoes {
     #[arg(long)]
     porta: Option<u16>,
     /// Pasta do banco e do perfil da janela [padrao: `dados`, ao lado do executavel]
-    #[arg(long)]
+    #[arg(long, value_parser = PathBufValueParser::new().try_map(com_nome))]
     dados: Option<PathBuf>,
     /// So' o servidor, sem abrir a janela
     #[arg(long)]
@@ -39,14 +42,17 @@ struct Opcoes {
     https: bool,
 }
 
+/// Uma pasta vazia (`--dados ""`, de uma variavel que nao existe) poria o banco na pasta atual, calado.
+fn com_nome(pasta: PathBuf) -> Result<PathBuf, &'static str> {
+    if pasta.as_os_str().is_empty() {
+        Err("diga o nome da pasta")
+    } else {
+        Ok(pasta)
+    }
+}
+
 #[tokio::main]
 async fn main() -> ExitCode {
-    let filtro = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| "warn,mockcf=info".into());
-    tracing_subscriber::fmt()
-        .with_env_filter(filtro)
-        .with_writer(std::io::stderr)
-        .init();
     let opcoes = Opcoes::parse();
     let com_janela = !opcoes.sem_janela;
     match rodar(opcoes).await {
@@ -117,7 +123,14 @@ async fn rodar(o: Opcoes) -> Result<(), Box<dyn Error>> {
     };
     std::fs::create_dir_all(&dados)
         .map_err(|e| format!("nao consegui criar a pasta de dados: {e}"))?;
-    let banco = Banco::abrir(&dados.join("mockcf.db")).await?;
+    registro::ligar(&dados);
+    let banco = match Banco::abrir(&dados.join("mockcf.db")).await {
+        Ok(b) => b,
+        Err(e) => {
+            tracing::error!(motivo = com_causa(&e), "nao abri o banco");
+            return Err(e.into());
+        }
+    };
     let tls = if o.https {
         Some(tls::preparar()?)
     } else {
@@ -136,6 +149,7 @@ async fn rodar(o: Opcoes) -> Result<(), Box<dyn Error>> {
     };
     let servidor = tokio::spawn(servir(ouvinte, rotas(estado), config, controle.clone()));
     println!("mockcf em {url} (Ctrl+C para parar)");
+    tracing::info!(versao = env!("CARGO_PKG_VERSION"), url, "aberto");
     if o.sem_janela {
         tokio::signal::ctrl_c().await?;
     } else {
@@ -179,6 +193,13 @@ mod testes {
         assert_ne!(outra.local_addr().unwrap().port(), n);
         assert!(escolher_porta(Some(n), n, true).is_err());
         assert!(escolher_porta(None, n, false).is_err());
+    }
+
+    #[test]
+    fn pasta_sem_nome_e_recusada() {
+        assert!(Opcoes::try_parse_from(["mockcf", "--dados", ""]).is_err());
+        let o = Opcoes::try_parse_from(["mockcf", "--dados", "x y"]).unwrap();
+        assert_eq!(o.dados, Some(PathBuf::from("x y")));
     }
 
     #[tokio::test]
