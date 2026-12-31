@@ -353,13 +353,10 @@ fn mover(de: &Path, para: &Path) -> io::Result<()> {
 
 /// Os nomes trocados na pasta deste arquivo chegam ao disco. O Windows nao abre pasta como arquivo, e grava os nomes em ordem.
 fn sincronizar_pasta(arquivo: &Path) -> io::Result<()> {
-    #[cfg(unix)]
-    if let Some(pasta) = arquivo.parent() {
-        File::open(pasta)?.sync_all()?;
+    match arquivo.parent() {
+        Some(pasta) if cfg!(unix) => File::open(pasta)?.sync_all(),
+        _ => Ok(()),
     }
-    #[cfg(not(unix))]
-    let _ = arquivo;
-    Ok(())
 }
 
 /// A hora deste aparelho, como `2026-12-31 14:05`.
