@@ -290,6 +290,14 @@ void jornadas() {
     await p.ateTexto('Salvo.');
     await p.semRecado();
     expect(await p.procurar('zz clique'), hasLength(1));
+    // na alteração, o segundo toque levaria a versão velha e acusaria conflito
+    await p.digitar('cidade', 'Recife');
+    await t.tap(chave('salvar'));
+    await t.tap(chave('salvar'));
+    await p.ateTexto('Salvo.');
+    await p.semRecado();
+    expect(p.existe('ver-atual'), isFalse);
+    expect((await p.procurar('zz clique')).single['cidade'], 'Recife');
     await p.voltar();
     await p.ate('a lista', () => !p.existe('salvar'));
 
@@ -486,12 +494,16 @@ void jornadas() {
   testWidgets('criado agora volta para a página dele', (t) async {
     final p = await Prova.nova(t);
     await p.abrirNova();
-    await p.digitar('nome', 'Ivo Zz');
+    await p.digitar('nome', 'Rita Zz');
     await p.salvar();
     await p.ate('o lugar', () => p.rotulo('posicao').endsWith('/ 46'));
     await p.voltar();
     await p.ateFaixa('21–40 de 46');
-    expect(_acesa(p, p.nomes().indexOf('Ivo Zz')), isTrue);
+    final linha = p.nomes().indexOf('Rita Zz');
+    expect(_acesa(p, linha), isTrue);
+    // e a lista rolou até ele
+    expect(linha, greaterThan(10));
+    expect(chave('nome-$linha').hitTestable(), findsOneWidget);
   });
 
   testWidgets('dois toques abrem uma ficha só', (t) async {
@@ -518,6 +530,26 @@ void jornadas() {
     expect(p.rotulo('posicao'), '1 / 45');
     expect(p.valor('cidade'), 'Olinda');
     expect((await p.procurar('')).first['cidade'], 'Olinda');
+
+    // a leitura chega antes da resposta, e a resposta é uma falha: o digitado continua na tela
+    final outra = Completer<void>();
+    final recusa = Completer<void>();
+    p.nucleo.depois = (pedido) async {
+      if (pedido == 'registro') await outra.future;
+      if (pedido == 'salvar') {
+        await recusa.future;
+        throw falhaProvocada;
+      }
+    };
+    await p.tocar('viz-proximo');
+    await p.digitar('cidade', 'Belém');
+    await p.tocar('salvar');
+    outra.complete();
+    await p.respirar();
+    recusa.complete();
+    await p.ateTexto('Falha provocada.');
+    expect(p.valor('cidade'), 'Belém');
+    expect(p.rotulo('posicao'), '1 / 45');
   });
 
   testWidgets('sair com alteração pergunta', (t) async {

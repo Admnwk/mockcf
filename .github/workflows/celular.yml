@@ -43,6 +43,7 @@ jobs:
           flutter_rust_bridge_codegen --version 2>/dev/null | grep -qF 2.12.0 ||
             cargo install flutter_rust_bridge_codegen --version 2.12.0 --locked
           flutter_rust_bridge_codegen generate
+          cargo fmt --manifest-path ponte/Cargo.toml
           git diff --exit-code
       - name: A ponte em Rust
         working-directory: app/ponte

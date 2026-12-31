@@ -56,9 +56,6 @@ class _ListaState extends State<Lista> {
   int? _escolhido;
   Timer? _espera;
 
-  /// A ficha está por cima: o segundo toque na linha não abre outra.
-  bool _comFicha = false;
-
   /// Só a leitura mais nova vale.
   int _vez = 0;
 
@@ -166,8 +163,6 @@ class _ListaState extends State<Lista> {
       _filtrar((q: _filtro.q, soAtivos: _filtro.soAtivos, relacao: escolha));
 
   Future<void> _abrir(int? id) async {
-    if (_comFicha) return;
-    _comFicha = true;
     // a busca ainda por fazer valeria só depois de a ficha já ter aberto com o filtro velho
     if (_espera?.isActive ?? false) _buscar();
     final rastro = Rastro();
@@ -181,7 +176,6 @@ class _ListaState extends State<Lista> {
         ),
       ),
     );
-    _comFicha = false;
     if (!mounted) return;
     _escolhido = rastro.id;
     final posicao = rastro.posicao;
