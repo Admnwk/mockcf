@@ -47,7 +47,8 @@ fn chave_busca(entrada: &[u32]) -> Vec<u32> {
             None => saida.push(c),
         }
     }
-    saida
+    // um acento solto entre dois espacos sai, e os espacos se encontram
+    texto::arrumar(&saida)
 }
 
 fn nome(entrada: &[u32], maximo: usize) -> String {
