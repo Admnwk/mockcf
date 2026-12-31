@@ -96,8 +96,19 @@ class Prova {
     await t.pump();
   }
 
+  EditableText _campo(String id) => t.widget<EditableText>(
+    find.descendant(of: chave(id), matching: find.byType(EditableText)),
+  );
+
+  bool comFoco(String id) => _campo(id).focusNode.hasFocus;
+
+  /// Toca no campo e troca o texto inteiro.
   Future<void> digitar(String id, String texto) async {
-    await t.ensureVisible(chave(id));
+    if (!comFoco(id)) await tocar(id);
+    for (var i = 0; i < 50 && !comFoco(id); i++) {
+      await respirar();
+    }
+    expect(comFoco(id), isTrue, reason: 'sem foco em $id');
     await t.enterText(chave(id), texto);
     await t.pump();
   }
@@ -108,12 +119,7 @@ class Prova {
     await t.pump();
   }
 
-  String valor(String id) => t
-      .widget<EditableText>(
-        find.descendant(of: chave(id), matching: find.byType(EditableText)),
-      )
-      .controller
-      .text;
+  String valor(String id) => _campo(id).controller.text;
 
   bool ligado(String id) => switch (t.widget(chave(id))) {
     final IconButton b => b.onPressed != null,

@@ -21,8 +21,9 @@ O executor fala HTTP simples, sem TLS.
 ## Face sem servidor
 
 Uma tela que usa o núcleo direto não fala HTTP, e o executor não a alcança. Ela responde a cada cenário com um teste da
-própria tela, que clica e confere o banco, ou com o motivo de ele não se aplicar. A tabela `COBERTURA`, em
-`gpui/src/telas/testes.rs`, lista os cenários, e um teste reprova cenário novo sem resposta.
+própria tela, que clica e confere o banco, ou com o motivo de ele não se aplicar. As tabelas `COBERTURA`, em
+`gpui/src/telas/testes.rs`, e `cobertura`, em `app/test/jornadas.dart`, listam os cenários, e um teste reprova cenário novo
+sem resposta.
 
 ## Formato de um cenário
 

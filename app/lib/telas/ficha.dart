@@ -241,6 +241,8 @@ class _FichaState extends State<Ficha> {
   Future<void> _salvar() async {
     if (_gravando || !_pronta || (!_suja && !_nova)) return;
     FocusScope.of(context).unfocus();
+    // a leitura que ainda vem trocaria os campos no meio
+    _vez++;
     setState(() {
       _gravando = true;
       _falha = null;
@@ -308,6 +310,7 @@ class _FichaState extends State<Ficha> {
     final r = _registro;
     if (r == null || _gravando) return;
     if (!await confirmarExclusao(context, r.nome) || !mounted) return;
+    _vez++;
     setState(() {
       _gravando = true;
       _falha = null;
@@ -449,22 +452,26 @@ class _FichaState extends State<Ficha> {
     child: Scaffold(
       appBar: _topo(),
       bottomNavigationBar: _pronta ? _botoes() : null,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(10),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              children: [
-                if (_falha case final falha?) _avisoDe(falha),
-                if (!_pronta && _falha == null)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 48),
-                    child: Text('Carregando…'),
-                  ),
-                if (_pronta)
-                  for (final g in {for (final c in _campos) c.grupo}) _grupo(g),
-              ],
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(10),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                children: [
+                  if (_falha case final falha?) _avisoDe(falha),
+                  if (!_pronta && _falha == null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Text('Carregando…'),
+                    ),
+                  if (_pronta)
+                    for (final g in {for (final c in _campos) c.grupo})
+                      _grupo(g),
+                ],
+              ),
             ),
           ),
         ),
@@ -663,7 +670,7 @@ class _FichaState extends State<Ficha> {
                 ? const Icon(Icons.arrow_drop_down)
                 : IconButton(
                     key: ValueKey('${c.nome}-limpar'),
-                    tooltip: 'Tirar',
+                    tooltip: 'Tirar: ${c.rotulo}',
                     icon: const Icon(Icons.close),
                     onPressed: _gravando ? null : () => _porRelacao(c, null),
                   ),

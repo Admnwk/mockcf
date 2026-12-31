@@ -23,6 +23,9 @@ pnpm build
   `pnpm gerar:api`. O CI reprova os dois se ficarem para trás.
 * A janela em GPUI é outro workspace, e só compila no Windows: dentro de `gpui/`, `cargo fmt --check`,
   `cargo clippy --all-targets -- -D warnings` e `cargo test`.
+* O aplicativo de celular: dentro de `app/ponte/`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
+  `cargo test` e `cargo build` (os testes de tela usam essa biblioteca); depois, dentro de `app/`, `flutter analyze` e
+  `flutter test`. Mudou o `ponte/src/api.rs`? Gere de novo com `flutter_rust_bridge_codegen generate`; o CI confere.
 * O servidor em Blood tem os testes dele: dentro de `blood/`, `blood test` e `blood lint`. Regra que muda no `crates/core`
   muda também lá, e a estrutura do banco é conferida por teste.
 * Para mexer na tela com recarga automática: um terminal com `cargo run -p mockcf -- --sem-janela`, outro com
@@ -34,7 +37,8 @@ pnpm build
 * **Conferir e gravar na mesma transação.** Toda alteração leva `rev`; toda criação aceita `chave`.
 * **Sem `unwrap`, `expect` nem `panic!`** fora de teste, e sem `unsafe`: o clippy reprova.
 * **O `core` não conhece HTTP**, e um teste confere.
-* **Cor só em `web/src/css/temas.css`** e, na janela, em `gpui/src/telas/tema.rs`, com os mesmos valores. Testes conferem.
+* **Cor só em `web/src/css/temas.css`** e, na janela, em `gpui/src/telas/tema.rs`, e no aplicativo, em `app/lib/tema.dart`, com os mesmos valores.
+  Testes conferem.
 * **Só dado inventado** em exemplo, teste, foto e relato. Nunca nome, telefone ou documento de alguém.
 
 ## Licença

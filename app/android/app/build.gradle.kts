@@ -59,6 +59,9 @@ android.sourceSets.getByName("main").jniLibs.srcDir(bibliotecas)
 val nucleo by tasks.registering(Exec::class) {
     description = "Compila a ponte e o nucleo em Rust (precisa do cargo-ndk)."
     workingDir = file("../../ponte")
+    // o mesmo NDK do Flutter: do 28 em diante a biblioteca abre em aparelho com pagina de memoria de 16 KB
+    val ndk = androidComponents.sdkComponents.ndkDirectory
+    doFirst { environment("ANDROID_NDK_HOME", ndk.get().asFile.path) }
     commandLine(
         listOf("cargo", "ndk", "--platform", android.defaultConfig.minSdk.toString()) +
             pedidos.flatMap { listOf("-t", it) } +

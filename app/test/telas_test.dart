@@ -93,6 +93,33 @@ void main() {
     });
   }
 
+  testWidgets('deitado, nada fica sob os botões do aparelho', (t) async {
+    const largura = 772.0;
+    const barra = 48.0;
+    t.view.physicalSize = const Size(largura, 360) * 3;
+    t.view.padding = const FakeViewPadding(right: barra * 3);
+    t.view.viewPadding = const FakeViewPadding(right: barra * 3);
+    final p = await Prova.nova(t);
+    void conferir(String id) => expect(
+      t.getRect(chave(id)).right,
+      lessThanOrEqualTo(largura - barra),
+      reason: id,
+    );
+    conferir('acoes-0');
+    conferir('pag-ultima');
+    await p.abrirLinha(0);
+    conferir('nome');
+    conferir('salvar');
+    await p.voltar();
+    await p.ate('a lista', () => !p.existe('salvar'));
+    await p.peloMenu('menu-parametros');
+    await p.ate('os parâmetros', () => p.existe('empresa_nome'));
+    conferir('empresa_nome');
+    await p.peloMenu('menu-resumo');
+    await p.ate('o resumo', () => p.existe('resumo-Contatos'));
+    conferir('resumo-Contatos');
+  });
+
   testWidgets('o toque e o leitor de tela acham tudo', (t) async {
     final leitor = t.ensureSemantics();
     final p = await Prova.nova(t);
@@ -189,9 +216,9 @@ void main() {
 
   test('cor só se escreve no tema, e todo fonte tem o aviso da licença', () {
     final fontes = [
-      for (final pasta in ['lib', 'test', 'integration_test'])
+      for (final pasta in ['lib', 'test', 'integration_test', 'ponte/src'])
         ...Directory(pasta).listSync(recursive: true).whereType<File>(),
-    ].where((f) => f.path.endsWith('.dart'));
+    ].where((f) => RegExp(r'\.(dart|rs)$').hasMatch(f.path));
     expect(fontes.length, greaterThan(15));
     for (final f in fontes) {
       final texto = f.readAsStringSync();

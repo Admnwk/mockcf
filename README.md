@@ -2,7 +2,8 @@
 
 Um cadastro pequeno e completo, feito para servir de **referência**: o mesmo CRUD, com o mesmo contrato, reescrito em
 cada tecnologia que se queira experimentar. A primeira implementação é em Rust, com a tela em Quasar; a segunda tela é uma
-janela nativa em GPUI, sem servidor nem navegador; e o servidor existe também em [Blood](blood/LEIAME.md), com a mesma tela.
+janela nativa em GPUI, sem servidor nem navegador; o servidor existe também em [Blood](blood/LEIAME.md), com a mesma tela; e
+há um aplicativo para Android, em Flutter, com o núcleo em Rust dentro.
 
 A ideia não é o que o programa faz (contatos, categorias e parâmetros), e sim o que ele **não erra**: dois cliques que
 criam um registro só, duas pessoas na mesma ficha sem uma apagar a outra, busca que acha com e sem acento, "Último" que
@@ -59,6 +60,27 @@ compilação demora, porque o GPUI traz centenas de bibliotecas.
 
 ![A lista na janela em GPUI](docs/fotos/gpui.png)
 
+### O aplicativo de celular
+
+Para Android 7 ou mais novo, de 64 bits. O mesmo núcleo vai dentro do aplicativo, com o banco na pasta dele: não há servidor,
+e ele não pede nenhuma permissão, nem a de internet. Tem todas as telas, com o menu numa gaveta. Precisa do Flutter 3.50, do
+SDK do Android, do alvo `aarch64-linux-android` do Rust e do `cargo-ndk`:
+
+```
+rustup target add aarch64-linux-android
+cargo install cargo-ndk
+cd app
+flutter build apk --release --target-platform android-arm64
+```
+
+O núcleo compila junto. O pacote sai com a chave de depuração: serve para experimentar, não para publicar. O que se digita
+numa ficha e não se salva se perde se o Android encerrar o aplicativo em segundo plano.
+
+As jornadas de `app/test` tocam a tela com o núcleo de verdade, no computador (`flutter test`) e no aparelho ligado no cabo
+(`flutter test integration_test`).
+
+![A lista, o menu e a ficha no celular](docs/fotos/celular.png)
+
 O servidor só atende o próprio computador (`127.0.0.1`) e **não tem login**: é uma bancada, não um sistema para pôr na
 rede. Veja [SECURITY.md](SECURITY.md).
 
@@ -72,9 +94,10 @@ rede. Veja [SECURITY.md](SECURITY.md).
 | `crates/contrato` | o programa que roda os casos contra qualquer implementação |
 | `web/` | a tela, em Vue e Quasar |
 | `gpui/` | a janela nativa, em GPUI, num workspace separado |
+| `app/` | o aplicativo de celular, em Flutter; `app/ponte` o liga ao `crates/core` |
 | `blood/` | o servidor em Blood, uma linguagem pré-alfa |
 
-Nenhuma das telas conhece os cadastros: as duas montam a lista e a ficha a partir do dicionário (na web, `GET /api/v1/dicionario`). Campo novo no dicionário
+Nenhuma das telas conhece os cadastros: todas montam a lista e a ficha a partir do dicionário (na web, `GET /api/v1/dicionario`). Campo novo no dicionário
 aparece sem escrever tela.
 
 ## Escrever a sua implementação

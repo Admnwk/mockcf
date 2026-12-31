@@ -120,3 +120,9 @@ jobs:
           command: check
           manifest-path: gpui/Cargo.toml
           arguments: --all-features --target x86_64-pc-windows-msvc
+      - name: A ponte do aplicativo de celular
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          manifest-path: app/ponte/Cargo.toml
+          arguments: --all-features --target aarch64-linux-android

@@ -16,6 +16,27 @@ updates:
       gpui:
         patterns: ["*"]
         update-types: [minor, patch]
+  - package-ecosystem: cargo
+    directory: /app/ponte
+    schedule:
+      interval: monthly
+    groups:
+      ponte:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # sobe junto com o pacote Dart e com o gerador, a mao
+      - dependency-name: flutter_rust_bridge
+  - package-ecosystem: pub
+    directory: /app
+    schedule:
+      interval: monthly
+    groups:
+      celular:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: flutter_rust_bridge
   - package-ecosystem: npm
     directory: /web
     schedule:

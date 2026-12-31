@@ -82,6 +82,8 @@ class _AplicativoState extends State<Aplicativo> {
     locale: const Locale('pt', 'BR'),
     supportedLocales: const [Locale('pt', 'BR')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    builder: (_, tela) =>
+        AnnotatedRegion(value: barrasDoSistema(cores), child: tela!),
     home: inicio,
   );
 

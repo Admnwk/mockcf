@@ -34,14 +34,16 @@ class _CascaState extends State<Casca> {
 
   Future<void> _ir(Destino para) async {
     _moldura.currentState?.closeDrawer();
-    if (para == _onde) return;
-    // trocar de guia não sai da tela, e nada do que foi mudado se perde
     final mesmaTela = para.tela == _onde.tela;
-    final parametros = _parametros.currentState;
-    if (!mesmaTela && parametros != null && !await parametros.podeSair()) {
-      return;
+    if (_parametros.currentState case final parametros?) {
+      if (mesmaTela) {
+        // trocar de guia não sai da tela, e nada do que foi mudado se perde
+        parametros.abrirGuia(para.guia);
+      } else if (!await parametros.podeSair()) {
+        return;
+      }
     }
-    if (!mounted) return;
+    if (!mounted || para == _onde) return;
     setState(() {
       _onde = para;
       if (!mesmaTela) _moldura = GlobalKey();

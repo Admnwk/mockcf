@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// As cores, num lugar só. São as mesmas de `web/src/css/temas.css`, e um teste confere. Três papéis que não se misturam:
@@ -114,6 +115,20 @@ const claro = Cores(Brightness.light, {
   'ruim-fundo': 0x17b91c1c,
 });
 
+/// As barras do aparelho (a hora e os botões de voltar) acompanham o tema do aplicativo, não o do sistema.
+SystemUiOverlayStyle barrasDoSistema(Cores c) {
+  final icones = c.brilho == Brightness.dark
+      ? Brightness.light
+      : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: icones,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: icones,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
+
 ThemeData temaDe(Cores c) {
   final canto = BorderRadius.circular(8);
   OutlineInputBorder contorno(Color cor, [double largura = 1]) =>
@@ -159,6 +174,7 @@ ThemeData temaDe(Cores c) {
       elevation: 0,
       scrolledUnderElevation: 0,
       shape: Border(bottom: BorderSide(color: c.borda)),
+      systemOverlayStyle: barrasDoSistema(c),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       border: contorno(c.bordaCampo),

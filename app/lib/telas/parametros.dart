@@ -47,14 +47,11 @@ class ParametrosState extends State<Parametros> {
     _encher();
   }
 
-  @override
-  void didUpdateWidget(Parametros oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.guia != widget.guia) {
-      _guia = widget.guia ?? _lista.first.guia;
-      _busca.clear();
-    }
-  }
+  /// Vazio: a primeira.
+  void abrirGuia(String? guia) => setState(() {
+    _guia = guia ?? _lista.first.guia;
+    _busca.clear();
+  });
 
   @override
   void dispose() {
@@ -224,55 +221,55 @@ class ParametrosState extends State<Parametros> {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(10),
-        children: [
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final g in guias)
-                ChoiceChip(
-                  key: ValueKey('guia-$g'),
-                  label: Text(g),
-                  showCheckmark: false,
-                  selected: g == _guia && _busca.text.trim().isEmpty,
-                  onSelected: (_) => setState(() {
-                    _guia = g;
-                    _busca.clear();
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (_falha case final falha?)
-            Aviso(
-              falha.texto,
-              acao: falha.antiga ? 'Ler de novo' : null,
-              chave: 'reler',
-              aoTocar: _reler,
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(10),
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final g in guias)
+                  ChoiceChip(
+                    key: ValueKey('guia-$g'),
+                    label: Text(g),
+                    showCheckmark: false,
+                    selected: g == _guia && _busca.text.trim().isEmpty,
+                    onSelected: (_) => abrirGuia(g),
+                  ),
+              ],
             ),
-          if (visiveis.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48),
-              child: Center(
-                child: Text(
-                  'Nenhuma opção com esse nome.',
-                  style: TextStyle(color: c.textoFraco),
-                ),
+            const SizedBox(height: 8),
+            if (_falha case final falha?)
+              Aviso(
+                falha.texto,
+                acao: falha.antiga ? 'Ler de novo' : null,
+                chave: 'reler',
+                aoTocar: _reler,
               ),
-            )
-          else
-            Cartao(
-              child: Column(
-                children: [
-                  for (final (i, p) in visiveis.indexed) ...[
-                    if (i > 0) const Divider(),
-                    _parametro(p, c),
+            if (visiveis.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 48),
+                child: Center(
+                  child: Text(
+                    'Nenhuma opção com esse nome.',
+                    style: TextStyle(color: c.textoFraco),
+                  ),
+                ),
+              )
+            else
+              Cartao(
+                child: Column(
+                  children: [
+                    for (final (i, p) in visiveis.indexed) ...[
+                      if (i > 0) const Divider(),
+                      _parametro(p, c),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

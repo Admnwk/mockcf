@@ -29,6 +29,7 @@ Future<Escolha?> escolherRelacao(
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
+  barrierLabel: 'Fechar',
   builder: (_) => _Folha(campo: campo, criar: criar),
 );
 

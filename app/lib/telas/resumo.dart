@@ -61,52 +61,55 @@ class _ResumoState extends State<Resumo> {
       key: widget.moldura,
       drawer: widget.menu,
       appBar: AppBar(titleSpacing: 0, title: Text(Estado.de(context).empresa)),
-      body: RefreshIndicator(
-        onRefresh: _ler,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(10),
-          children: [
-            if (_falha case final falha?)
-              Aviso(
-                falha,
-                acao: 'Tentar de novo',
-                chave: 'tentar',
-                aoTocar: _ler,
-              ),
-            if (r != null)
-              for (final (rotulo, valor, para) in [
-                ('Contatos', r.contatos, destino('contatos')),
-                (
-                  'Contatos ativos',
-                  r.ativos,
-                  destino('contatos', soAtivos: true),
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: _ler,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(10),
+            children: [
+              if (_falha case final falha?)
+                Aviso(
+                  falha,
+                  acao: 'Tentar de novo',
+                  chave: 'tentar',
+                  aoTocar: _ler,
                 ),
-                ('Categorias', r.categorias, destino('categorias')),
-              ])
-                Cartao(
-                  child: ListTile(
-                    key: ValueKey('resumo-$rotulo'),
-                    title: Text(rotulo),
-                    trailing: Text(
-                      '$valor',
-                      style: TextStyle(
-                        color: c.texto,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    onTap: () => widget.ir(para),
+              if (r != null)
+                for (final (rotulo, valor, para) in [
+                  ('Contatos', r.contatos, destino('contatos')),
+                  (
+                    'Contatos ativos',
+                    r.ativos,
+                    destino('contatos', soAtivos: true),
                   ),
+                  ('Categorias', r.categorias, destino('categorias')),
+                ])
+                  Cartao(
+                    child: ListTile(
+                      key: ValueKey('resumo-$rotulo'),
+                      title: Text(rotulo),
+                      trailing: Text(
+                        '$valor',
+                        style: TextStyle(
+                          color: c.texto,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onTap: () => widget.ir(para),
+                    ),
+                  ),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  'mockcf ${nucleo.versao()} · o banco fica neste aparelho, e o aplicativo não usa a rede.',
+                  style: TextStyle(color: c.textoFraco),
                 ),
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                'mockcf ${nucleo.versao()} · o banco fica neste aparelho, e o aplicativo não usa a rede.',
-                style: TextStyle(color: c.textoFraco),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

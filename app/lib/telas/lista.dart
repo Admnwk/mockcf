@@ -56,6 +56,9 @@ class _ListaState extends State<Lista> {
   int? _escolhido;
   Timer? _espera;
 
+  /// A ficha está por cima: o segundo toque na linha não abre outra.
+  bool _comFicha = false;
+
   /// Só a leitura mais nova vale.
   int _vez = 0;
 
@@ -82,7 +85,8 @@ class _ListaState extends State<Lista> {
   nucleo.Filtro _paraONucleo(_Filtro f) =>
       nucleo.Filtro(q: f.q, soAtivos: f.soAtivos, categoriaId: f.relacao?.id);
 
-  Future<void> _ler(int pagina) async {
+  /// [levar]: a pessoa voltou da ficha, e a lista vai até o registro dela.
+  Future<void> _ler(int pagina, {bool levar = false}) async {
     final vez = ++_vez;
     final filtro = _filtro;
     _pedida = pagina;
@@ -102,7 +106,9 @@ class _ListaState extends State<Lista> {
         _falha = null;
         _lendo = false;
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) => _mostrar(outra));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _rolar(levar: levar, paginaNova: outra);
+      });
     } catch (e) {
       final texto = textoDoErro(e);
       if (!mounted || vez != _vez) return;
@@ -115,11 +121,9 @@ class _ListaState extends State<Lista> {
     }
   }
 
-  /// Leva até a linha escolhida ou, em página nova, ao começo.
-  void _mostrar(bool paginaNova) {
-    if (!mounted) return;
+  void _rolar({required bool levar, required bool paginaNova}) {
     final linha = _linhaEscolhida.currentContext;
-    if (linha != null) {
+    if (levar && linha != null) {
       Scrollable.ensureVisible(linha, alignment: 0.5);
     } else if (paginaNova && _rolagem.hasClients) {
       _rolagem.jumpTo(0);
@@ -162,6 +166,8 @@ class _ListaState extends State<Lista> {
       _filtrar((q: _filtro.q, soAtivos: _filtro.soAtivos, relacao: escolha));
 
   Future<void> _abrir(int? id) async {
+    if (_comFicha) return;
+    _comFicha = true;
     // a busca ainda por fazer valeria só depois de a ficha já ter aberto com o filtro velho
     if (_espera?.isActive ?? false) _buscar();
     final rastro = Rastro();
@@ -175,6 +181,7 @@ class _ListaState extends State<Lista> {
         ),
       ),
     );
+    _comFicha = false;
     if (!mounted) return;
     _escolhido = rastro.id;
     final posicao = rastro.posicao;
@@ -183,6 +190,7 @@ class _ListaState extends State<Lista> {
       posicao == null || porPagina == null
           ? _pagina?.dados.pagina ?? 1
           : nucleo.paginaDaPosicao(posicao: posicao, porPagina: porPagina),
+      levar: true,
     );
   }
 
@@ -226,41 +234,44 @@ class _ListaState extends State<Lista> {
               itens: pagina.itens.length,
               ir: _lendo ? null : _ler,
             ),
-      body: RefreshIndicator(
-        onRefresh: () => _ler(_pagina?.dados.pagina ?? _pedida),
-        child: SingleChildScrollView(
-          controller: _rolagem,
-          physics: const AlwaysScrollableScrollPhysics(),
-          // o botão de criar não cobre a última linha
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 88),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _filtros(),
-              const SizedBox(height: 8),
-              if (_falha case final falha?)
-                Aviso(
-                  falha,
-                  acao: 'Tentar de novo',
-                  chave: 'tentar',
-                  aoTocar: () => _ler(_pedida),
-                ),
-              if (pagina == null && _falha == null)
-                _recado('Carregando…', c)
-              else if (pagina != null && pagina.itens.isEmpty)
-                _vazia(pagina.filtro, c)
-              else if (pagina != null)
-                Cartao(
-                  child: Column(
-                    children: [
-                      for (final (i, r) in pagina.itens.indexed) ...[
-                        if (i > 0) const Divider(),
-                        _linha(i, r, c),
-                      ],
-                    ],
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: () => _ler(_pagina?.dados.pagina ?? _pedida),
+          child: SingleChildScrollView(
+            controller: _rolagem,
+            physics: const AlwaysScrollableScrollPhysics(),
+            // o botão de criar não cobre a última linha
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 88),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _filtros(),
+                const SizedBox(height: 8),
+                if (_falha case final falha?)
+                  Aviso(
+                    falha,
+                    acao: 'Tentar de novo',
+                    chave: 'tentar',
+                    aoTocar: () => _ler(_pedida),
                   ),
-                ),
-            ],
+                if (pagina == null && _falha == null)
+                  _recado('Carregando…', c)
+                else if (pagina != null && pagina.itens.isEmpty)
+                  _vazia(pagina.filtro, c)
+                else if (pagina != null)
+                  Cartao(
+                    child: Column(
+                      children: [
+                        for (final (i, r) in pagina.itens.indexed) ...[
+                          if (i > 0) const Divider(),
+                          _linha(i, r, c),
+                        ],
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

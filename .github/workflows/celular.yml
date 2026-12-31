@@ -1,0 +1,93 @@
+name: celular
+
+# O aplicativo em Flutter com o nucleo dentro. As telas sao provadas com a biblioteca de verdade, compilada aqui; as mesmas
+# jornadas rodam a mao num aparelho (`flutter test integration_test`).
+
+on:
+  push:
+    branches-ignore: ["dependabot/**"]
+    paths: ["app/**", "contrato/**", "crates/core/**", "Cargo.toml", "web/src/css/temas.css", ".github/workflows/celular.yml"]
+  pull_request:
+    paths: ["app/**", "contrato/**", "crates/core/**", "Cargo.toml", "web/src/css/temas.css", ".github/workflows/celular.yml"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  FLUTTER: 3.50.3
+  NDK: 28.2.13676358
+
+jobs:
+  telas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/ponte
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER }}
+      - run: flutter pub get --enforce-lockfile
+      - name: Ponte gerada em dia
+        run: |
+          flutter_rust_bridge_codegen --version 2>/dev/null | grep -qF 2.12.0 ||
+            cargo install flutter_rust_bridge_codegen --version 2.12.0 --locked
+          flutter_rust_bridge_codegen generate
+          git diff --exit-code
+      - name: A ponte em Rust
+        working-directory: app/ponte
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo build --locked
+      - run: dart format --output=none --set-exit-if-changed lib test integration_test
+      - run: flutter analyze
+      - run: flutter test
+
+  pacote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/ponte
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER }}
+      - name: NDK e cargo-ndk
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          cargo ndk --version || cargo install cargo-ndk --version 4.1.2 --locked
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --release --target-platform android-arm64
+      - name: Sem permissão de rede, com o núcleo e alinhado para página de 16 KB
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          ferramentas="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$ferramentas/aapt2" dump permissions "$apk" | tee permissoes.txt
+          if grep 'uses-permission' permissoes.txt | grep -v 'DYNAMIC_RECEIVER_NOT_EXPORTED'; then exit 1; fi
+          unzip -l "$apk" | grep -F lib/arm64-v8a/libmockcf_ponte.so
+          "$ferramentas/zipalign" -c -P 16 4 "$apk"

@@ -228,7 +228,7 @@ void jornadas() {
     await p.digitar('nome', 'Z');
     await p.tocar('salvar');
     await p.ateTexto('O nome precisa ter pelo menos 2 letras.');
-    expect(_comFoco(p, 'nome'), isTrue);
+    expect(p.comFoco('nome'), isTrue);
     await p.digitar('nome', 'Zz Um');
     expect(p.temTexto('pelo menos 2 letras'), isFalse);
     for (final (campo, ruim, recado) in [
@@ -241,7 +241,7 @@ void jornadas() {
       await p.digitar('bairro', 'Centro');
       await p.tocar('salvar');
       await p.ateTexto(recado);
-      expect(_comFoco(p, campo), isTrue, reason: campo);
+      expect(p.comFoco(campo), isTrue, reason: campo);
       await p.digitar(campo, '');
     }
     // o que passa do limite nem entra
@@ -377,6 +377,11 @@ void jornadas() {
     await p.ate('a guia', () => p.existe('tema_padrao-claro'));
     await p.tocar('tema_padrao-claro');
     await p.salvar();
+    // o item do menu volta à guia dele, mesmo já estando na tela
+    await p.tocar('guia-Cadastro');
+    expect(p.existe('tema_padrao-claro'), isFalse);
+    await p.peloMenu('menu-aparencia');
+    expect(p.existe('tema_padrao-claro'), isTrue);
     // o gesto de voltar leva ao começo, não para fora do aplicativo
     await p.voltar();
     await p.ate('a lista', () => p.existe('linha-0'));
@@ -487,6 +492,32 @@ void jornadas() {
     await p.voltar();
     await p.ateFaixa('21–40 de 46');
     expect(_acesa(p, p.nomes().indexOf('Ivo Zz')), isTrue);
+  });
+
+  testWidgets('dois toques abrem uma ficha só', (t) async {
+    final p = await Prova.nova(t);
+    await t.tap(chave('nome-0'));
+    await t.tap(chave('nome-0'), warnIfMissed: false);
+    await p.ate('a ficha', () => p.existe('salvar'));
+    await p.voltar();
+    await p.ate('a lista', () => !p.existe('salvar'));
+    expect(p.nomes(), hasLength(20));
+  });
+
+  testWidgets('salvar vale mais que a leitura a caminho', (t) async {
+    final p = await Prova.nova(t);
+    await p.abrirLinha(0);
+    final solta = Completer<void>();
+    p.nucleo.depois = (pedido) =>
+        pedido == 'registro' ? solta.future : Future.value();
+    await p.tocar('viz-proximo');
+    await p.digitar('cidade', 'Olinda');
+    await p.tocar('salvar');
+    solta.complete();
+    await p.ateTexto('Salvo.');
+    expect(p.rotulo('posicao'), '1 / 45');
+    expect(p.valor('cidade'), 'Olinda');
+    expect((await p.procurar('')).first['cidade'], 'Olinda');
   });
 
   testWidgets('sair com alteração pergunta', (t) async {
@@ -602,10 +633,3 @@ bool _acesa(Prova p, int i) {
   );
   return linha.color != null;
 }
-
-bool _comFoco(Prova p, String campo) => p.t
-    .widget<EditableText>(
-      find.descendant(of: chave(campo), matching: find.byType(EditableText)),
-    )
-    .focusNode
-    .hasFocus;
