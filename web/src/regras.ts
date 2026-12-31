@@ -45,8 +45,8 @@ export function encaixarEndereco(
   const muda: Partial<Endereco> = {};
   let ficou = false;
   for (const nome of PARTES_DO_ENDERECO) {
-    if (!(nome in ficha)) continue;
-    const atual = String(ficha[nome] ?? "");
+    const atual = ficha[nome];
+    if (typeof atual !== "string") continue;
     if (atual.trim() === "" || atual === posto[nome]) muda[nome] = achado[nome];
     else if (achado[nome] && atual !== achado[nome]) ficou = true;
   }
