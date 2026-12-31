@@ -11,6 +11,7 @@ mod nova_categoria;
 mod pecas;
 mod raiz;
 mod relacao;
+mod sessao;
 mod tema;
 #[cfg(test)]
 mod testes;
@@ -139,8 +140,11 @@ where
             let opcoes = opcoes(cx);
             let janela = abrir_janela(pasta, com_registro, abertura, opcoes, cx);
             cx.spawn(async move |cx| match janela.await {
-                Ok(_) => {
+                Ok((janela, raiz)) => {
                     conta.set(true);
+                    pecas::na_tela(cx.update_window(janela, |_, window, cx| {
+                        sessao::vigiar(window, raiz.read(cx).por_salvar.clone());
+                    }));
                     cx.update(|cx| cx.activate(true));
                 }
                 Err(e) => {

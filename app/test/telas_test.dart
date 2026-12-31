@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -10,9 +11,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockcf/aplicativo.dart';
+import 'package:mockcf/estado.dart';
 import 'package:mockcf/main.dart' show aoFalhar, aoFalharNaTela, preparar;
 import 'package:mockcf/ponte/api.dart';
 import 'package:mockcf/ponte/frb_generated.dart';
+import 'package:mockcf/preferencias.dart';
 import 'package:mockcf/registro.dart';
 import 'package:mockcf/tema.dart';
 
@@ -257,38 +260,169 @@ void main() {
     await p.voltar();
     await p.ate('o menu fechar', () => !p.existe('tema'));
     await conferir();
+    // nos dois temas: o de agora, o claro, e o escuro
+    for (var i = 0; i < 2; i++) {
+      await p.peloMenu('menu-parametros');
+      await p.ate('os parâmetros', () => p.existe('empresa_nome'));
+      await conferir();
+      await p.peloMenu('menu-resumo');
+      await p.ate('o resumo', () => p.existe('resumo-copia'));
+      await conferir();
+      await t.tap(find.byType(DrawerButton));
+      await p.ate('o menu', () => p.existe('tema'));
+      await p.tocar('tema');
+      await p.voltar();
+      await p.ate('o menu fechar', () => !p.existe('tema'));
+    }
     leitor.dispose();
   });
 
-  testWidgets('banco que não abre mostra o recado e tenta de novo', (t) async {
-    late Directory pasta;
-    late File estragado;
-    await t.runAsync(() async {
-      pasta = await Directory.systemTemp.createTemp('mockcf');
-      estragado = await File('${pasta.path}/mockcf.db')
-          .writeAsString("isto não é um banco" * 500);
-    });
-    await t.pumpWidget(Aplicativo(pasta: () async => pasta.path));
-    Future<void> ate(bool Function() pronto) async {
-      for (var i = 0; i < 400 && !pronto(); i++) {
-        await t.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await t.pump();
-      }
-      expect(pronto(), isTrue);
-    }
-
-    await ate(() => chave('tentar').evaluate().isNotEmpty);
+  testWidgets('banco estragado volta à cópia mais nova', (t) async {
+    final a = await _Abertura.nova(t);
+    await a.copiar('2026-01-01', 'Zz Primeira');
+    await a.copiar('2026-01-02', 'Zz Segunda');
+    await a.copiar('2026-01-03', 'Zz Terceira');
+    // a mais nova também estragou: quem se oferece é a anterior
+    await a.estragar('copias/mockcf-2026-01-03.db');
+    await a.estragar('mockcf.db');
+    await a.abrir();
+    await a.ate(() => existe('voltar-copia'));
     expect(
-      find.textContaining('O arquivo do banco está estragado, e o aplicativo'),
+      find.textContaining('está estragado. A cópia mais nova é de 02/01/2026,'),
       findsOneWidget,
     );
     expect(find.textContaining('not a database'), findsNothing);
-    await t.runAsync(() => estragado.delete());
+    // cancelar não mexe em nada
+    await t.tap(chave('voltar-copia'));
+    await a.ate(() => existe('cancelar'));
+    expect(
+      find.textContaining('O banco estragado fica guardado.'),
+      findsOneWidget,
+    );
+    await t.tap(chave('cancelar'));
+    await a.ate(() => !existe('cancelar'));
+    expect(a.arquivo('mockcf.db').readAsStringSync(), _estragado);
+    await t.tap(chave('voltar-copia'));
+    await a.ate(() => existe('confirmar'));
+    await t.tap(chave('confirmar'));
+    await a.ate(() => existe('linha-0'));
+    await a.ate(
+      () => find
+          .textContaining('O banco voltou à cópia de 02/01/2026,')
+          .evaluate()
+          .isNotEmpty,
+    );
+    expect(await a.quantos('zz'), 2);
+    expect(
+      a.arquivo('copias/mockcf-estragado-1.db').readAsStringSync(),
+      _estragado,
+    );
+  });
+
+  testWidgets('banco que sumiu volta à cópia', (t) async {
+    final a = await _Abertura.nova(t);
+    await a.copiar('2026-01-01', 'Zz Primeira');
+    a.arquivo('mockcf.db').deleteSync();
+    await a.abrir();
+    await a.ate(() => existe('voltar-copia'));
+    expect(find.textContaining('O arquivo do banco sumiu.'), findsOneWidget);
+    await t.tap(chave('voltar-copia'));
+    await a.ate(() => existe('confirmar'));
+    // não há o que guardar
+    expect(find.textContaining('fica guardado'), findsNothing);
+    await t.tap(chave('confirmar'));
+    await a.ate(() => existe('linha-0'));
+    expect(await a.quantos('zz'), 1);
+  });
+
+  testWidgets('sem cópia que sirva, o recado diz e tenta de novo', (t) async {
+    final a = await _Abertura.nova(t);
+    await a.estragar('mockcf.db');
+    await a.abrir();
+    await a.ate(() => existe('tentar'));
+    expect(find.textContaining('Não há cópia que sirva.'), findsOneWidget);
+    expect(existe('voltar-copia'), isFalse);
+    expect(find.textContaining('not a database'), findsNothing);
+    a.arquivo('mockcf.db').deleteSync();
     await t.tap(chave('tentar'));
-    await ate(() => chave('linha-0').evaluate().isNotEmpty);
-    await t.pumpWidget(const SizedBox());
+    await a.ate(() => existe('linha-0'));
+  });
+
+  testWidgets('a cópia que estragou depois de oferecida não entra', (t) async {
+    final a = await _Abertura.nova(t);
+    await a.copiar('2026-01-01', 'Zz Primeira');
+    await a.copiar('2026-01-02', 'Zz Segunda');
+    await a.estragar('mockcf.db');
+    await a.abrir();
+    await a.ate(() => existe('voltar-copia'));
+    await a.estragar('copias/mockcf-2026-01-02.db');
+    await t.tap(chave('voltar-copia'));
+    await a.ate(() => existe('confirmar'));
+    await t.tap(chave('confirmar'));
+    await a.ate(
+      () => find.textContaining('é de 01/01/2026,').evaluate().isNotEmpty,
+    );
+    expect(existe('voltar-copia'), isTrue);
+    expect(a.arquivo('mockcf.db').readAsStringSync(), _estragado);
+  });
+
+  testWidgets('parâmetros que não vêm não deixam o banco aberto', (t) async {
+    final a = await _Abertura.nova(t);
+    await t.runAsync(() async {
+      final n = NucleoDeProva(await Nucleo.abrir(pasta: a.pasta.path))
+        ..antes = (_) => throw falhaProvocada;
+      await expectLater(Estado.com(n, a.pasta.path), throwsA(falhaProvocada));
+      expect(n.fechado, 1);
+    });
+  });
+
+  test('o tema novo entra inteiro no lugar do velho', () async {
+    final pasta = Directory.systemTemp.createTempSync('mockcf_');
+    addTearDown(() => pasta.deleteSync(recursive: true));
+    final arquivo = File('${pasta.path}/aparelho.json');
+    await Preferencias(pasta.path).guardarTema(escuro: false);
+    // sem ter onde escrever o novo, o de antes continua
+    final parte = Directory('${arquivo.path}.parte')..createSync();
+    final p = Preferencias(pasta.path);
+    await expectLater(
+      p.guardarTema(escuro: true),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(Preferencias(pasta.path).temaEscuro, isFalse);
+    parte.deleteSync();
+    await p.guardarTema(escuro: true);
+    expect(Preferencias(pasta.path).temaEscuro, isTrue);
+    expect(pasta.listSync(), hasLength(1));
+  });
+
+  test('toda cor do núcleo tem nome na tela', () {
+    final descricao = jsonDecode(
+      File('../contrato/openapi.json').readAsStringSync(),
+    );
+    final doNucleo =
+        // ignore: avoid_dynamic_calls
+        descricao['components']['schemas']['Cor']['enum'] as List<Object?>;
+    expect(cores.keys, unorderedEquals(doNucleo));
+  });
+
+  test('nada do aplicativo sai do aparelho', () {
+    final regras = File('android/app/src/main/res/xml/copias.xml')
+        .readAsStringSync();
+    for (final modo in ['cloud-backup', 'device-transfer']) {
+      final parte = regras.split('<$modo>')[1].split('</$modo>').first;
+      final dominios = [
+        for (final m in RegExp(
+          r'<exclude domain="(\w+)" path="\." />',
+        ).allMatches(parte))
+          m[1],
+      ];
+      const comuns = ['root', 'file', 'database', 'sharedpref'];
+      expect(dominios, [
+        ...comuns,
+        'external',
+        for (final d in comuns) 'device_$d',
+      ], reason: modo);
+    }
   });
 
   testWidgets('banco mais novo não oferece tentar de novo', (t) async {
@@ -369,6 +503,93 @@ void main() {
       }
     }
   });
+}
+
+bool existe(String id) => chave(id).evaluate().isNotEmpty;
+
+final _estragado = 'isto não é um banco' * 500;
+
+/// Uma pasta com um banco já usado, para abrir o aplicativo como ele abre no aparelho.
+class _Abertura {
+  _Abertura._(this.t, this.pasta);
+
+  static Future<_Abertura> nova(WidgetTester t) async {
+    late _Abertura a;
+    await t.runAsync(() async {
+      a = _Abertura._(t, await Directory.systemTemp.createTemp('mockcf'));
+      await (await Nucleo.abrir(pasta: a.pasta.path)).fechar();
+      Directory('${a.pasta.path}/copias').createSync();
+    });
+    addTearDown(() async {
+      await t.pumpWidget(const SizedBox());
+      await t.runAsync(() async {
+        // o banco ainda se fecha por trás
+        for (var i = 0; a.pasta.existsSync(); i++) {
+          try {
+            a.pasta.deleteSync(recursive: true);
+          } on FileSystemException {
+            if (i == 100) rethrow;
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          }
+        }
+      });
+    });
+    return a;
+  }
+
+  final WidgetTester t;
+  final Directory pasta;
+  var _minutos = 0;
+
+  File arquivo(String nome) => File('${pasta.path}/$nome');
+
+  /// Cria um contato e guarda uma cópia do banco como a daquele dia.
+  Future<void> copiar(String dia, String nome) => t.runAsync(() async {
+    final n = await Nucleo.abrir(pasta: pasta.path);
+    await n.salvar(cadastro: 'contatos', corpo: contatoNovo(nome));
+    await n.fechar();
+    final copia = arquivo('mockcf.db')
+        .copySync('${pasta.path}/copias/mockcf-$dia.db');
+    copia.setLastModifiedSync(
+      DateTime.parse('$dia 10:00').add(Duration(minutes: _minutos++)),
+    );
+    // a do dia de verdade, que sai ao abrir, não entra nesta prova
+    for (final f in Directory('${pasta.path}/copias').listSync()) {
+      if (!f.path.contains('mockcf-2026-01-')) f.deleteSync();
+    }
+  });
+
+  Future<void> estragar(String nome) =>
+      t.runAsync(() => arquivo(nome).writeAsString(_estragado));
+
+  Future<void> abrir() =>
+      t.pumpWidget(Aplicativo(pasta: () async => pasta.path));
+
+  Future<void> ate(bool Function() pronto) async {
+    for (var i = 0; i < 1000 && !pronto(); i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await t.pump(const Duration(milliseconds: 40));
+    }
+    expect(pronto(), isTrue);
+  }
+
+  /// Quantos contatos casam, vistos por outra porta.
+  Future<int> quantos(String q) async {
+    late int total;
+    await t.runAsync(() async {
+      final n = await Nucleo.abrir(pasta: pasta.path);
+      final l = await n.listar(
+        cadastro: 'contatos',
+        filtro: Filtro(q: q, soAtivos: false),
+        pagina: 1,
+      );
+      total = l.total;
+      await n.fechar();
+    });
+    return total;
+  }
 }
 
 /// `#rrggbb` ou `rgb(r g b / a%)` em `0xAARRGGBB`.

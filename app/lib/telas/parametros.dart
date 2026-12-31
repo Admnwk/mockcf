@@ -112,7 +112,8 @@ class ParametrosState extends State<Parametros> {
   Future<void> _salvar() async {
     final mudancas = _mudancas;
     if (_gravando || mudancas.isEmpty) return;
-    FocusScope.of(context).unfocus();
+    // pelo campo, e não pelo escopo da tela: ele lembraria o campo, e fechar um diálogo rolaria de volta até lá
+    FocusManager.instance.primaryFocus?.unfocus();
     final estado = EscopoDoEstado.sem(context);
     setState(() {
       _gravando = true;

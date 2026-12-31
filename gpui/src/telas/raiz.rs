@@ -4,9 +4,13 @@
 
 //! A moldura: barra de titulo, menu e a tela da vez. So' ela troca de tela, para a pergunta de sair morar num lugar so'.
 
+use std::cell::Cell;
 use std::path::Path;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use gpui_kit::component::{TitleBar, h_flex, v_flex};
+use gpui_kit::component::{TitleBar, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, AppContext as _, Context, Entity, FocusHandle, IntoElement, ParentElement as _,
@@ -55,6 +59,12 @@ pub(super) enum Recado {
     Ajustes(Ajustes),
 }
 
+/// Sair no meio deixaria a pessoa sem saber como terminou.
+fn esperar(fazendo: &str, window: &mut Window, cx: &mut Context<Raiz>) {
+    let recado = format!("Ainda {fazendo}. Espere terminar para sair.");
+    avisar(recado, window, cx);
+}
+
 pub(super) enum Tela {
     Abrindo,
     NaoAbriu(Falha),
@@ -73,8 +83,12 @@ pub struct Raiz {
     pub(super) foco_menu: FocusHandle,
     /// Ha' `janela.log` para onde mandar a pessoa.
     com_registro: bool,
+    /// Quantas exclusoes pedidas numa lista ainda nao voltaram. A pessoa pode ja' estar em outra tela.
+    excluindo: Rc<Cell<usize>>,
+    /// Encerrar a sessao do Windows agora perderia o que esta' na ficha.
+    pub(super) por_salvar: Arc<AtomicBool>,
     _abertura: Task<()>,
-    _tela: Option<Subscription>,
+    _tela: Vec<Subscription>,
 }
 
 impl Raiz {
@@ -119,8 +133,10 @@ impl Raiz {
             grupo_aberto: true,
             foco_menu: cx.focus_handle(),
             com_registro,
+            excluindo: Rc::default(),
+            por_salvar: Arc::default(),
             _abertura: abertura,
-            _tela: None,
+            _tela: Vec::new(),
         }
     }
 
@@ -147,12 +163,12 @@ impl Raiz {
             self.mostrar(destino, window, cx);
             return;
         };
-        let (gravando, sujo) = {
+        let (fazendo, sujo) = {
             let f = ficha.read(cx);
-            (f.gravando(), f.sujo(cx))
+            (f.fazendo(), f.sujo(cx))
         };
-        if gravando {
-            avisar("Ainda salvando. Espere terminar para sair.", window, cx);
+        if let Some(fazendo) = fazendo {
+            esperar(fazendo, window, cx);
         } else if sujo {
             let raiz = cx.weak_entity();
             confirmar(
@@ -188,10 +204,19 @@ impl Raiz {
                 };
                 let lista = cx.new(|cx| {
                     Lista::new(
-                        servicos, qual, cadastro, ajustes, filtro, pagina, escolhido, window, cx,
+                        servicos,
+                        qual,
+                        cadastro,
+                        ajustes,
+                        filtro,
+                        pagina,
+                        escolhido,
+                        self.excluindo.clone(),
+                        window,
+                        cx,
                     )
                 });
-                self._tela = Some(cx.subscribe_in(&lista, window, Self::ouvir));
+                self._tela = vec![cx.subscribe_in(&lista, window, Self::ouvir)];
                 self.tela = Tela::Lista(lista);
                 self.qual = Some(qual);
             }
@@ -202,12 +227,27 @@ impl Raiz {
                 let ficha = cx.new(|cx| {
                     Ficha::new(servicos, qual, cadastro, ajustes, id, filtro, window, cx)
                 });
-                self._tela = Some(cx.subscribe_in(&ficha, window, Self::ouvir));
+                self._tela = vec![
+                    cx.subscribe_in(&ficha, window, Self::ouvir),
+                    cx.observe(&ficha, |this, _, cx| this.conferir_por_salvar(cx)),
+                ];
                 self.tela = Tela::Ficha(ficha);
                 self.qual = Some(qual);
             }
         }
+        self.conferir_por_salvar(cx);
         cx.notify();
+    }
+
+    fn conferir_por_salvar(&self, cx: &Context<Self>) {
+        let sim = match &self.tela {
+            Tela::Ficha(f) => {
+                let f = f.read(cx);
+                f.fazendo().is_some() || f.sujo(cx)
+            }
+            _ => false,
+        };
+        self.por_salvar.store(sim, Ordering::Relaxed);
     }
 
     fn ouvir<T>(
@@ -226,16 +266,22 @@ impl Raiz {
 
     /// A janela pode se fechar agora? Se nao, a pergunta ja' fica na tela.
     pub(super) fn pode_fechar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.excluindo.get() > 0 {
+            // se ela falhar, e' nesta janela que a pessoa fica sabendo
+            esperar("excluindo", window, cx);
+            return false;
+        }
         let Tela::Ficha(ficha) = &self.tela else {
             return true;
         };
-        let (gravando, sujo) = {
+        let (fazendo, sujo) = {
             let f = ficha.read(cx);
-            (f.gravando(), f.sujo(cx))
+            (f.fazendo(), f.sujo(cx))
         };
-        if gravando {
-            avisar("Ainda salvando. Espere terminar para sair.", window, cx);
-        } else if sujo {
+        if let Some(fazendo) = fazendo {
+            esperar(fazendo, window, cx);
+        } else if sujo && !window.has_active_dialog(cx) {
+            // com uma pergunta ja' na tela, e' ela que se responde primeiro
             confirmar(
                 "Fechar sem salvar?",
                 "O que você mudou nesta ficha ainda não foi salvo.",
@@ -245,7 +291,7 @@ impl Raiz {
                 |window, _| window.remove_window(),
             );
         }
-        !gravando && !sujo
+        fazendo.is_none() && !sujo
     }
 
     pub(super) fn trocar_tema(&mut self, window: &mut Window, cx: &mut Context<Self>) {

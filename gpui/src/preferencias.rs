@@ -5,7 +5,8 @@
 //! O que esta pessoa escolheu para a janela dela: o tema e o menu fixo. Mora num arquivo ao lado do banco. Nao e' parametro
 //! do sistema: esse vale para todos.
 
-use std::io;
+use std::fs::File;
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -70,11 +71,27 @@ impl Preferencias {
         self.gravar(|g| g.menu_fixo = fixo)
     }
 
-    /// Muda so' a escolha de agora: outra janela aberta pode ter gravado a outra.
+    /// Muda so' a escolha de agora: outra janela aberta pode ter gravado a outra. O arquivo novo so' toma o lugar do velho
+    /// depois de inteiro: disco cheio ou queda no meio nao apagam as escolhas.
     fn gravar(&self, mudar: impl FnOnce(&mut Guardado)) -> io::Result<()> {
         let mut g = ler_arquivo(&self.arquivo, self.guardado.clone());
         mudar(&mut g);
-        std::fs::write(&self.arquivo, serde_json::to_string_pretty(&g)?)
+        let parte = self
+            .arquivo
+            .with_extension(format!("{}.parte", std::process::id()));
+        let gravou = File::create(&parte)
+            .and_then(|mut f| {
+                f.write_all(serde_json::to_string_pretty(&g)?.as_bytes())?;
+                f.sync_all()
+            })
+            .and_then(|()| std::fs::rename(&parte, &self.arquivo));
+        if gravou.is_err()
+            && let Err(e) = std::fs::remove_file(&parte)
+            && e.kind() != io::ErrorKind::NotFound
+        {
+            tracing::warn!("nao apaguei o pedaco do janela.json: {e}");
+        }
+        gravou
     }
 }
 
@@ -102,6 +119,26 @@ mod testes {
         outra.guardar_menu(true).unwrap();
         let p = Preferencias::ler(pasta.path());
         assert_eq!((p.tema_escuro(), p.menu_fixo()), (Some(false), true));
+    }
+
+    /// Quem grava por cima do proprio arquivo o deixa vazio se cair no meio. Aqui o velho nao muda: um segundo nome para ele
+    /// continua com a escolha de antes.
+    #[test]
+    fn o_arquivo_novo_entra_inteiro_no_lugar_do_velho() {
+        let pasta = tempfile::tempdir().unwrap();
+        let mut p = Preferencias::ler(pasta.path());
+        p.guardar_tema(false).unwrap();
+        let velho = pasta.path().join("velho.json");
+        std::fs::hard_link(pasta.path().join("janela.json"), &velho).unwrap();
+        p.guardar_tema(true).unwrap();
+        assert!(std::fs::read_to_string(&velho).unwrap().contains("false"));
+        assert_eq!(Preferencias::ler(pasta.path()).tema_escuro(), Some(true));
+        std::fs::remove_file(velho).unwrap();
+        // e, sem poder trocar, nao sobra pedaco
+        std::fs::remove_file(pasta.path().join("janela.json")).unwrap();
+        std::fs::create_dir(pasta.path().join("janela.json")).unwrap();
+        p.guardar_tema(false).unwrap_err();
+        assert_eq!(std::fs::read_dir(pasta.path()).unwrap().count(), 1);
     }
 
     #[test]

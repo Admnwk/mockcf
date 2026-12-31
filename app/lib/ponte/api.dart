@@ -11,7 +11,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `com_causa`, `de_json`, `em_json`, `em_lista`, `interna`, `qual`, `recado`
+// These functions are ignored because they are not marked as `pub`: `arquivo`, `com_causa`, `de_json`, `em_json`, `em_lista`, `interna`, `qual`, `recado`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Qual`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`
 
@@ -48,9 +48,18 @@ PlatformInt64 paginaDaPosicao({
   porPagina: porPagina,
 );
 
+/// A copia mais nova que serve para voltar o banco que nao abre. Vazio: nenhuma serve.
+Future<Copia?> copiaParaVoltar({required String pasta}) =>
+    RustLib.instance.api.crateApiCopiaParaVoltar(pasta: pasta);
+
+/// Poe a copia no lugar do banco, que fica guardado. So' com o banco fechado.
+Future<void> voltarCopia({required String pasta, required String nome}) =>
+    RustLib.instance.api.crateApiVoltarCopia(pasta: pasta, nome: nome);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Nucleo>>
 abstract class Nucleo implements RustOpaqueInterface {
-  /// Abre, ou cria com os dados de exemplo, o banco na `pasta`.
+  /// Abre, ou cria com os dados de exemplo, o banco na `pasta`. O estragado nao abre: so' ao abrir se volta uma copia, e o
+  /// estrago que aparecesse mais tarde, no meio do uso, nao teria saida.
   static Future<Nucleo> abrir({required String pasta}) =>
       RustLib.instance.api.crateApiNucleoAbrir(pasta: pasta);
 
@@ -233,6 +242,27 @@ class Cep {
           bairro == other.bairro &&
           cidade == other.cidade &&
           uf == other.uf;
+}
+
+/// Uma copia do banco que abre e esta' inteira.
+class Copia {
+  final String nome;
+
+  /// Quando ela saiu, na hora do aparelho: `2026-12-31 14:05`.
+  final String quando;
+
+  const Copia({required this.nome, required this.quando});
+
+  @override
+  int get hashCode => nome.hashCode ^ quando.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Copia &&
+          runtimeType == other.runtimeType &&
+          nome == other.nome &&
+          quando == other.quando;
 }
 
 /// Recusa ou falha. A `mensagem` pode ir para a tela; o `detalhe`, so' para o registro do aparelho.

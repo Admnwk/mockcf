@@ -4444,6 +4444,7 @@ version = "0.2.0"
 dependencies = [
  "gpui-kit",
  "mockcf-core",
+ "raw-window-handle",
  "serde",
  "serde_json",
  "tempfile",
@@ -4451,6 +4452,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

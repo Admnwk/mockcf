@@ -4,7 +4,9 @@
 
 //! A lista de um cadastro, montada pelo dicionario: busca, filtros, grade e paginas.
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::assets::IconName;
@@ -66,6 +68,8 @@ pub(super) struct Lista {
     descer_ao_chegar: bool,
     /// Os registros com a exclusao a caminho: quem demora nao se exclui duas vezes.
     saindo: BTreeSet<i64>,
+    /// Quantas delas, desta lista e das anteriores, a janela ainda espera para poder fechar.
+    excluindo: Rc<Cell<usize>>,
     espera: Option<Task<()>>,
     digitado: String,
     relogio: Option<Task<()>>,
@@ -110,6 +114,7 @@ impl Lista {
         filtro: Filtro,
         pagina: i64,
         pedido: Option<i64>,
+        excluindo: Rc<Cell<usize>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -157,6 +162,7 @@ impl Lista {
             leitura: None,
             descer_ao_chegar: false,
             saindo: BTreeSet::new(),
+            excluindo,
             espera: None,
             digitado: String::new(),
             relogio: None,
@@ -355,9 +361,12 @@ impl Lista {
         self.saindo.insert(id);
         cx.notify();
         let pedido = self.servicos.excluir(self.qual, r);
+        let excluindo = self.excluindo.clone();
+        excluindo.set(excluindo.get() + 1);
         // solta: a exclusao termina e avisa mesmo se a pessoa for para outra tela
         cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
+            excluindo.set(excluindo.get() - 1);
             let ficou = r.is_err();
             na_tela(cx.update(|window, cx| match r {
                 Ok(recado) => avisar_certo(recado, window, cx),

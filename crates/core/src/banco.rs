@@ -10,14 +10,14 @@ use std::time::{Duration, Instant};
 
 use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
-use sqlx::{Sqlite, SqliteConnection, Transaction};
+use sqlx::{ConnectOptions as _, Connection as _, Sqlite, SqliteConnection, Transaction};
 use tokio::sync::Mutex;
 
 use crate::copia::{self, Copias};
 use crate::{Erro, Resultado, parametro, semente};
 
 /// Quanto uma copia do programa espera a outra terminar de abrir o mesmo banco.
-const ESPERA_ABRIR: Duration = Duration::from_secs(10);
+pub(crate) const ESPERA_ABRIR: Duration = Duration::from_secs(10);
 /// Quanto um pedido espera por uma conexao livre.
 const ESPERA_VEZ: Duration = Duration::from_secs(10);
 /// De quanto em quanto tempo se olha se o dia mudou, para a copia do dia.
@@ -47,6 +47,7 @@ impl Banco {
             .foreign_keys(true)
             .busy_timeout(Duration::from_secs(5));
         let copias = Copias::de(arquivo, opcoes.clone());
+        copia::terminar_volta(arquivo)?;
         if vazio(arquivo)? && copias.alguma()? {
             return Err(Erro::Sumiu);
         }
@@ -95,11 +96,17 @@ impl Banco {
         Ok(banco)
     }
 
-    /// Fecha as conexoes; o SQLite junta o `-wal` ao arquivo principal. Uma copia em andamento termina antes.
+    /// Fecha as conexoes. Uma copia em andamento termina antes, e quem grava sai por ultimo: e' ao fechar a ultima conexao que o
+    /// SQLite junta o `-wal` ao arquivo principal.
     pub async fn fechar(&self) {
         self.leitura.close().await;
-        self.escrita.close().await;
         drop(self.copiando.lock().await);
+        self.escrita.close().await;
+    }
+
+    /// Le o arquivo inteiro atras de estrago. Abrir so' toca numa parte dele: o resto apareceria mais tarde, no meio do uso.
+    pub async fn conferir(&self) -> Resultado<()> {
+        inteiro(&mut *self.leitura.acquire().await?).await
     }
 
     /// Para ler. A conexao recusa gravacao.
@@ -137,8 +144,45 @@ async fn copiar_todo_dia(banco: Banco, mut espera: Duration) {
     }
 }
 
+async fn inteiro(con: &mut SqliteConnection) -> Resultado<()> {
+    let achado: String = sqlx::query_scalar("PRAGMA quick_check(1)")
+        .fetch_one(con)
+        .await?;
+    if achado == "ok" {
+        Ok(())
+    } else {
+        Err(Erro::Estragado(sqlx::Error::Protocol(achado)))
+    }
+}
+
+/// O arquivo e' um banco nosso, inteiro, e de uma versao que este programa abre? So' le: nao cria nem muda nada.
+/// `parado`: ninguem mais mexe nele, e o SQLite nao precisa deixar arquivos ao lado.
+pub(crate) async fn serve(arquivo: &Path, parado: bool) -> Resultado<()> {
+    let mut con = SqliteConnectOptions::new()
+        .filename(arquivo)
+        .read_only(true)
+        .immutable(parado)
+        .busy_timeout(Duration::from_secs(5))
+        .connect()
+        .await?;
+    let conferido = async {
+        inteiro(&mut con).await?;
+        let ultima = MIGRACOES.iter().map(|m| m.version).max();
+        match versao_gravada(&mut con).await? {
+            None => Err(Erro::Estragado(sqlx::Error::Protocol(
+                "o banco nao tem a nossa estrutura".to_owned(),
+            ))),
+            Some(v) if Some(v) > ultima => Err(Erro::MaisNovo),
+            Some(_) => Ok(()),
+        }
+    }
+    .await;
+    con.close().await?;
+    conferido
+}
+
 /// O arquivo nao existe, ou nao tem nada dentro.
-fn vazio(arquivo: &Path) -> Resultado<bool> {
+pub(crate) fn vazio(arquivo: &Path) -> Resultado<bool> {
     match std::fs::metadata(arquivo) {
         Ok(m) => Ok(m.len() == 0),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(true),

@@ -30,7 +30,7 @@ const cobertura = {
   '11_descricao.json': 'a tela tem todo campo do dicionário',
 };
 
-String _contato(String nome, {int? rev}) => jsonEncode({
+String contatoNovo(String nome, {int? rev}) => jsonEncode({
   'nome': nome,
   'telefone': '',
   'cep': '',
@@ -79,7 +79,9 @@ void jornadas() {
     await p.tocar('limpar');
     await p.ateFaixa('1–20 de 45');
     expect(p.valor('busca'), '');
-    // só espaços não filtram
+    // só espaços não filtram: a busca que havia sai, e voltam todos
+    await p.buscar('ursula');
+    await p.ateNomes([ursula]);
     await p.buscar('  ');
     await p.ateFaixa('1–20 de 45');
   });
@@ -175,7 +177,7 @@ void jornadas() {
       (b) => b.salvar(
         cadastro: 'contatos',
         id: c.id,
-        corpo: _contato('Zzelda De Fora', rev: 2),
+        corpo: contatoNovo('Zzelda De Fora', rev: 2),
       ),
     );
     await p.digitar('cidade', 'Olinda');
@@ -216,7 +218,7 @@ void jornadas() {
       (b) => b.salvar(
         cadastro: 'contatos',
         id: primeiro.id,
-        corpo: _contato('Abel Mudou', rev: primeiro.rev),
+        corpo: contatoNovo('Abel Mudou', rev: primeiro.rev),
       ),
     );
     await excluir();

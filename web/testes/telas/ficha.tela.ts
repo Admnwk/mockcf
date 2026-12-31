@@ -45,6 +45,19 @@ test.describe("gravar", () => {
     await expect(tela.pg).toHaveURL(/\/contatos\?/);
   });
 
+  test("sair no meio da exclusão diz que está excluindo", async ({ tela, programa }) => {
+    const c = await programa.contato("Zz Demora");
+    await tela.ficha(c.id);
+    const exclusao = await tela.segurar("DELETE", "**/api/v1/contatos/*");
+    await tela.botao("Excluir").click();
+    await tela.excluir();
+    await tela.pg.keyboard.press("Escape");
+    await expect(tela.recado("Ainda excluindo. Espere terminar para sair.")).toBeVisible();
+    exclusao.soltar();
+    await expect(tela.recado("Excluído: Zz Demora.")).toBeVisible();
+    await expect(tela.pg).toHaveURL(/\/contatos\?/);
+  });
+
   test("o cadastro cuja resposta se perdeu, e que já excluíram, não volta sozinho", async ({ tela, programa }) => {
     await tela.ficha("novo");
     await tela.perderResposta("POST", "**/api/v1/contatos");

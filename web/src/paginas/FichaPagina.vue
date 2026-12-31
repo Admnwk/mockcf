@@ -155,6 +155,8 @@ let postoPeloCep: Partial<Endereco> = {};
 /** A busca do endereço em andamento. Diz se ele veio. */
 let buscaCep: Promise<boolean> | null = null;
 let liberado = false;
+/** O que a gravação em curso faz: o aviso de esperar diz qual é. */
+let excluindo = false;
 /** A pessoa ainda está nesta ficha? A resposta que chega depois só avisa: não navega. */
 let aqui = true;
 
@@ -329,6 +331,7 @@ async function excluir(): Promise<void> {
   if (!r || gravando.value || !(await confirmar("Excluir", `Excluir "${r.nome}"? Não dá para desfazer.`, "Excluir"))) return;
   falha.value = null;
   gravando.value = true;
+  excluindo = true;
   try {
     Notify.create({ type: "positive", message: await excluirRegistro(props.cadastro, r) });
     if (aqui) sairSemPerguntar();
@@ -336,6 +339,7 @@ async function excluir(): Promise<void> {
     if (aqui) falhou(e);
     else Notify.create({ type: "negative", message: `Não excluiu: ${textoDoErro(e)}` });
   } finally {
+    excluindo = false;
     gravando.value = false;
   }
 }
@@ -451,7 +455,7 @@ function usarEnderecoDoCep(): void {
 
 async function podeSair(): Promise<boolean> {
   if (liberado) return true;
-  if (gravando.value) return aindaSalvando();
+  if (gravando.value) return aindaSalvando(excluindo ? "excluindo" : "salvando");
   if (!sujo.value) return true;
   return confirmar("Descartar as alterações?", "O que você mudou nesta ficha ainda não foi salvo.", "Descartar");
 }

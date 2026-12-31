@@ -14,8 +14,14 @@ class Estado extends ChangeNotifier {
   static Future<Estado> abrir(String pasta) async =>
       com(await Nucleo.abrir(pasta: pasta), pasta);
 
+  /// Sem os parâmetros não há estado, e ninguém mais fecharia o banco: "Tentar de novo" abriria outro por cima.
   static Future<Estado> com(Nucleo nucleo, String pasta) async {
-    return Estado._(nucleo, Preferencias(pasta), await nucleo.parametros());
+    try {
+      return Estado._(nucleo, Preferencias(pasta), await nucleo.parametros());
+    } catch (_) {
+      await nucleo.fechar();
+      rethrow;
+    }
   }
 
   static Estado de(BuildContext contexto) =>

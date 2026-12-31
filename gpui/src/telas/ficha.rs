@@ -102,6 +102,8 @@ pub(super) struct Ficha {
     /// Identifica o pedido de criacao: o clique repetido, ou o envio cuja resposta se perdeu, nao cria dois.
     pub(super) chave: String,
     gravando: bool,
+    /// O que se grava e' a exclusao.
+    excluindo: bool,
     foco: FocusHandle,
     rolagem: ScrollHandle,
     /// O que o proximo desenho tem de trazer para dentro da vista: um campo, ou a `FAIXA`.
@@ -159,6 +161,7 @@ impl Ficha {
             endereco_do_cep: None,
             chave: sortear_chave(),
             gravando: false,
+            excluindo: false,
             foco,
             rolagem: ScrollHandle::new(),
             a_vista: Rc::default(),
@@ -227,8 +230,18 @@ impl Ficha {
         }
     }
 
+    #[cfg(test)]
     pub(super) fn gravando(&self) -> bool {
         self.gravando
+    }
+
+    /// O que a ficha espera terminar, como se diz a' pessoa.
+    pub(super) fn fazendo(&self) -> Option<&'static str> {
+        match (self.gravando, self.excluindo) {
+            (false, _) => None,
+            (true, false) => Some("salvando"),
+            (true, true) => Some("excluindo"),
+        }
     }
 
     pub(super) fn sujo(&self, cx: &App) -> bool {
@@ -572,10 +585,12 @@ impl Ficha {
         let Some(r) = &self.registro else { return };
         let pedido = self.servicos.excluir(self.qual, r);
         self.falha = None;
+        self.excluindo = true;
         self.travar(true, cx);
         cx.spawn_in(window, async move |this, cx| {
             let r = pedido.await;
             na_tela(this.update_in(cx, |this, window, cx| {
+                this.excluindo = false;
                 this.travar(false, cx);
                 match r {
                     Ok(recado) => {

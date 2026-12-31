@@ -71,6 +71,7 @@ class _FichaState extends State<Ficha> {
   ({String codigo, String texto})? _falha;
   bool _pronta = false;
   bool _gravando = false;
+  bool _excluindo = false;
   String _chave = novaChave();
 
   String? _avisoCep;
@@ -275,7 +276,8 @@ class _FichaState extends State<Ficha> {
 
   Future<void> _salvar() async {
     if (_gravando || !_pronta || (!_suja && !_nova)) return;
-    FocusScope.of(context).unfocus();
+    // pelo campo, e não pelo escopo da tela: ele lembraria o campo, e fechar um diálogo rolaria de volta até lá
+    FocusManager.instance.primaryFocus?.unfocus();
     // a leitura que ainda vem trocaria os campos no meio
     _vez++;
     setState(() {
@@ -363,6 +365,7 @@ class _FichaState extends State<Ficha> {
     _vez++;
     setState(() {
       _gravando = true;
+      _excluindo = true;
       _falha = null;
     });
     try {
@@ -376,6 +379,7 @@ class _FichaState extends State<Ficha> {
       if (!mounted) return;
       setState(() {
         _gravando = false;
+        _excluindo = false;
         _falha = falha;
       });
       mostrarOTopo(_rolagem);
@@ -386,7 +390,8 @@ class _FichaState extends State<Ficha> {
 
   Future<bool> _podeLargar(String mensagem) async {
     if (_gravando) {
-      avisar(context, 'Ainda salvando. Espere terminar para sair.');
+      final fazendo = _excluindo ? 'excluindo' : 'salvando';
+      avisar(context, 'Ainda $fazendo. Espere terminar para sair.');
       return false;
     }
     if (!_suja) return true;
