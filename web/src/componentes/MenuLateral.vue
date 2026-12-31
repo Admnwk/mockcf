@@ -150,10 +150,11 @@ function aoTocarFora(e: PointerEvent): void {
   if (!(e.target instanceof Node && nav.value?.contains(e.target))) tocado.value = false;
 }
 
-/** Esc fecha a gaveta esteja o foco onde estiver, e só ela: a tela de trás não sai do lugar. */
+/** Esc fecha a gaveta esteja o foco onde estiver, e só ela: a tecla para aqui, e a tela de trás não sai do lugar. */
 function aoTeclar(e: KeyboardEvent): void {
   if (e.key !== "Escape" || !props.aberto) return;
   e.preventDefault();
+  e.stopPropagation();
   emit("update:aberto", false);
 }
 
@@ -167,11 +168,11 @@ watch(
 );
 
 onMounted(() => {
-  window.addEventListener("keydown", aoTeclar);
+  window.addEventListener("keydown", aoTeclar, { capture: true });
   document.addEventListener("pointerdown", aoTocarFora);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener("keydown", aoTeclar);
+  window.removeEventListener("keydown", aoTeclar, { capture: true });
   document.removeEventListener("pointerdown", aoTocarFora);
 });
 

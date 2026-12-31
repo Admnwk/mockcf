@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import type { QSelect } from "quasar";
+import { Notify, type QSelect } from "quasar";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { foiCancelado, pedir, textoDoErro, type Categoria } from "@/api/cliente";
 import { semAcento } from "@/regras";
@@ -73,19 +73,33 @@ const props = defineProps<{
   ajuda?: string;
   erro?: string;
 }>();
-const emit = defineEmits<{ escolheu: [Opcao | null] }>();
+const emit = defineEmits<{
+  escolheu: [Opcao | null];
+  /** A pessoa saiu com um nome escrito. A promessa diz se ele virou uma escolha: antes dela, não é hora de gravar. */
+  acertando: [Promise<boolean>];
+}>();
 
 const campo = ref<QSelect | null>(null);
 const opcoes = ref<Opcao[]>([]);
 const total = ref(0);
 const digitado = ref("");
+/** O texto que trouxe as opções da lista. */
+let respondido = "";
+/** Conta as buscas: a decisão sobre um texto não vale se a pessoa já voltou a escrever. */
+let vez = 0;
 const falha = ref("");
 const novaAberta = ref(false);
 const controle = ref<AbortController | null>(null);
 const escolhida = computed(() => (props.id === null ? null : { id: props.id, nome: props.nome }));
 const rotuloNova = computed(() => (digitado.value ? `+ Criar "${digitado.value}"` : "+ Criar nova"));
 
+function buscar(texto: string, sinal?: AbortSignal): Promise<{ itens: Opcao[]; total: number }> {
+  const consulta = { q: texto, so_ativos: !props.todas, por_pagina: 50 };
+  return pedir("GET", `/${props.relacao}`, { consulta, sinal });
+}
+
 async function procurar(texto: string, mostrar: (f: () => void) => void): Promise<void> {
+  vez++;
   controle.value?.abort();
   const meu = new AbortController();
   controle.value = meu;
@@ -93,14 +107,14 @@ async function procurar(texto: string, mostrar: (f: () => void) => void): Promis
   let achadas: { itens: Opcao[]; total: number } = { itens: [], total: 0 };
   let problema = "";
   try {
-    const consulta = { q: texto, so_ativos: !props.todas, por_pagina: 50 };
-    achadas = await pedir("GET", `/${props.relacao}`, { consulta, sinal: meu.signal });
+    achadas = await buscar(texto, meu.signal);
   } catch (e) {
     if (foiCancelado(e)) return;
     problema = textoDoErro(e);
   }
   if (controle.value !== meu) return;
   mostrar(() => {
+    respondido = problema ? "" : texto;
     opcoes.value = achadas.itens;
     total.value = achadas.total;
     falha.value = problema;
@@ -124,13 +138,33 @@ function aoSair(e: FocusEvent): void {
   if (!(e.target instanceof HTMLInputElement)) return;
   // o clique numa opção também tira o foco daqui: quem escolhe é ele
   if (e.relatedTarget instanceof Element && e.relatedTarget.closest(".q-menu, .q-dialog")) return;
-  const texto = semAcento(e.target.value);
-  if (texto === semAcento(props.nome)) return;
-  const iguais = texto === semAcento(digitado.value) ? opcoes.value.filter((o) => semAcento(o.nome) === texto) : [];
-  const [unica] = iguais;
-  const escolheu = iguais.length === 1 ? unica : undefined;
-  if (escolheu) escolher(escolheu);
-  campo.value?.updateInputValue(escolheu?.nome ?? props.nome, true);
+  const texto = e.target.value.trim();
+  if (semAcento(texto) === semAcento(props.nome)) return;
+  // apagou tudo: é o mesmo que o botão de limpar
+  if (texto) emit("acertando", acertar(texto));
+  else escolher(null);
+}
+
+async function acertar(texto: string): Promise<boolean> {
+  const minha = vez;
+  let itens = opcoes.value;
+  let problema = "";
+  if (semAcento(respondido) !== semAcento(texto)) {
+    // saiu antes de as opções deste texto chegarem
+    try {
+      itens = (await buscar(texto)).itens;
+    } catch (e) {
+      itens = [];
+      problema = ` ${textoDoErro(e)}`;
+    }
+    if (minha !== vez) return true;
+  }
+  const iguais = itens.filter((o) => semAcento(o.nome) === semAcento(texto));
+  const escolhido = iguais.length === 1 ? iguais[0] : undefined;
+  if (escolhido) escolher(escolhido);
+  else Notify.create({ type: "warning", message: `${props.rotulo}: não achei "${texto}". Ficou como estava.${problema}` });
+  campo.value?.updateInputValue(escolhido?.nome ?? props.nome, true);
+  return escolhido !== undefined;
 }
 
 // o `blur` do componente só vem quando o foco sai também do botão de limpar

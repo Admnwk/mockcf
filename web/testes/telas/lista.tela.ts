@@ -88,6 +88,10 @@ test.describe("busca", () => {
     await tela.busca.fill("zeca");
     await expect(tela.faixa).toContainText("Sem resposta do programa");
     await expect(tela.nomes).toHaveCount(0);
+    // e os atalhos continuam
+    await tela.busca.blur();
+    await tela.pg.keyboard.press("/");
+    await expect(tela.busca).toBeFocused();
     await tela.pg.context().setOffline(false);
     await tela.botao("Tentar de novo").click();
     await expect(tela.nomes).toHaveText(["Zeca Cambuci"]);

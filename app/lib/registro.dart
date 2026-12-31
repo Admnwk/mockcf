@@ -38,12 +38,9 @@ typedef Escolha = ({int id, String nome, String? cor});
 Escolha escolhaDe(Registro r) =>
     (id: r.id, nome: r.nome, cor: r['cor'] as String?);
 
-/// O texto sem espaço nas pontas nem repetido, como o núcleo o grava.
-String limpo(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
-
 /// O recado de quem passou do limite do campo. Cortar calado o que foi colado perderia o fim sem ninguém ver.
 String? passou(String s, int? maximo) {
-  final letras = limpo(s).runes.length;
+  final letras = limpar(texto: s).runes.length;
   return maximo != null && letras > maximo
       ? 'Este campo pode ter até $maximo letras, e aqui há $letras.'
       : null;

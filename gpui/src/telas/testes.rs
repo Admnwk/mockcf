@@ -587,6 +587,29 @@ fn enter_sem_esperar_nao_abre_a_linha_da_busca_anterior(cx: &mut TestAppContext)
     assert_eq!(p.valor("nome"), "Zeca Cambuci");
 }
 
+/// A busca que falha esvazia a lista: nem Enter, nem seta, abrem linha de outra busca.
+#[gpui_kit::test]
+fn busca_que_falha_nao_deixa_as_linhas_da_anterior(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    let lista = p.lista();
+    p.digitar("busca", "zeca");
+    p.com(|w, cx| {
+        lista.update(cx, |l, cx| {
+            l.aplicar_busca(w, cx);
+            l.chegou(Err(Falha::interna("provocada")), cx);
+        });
+    });
+    assert!(p.nomes().is_empty());
+    p.sem_esperar(|w, cx| {
+        w.press("enter", cx);
+        w.press("enter", cx);
+    });
+    p.com(|_, _| {});
+    assert!(!p.existe("salvar"), "abriu uma ficha");
+    p.clicar("tentar");
+    p.ate_nomes(&["Zeca Cambuci"]);
+}
+
 #[gpui_kit::test]
 fn o_espaco_no_meio_do_nome_tambem_procura(cx: &mut TestAppContext) {
     let mut p = Prova::nova(cx);

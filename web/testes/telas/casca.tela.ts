@@ -76,6 +76,35 @@ test.describe("parâmetros", () => {
     expect(await programa.parametro("empresa_nome")).toBe("Agora sim");
   });
 
+  test("desfeita a mudança, vale o que chegou de fora", async ({ tela, programa }) => {
+    await tela.ir("/resumo");
+    const leitura = await tela.segurar("GET", "**/api/v1/parametros");
+    await tela.pg.locator("nav.menu").hover();
+    await tela.pg.getByRole("button", { name: "Sistema" }).click();
+    await tela.pg.getByRole("link", { name: "Parâmetros" }).click();
+    const nome = tela.pg.locator(".parametro input").first();
+    await nome.fill("Meu");
+    await programa.parametro("empresa_nome", "De outro");
+    leitura.soltar();
+    await expect(tela.pg).toHaveTitle("De outro");
+    await nome.fill("Mock CF");
+    await expect(nome).toHaveValue("De outro");
+  });
+
+  test("releitura que falha avisa que os valores podem ser velhos", async ({ tela, programa }) => {
+    await tela.ir("/resumo");
+    await programa.parametro("empresa_nome", "Nome Novo");
+    await tela.pg.route("**/api/v1/parametros", (r) => r.abort());
+    await tela.pg.locator("nav.menu").hover();
+    await tela.pg.getByRole("button", { name: "Sistema" }).click();
+    await tela.pg.getByRole("link", { name: "Parâmetros" }).click();
+    await expect(tela.faixa).toContainText("podem não ser os valores de agora");
+    await tela.pg.unroute("**/api/v1/parametros");
+    await tela.botao("Tentar de novo").click();
+    await expect(tela.pg.locator(".parametro input").first()).toHaveValue("Nome Novo");
+    await expect(tela.faixa).toHaveCount(0);
+  });
+
   test("Ctrl+S com uma pergunta aberta não abre o Salvar do navegador", async ({ tela }) => {
     await tela.ir("/parametros");
     await tela.pg.locator(".parametro input").first().fill("Mudei");

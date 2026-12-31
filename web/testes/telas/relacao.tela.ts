@@ -30,7 +30,40 @@ test("texto que não é nenhuma volta ao que estava escolhido", async ({ tela, p
   await tela.pg.locator(".q-menu", { hasText: "Fornecedor" }).waitFor();
   await tela.pg.keyboard.press("Tab");
   await expect(tela.campo("categoria_id")).toHaveValue(antes);
+  await expect(tela.recado('não achei "Forn"')).toBeVisible();
   await expect(tela.salvar).toBeDisabled();
+  // apagar o nome inteiro é tirar a categoria
+  await tela.campo("categoria_id").fill("");
+  await tela.pg.keyboard.press("Tab");
+  await tela.salvar.click();
+  await expect(tela.recado("Salvo.")).toBeVisible();
+  expect(await programa.ler(c.id)).toMatchObject({ categoria_id: null });
+});
+
+test("sair antes de as opções chegarem ainda acha a escrita", async ({ tela, programa }) => {
+  const c = await programa.contato("Zz Combo", { categoria_id: 1 });
+  await tela.ficha(c.id);
+  const opcoes = await tela.segurar("GET", "**/api/v1/categorias?**");
+  await tela.campo("categoria_id").click();
+  await tela.campo("categoria_id").fill("fornecedor");
+  await tela.pg.keyboard.press("Control+s");
+  await tela.pg.waitForTimeout(200);
+  expect((await programa.ler(c.id)).rev).toBe(c.rev);
+  opcoes.soltar();
+  await expect(tela.recado("Salvo.")).toBeVisible();
+  expect(await programa.ler(c.id)).toMatchObject({ categoria_nome: "Fornecedor" });
+  await expect(tela.campo("categoria_id")).toHaveValue("Fornecedor");
+});
+
+test("Ctrl+S com um nome que não existe no combo não salva calado", async ({ tela, programa }) => {
+  const c = await programa.contato("Zz Combo", { categoria_id: 1 });
+  await tela.ficha(c.id);
+  await tela.campo("bairro").fill("Centro");
+  await tela.campo("categoria_id").fill("Zz Ninguém");
+  await tela.pg.keyboard.press("Control+s");
+  await expect(tela.recado("Ainda não salvei")).toBeVisible();
+  expect((await programa.ler(c.id)).rev).toBe(c.rev);
+  await expect(tela.campo("bairro")).toHaveValue("Centro");
 });
 
 test("clicar numa opção escolhe a clicada, e não a escrita", async ({ tela, programa }) => {

@@ -241,7 +241,8 @@ function nestaLista(): boolean {
 }
 
 function textoDaBusca(): string {
-  return String(texto.value ?? "").trim();
+  // limpo pelo botão do campo, ele vem nulo
+  return texto.value === null ? "" : texto.value.trim();
 }
 
 let espera = 0;
@@ -351,10 +352,10 @@ function procurarLetra(letra: string): void {
 }
 
 function aoTeclar(e: KeyboardEvent): void {
-  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || algoPorCima() || !lista.value) return;
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || algoPorCima()) return;
   const alvo = e.target instanceof Element ? e.target : null;
   if (alvo?.closest("input, textarea, select, .menu")) return;
-  const atual = lista.value.itens[sel.value];
+  const atual = lista.value?.itens[sel.value];
   const acoes: Record<string, () => void> = {
     "/": () => campoBusca.value?.focus(),
     Insert: () => void roteador.push(paraNovo.value),

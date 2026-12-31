@@ -163,6 +163,11 @@ pub fn versao() -> String {
 }
 
 #[frb(sync)]
+pub fn limpar(texto: &str) -> String {
+    texto::limpar(texto)
+}
+
+#[frb(sync)]
 pub fn chave_busca(texto: &str) -> String {
     texto::chave_busca(texto)
 }

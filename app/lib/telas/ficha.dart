@@ -510,7 +510,7 @@ class _FichaState extends State<Ficha> {
         final d? => formatarCep(digitos: d),
         null => null,
       },
-      _ => limpo(campo.text),
+      _ => limpar(texto: campo.text),
     };
     if (pronto != null && pronto != campo.text) {
       setState(() => campo.text = pronto);

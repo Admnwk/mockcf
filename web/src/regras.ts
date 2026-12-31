@@ -30,9 +30,15 @@ export function cepInteiro(s: string): string | null {
   return /^[\d\s.-]+$/.test(s) && d.length === 8 ? d : null;
 }
 
-/** O texto sem espaço nas pontas nem repetido, como o programa o grava. */
+const INVISIVEL =
+  /[\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffb]/g;
+/** O que junta emoji ou separa letras, sem letra antes para juntar. */
+const JUNCAO_SOLTA = /(^|\s)[\u200c\u200d\ufe00-\ufe0f\u{e0000}-\u{e0fff}]+/gu;
+
+/** O texto como o programa o grava: sem invisível, sem espaço nas pontas nem repetido. Os casos são os de `contrato/regras.json`. */
 export function limpo(s: string): string {
-  return s.normalize("NFC").replace(/\s+/g, " ").trim();
+  const visivel = s.replace(INVISIVEL, "").normalize("NFC").replace(/\p{Cc}/gu, " ");
+  return visivel.replace(JUNCAO_SOLTA, "$1").replace(/\s+/g, " ").trim();
 }
 
 /** O recado de quem passou do limite do campo. Cortar calado o que foi colado perderia o fim sem ninguém ver. */

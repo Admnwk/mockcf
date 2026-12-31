@@ -53,6 +53,7 @@
               :ajuda="c.ajuda ?? undefined"
               :erro="erros[c.nome]"
               @escolheu="(o) => escolherRelacao(c.nome, o)"
+              @acertando="esperarRelacao"
             />
             <q-input
               v-else
@@ -144,6 +145,8 @@ let vezDoCep = 0;
 let postoPeloCep: Partial<Endereco> = {};
 /** A busca do endereço em andamento. Diz se ele veio. */
 let buscaCep: Promise<boolean> | null = null;
+/** O nome escrito numa relação que ainda não virou escolha. Diz se virou. */
+let relacaoPendente: Promise<boolean> | null = null;
 let liberado = false;
 /** A pessoa ainda está nesta ficha? A resposta que chega depois só avisa: não navega. */
 let aqui = true;
@@ -252,7 +255,7 @@ async function salvar(comoNovo = false): Promise<void> {
   // sair do campo acerta o que ficou pela metade: a máscara, e o nome escrito no combo sem escolher
   if (foco instanceof HTMLElement) foco.blur();
   const criando = novo.value || comoNovo;
-  if (!criando && !sujo.value) {
+  if (!criando && !sujo.value && !relacaoPendente) {
     if (foco instanceof HTMLElement) foco.focus({ preventScroll: true });
     return;
   }
@@ -260,6 +263,13 @@ async function salvar(comoNovo = false): Promise<void> {
   falha.value = null;
   erros.value = {};
   try {
+    if (relacaoPendente) {
+      if (!(await relacaoPendente)) {
+        Notify.create({ type: "warning", message: "Ainda não salvei. Escolha na lista e salve de novo." });
+        return;
+      }
+      if (!criando && !sujo.value) return;
+    }
     if (buscaCep) {
       const veio = await buscaCep;
       if (!veio || enderecoDoCep.value) {
@@ -346,6 +356,13 @@ function outro(id: number | null | undefined): boolean {
 
 function irPara(id: number | null | undefined): void {
   if (outro(id)) void roteador.push({ name: "ficha", params: { cadastro: props.cadastro, id: String(id) }, query: rota.query });
+}
+
+function esperarRelacao(acerto: Promise<boolean>): void {
+  relacaoPendente = acerto;
+  void acerto.finally(() => {
+    if (relacaoPendente === acerto) relacaoPendente = null;
+  });
 }
 
 function escolherRelacao(campo: string, o: { id: number; nome: string } | null): void {

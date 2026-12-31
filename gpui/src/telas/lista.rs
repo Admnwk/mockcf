@@ -207,9 +207,10 @@ impl Lista {
             Err(f) => {
                 self.falha = Some(f);
                 // a que esta' na tela continua a valer: a proxima e a anterior se contam dela
-                if let Some(l) = &self.lista
-                    && self.filtro_lido.as_ref() == Some(&self.filtro)
-                {
+                if self.filtro_lido.as_ref() != Some(&self.filtro) {
+                    // linhas de outro filtro nao podem passar pelas deste
+                    self.lista = None;
+                } else if let Some(l) = &self.lista {
                     self.pagina = l.pagina;
                 }
             }
@@ -302,12 +303,12 @@ impl Lista {
     }
 
     pub(super) fn ir_para(&mut self, pagina: i64, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(l) = &self.lista else { return };
         if self.filtro_lido.as_ref() != Some(&self.filtro) {
-            // a lista na tela ainda e' a do filtro anterior: antes de andar, le a do novo
+            // a lista na tela, se ha', e' a do filtro anterior: antes de andar, le a do novo
             self.refiltrar(window, cx);
             return;
         }
+        let Some(l) = &self.lista else { return };
         // com a leitura a caminho, conta da pagina pedida, e nao da que esta' na tela
         if pagina >= 1 && pagina <= l.paginas && pagina != self.pagina {
             self.pagina = pagina;

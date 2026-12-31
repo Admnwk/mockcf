@@ -13,6 +13,9 @@
     <Aviso v-if="falha" :texto="falha">
       <q-btn v-if="antiga" flat dense label="Ler de novo" @click="reler" />
     </Aviso>
+    <Aviso v-if="falhaDosParametros" :texto="`Estes podem não ser os valores de agora. ${falhaDosParametros}`">
+      <q-btn flat dense label="Tentar de novo" @click="relerParametros" />
+    </Aviso>
     <q-form :inert="gravando" @submit="salvar">
       <div class="cartao">
         <div v-for="p in visiveis" :key="p.chave" class="parametro">
@@ -66,7 +69,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { ErroApi, pedir, textoDoErro, type Mudanca, type Parametro } from "@/api/cliente";
 import Aviso from "@/componentes/Aviso.vue";
 import { aindaSalvando, confirmar, haDialogo } from "@/componentes/confirmar";
-import { parametros, trocarParametros } from "@/estado";
+import { falhaDosParametros, parametros, relerParametros, trocarParametros } from "@/estado";
 import { passou, semAcento } from "@/regras";
 
 /** O tamanho que o programa aceita num parâmetro de texto. */
@@ -109,9 +112,9 @@ function encher(): void {
 }
 // com mudança por salvar, o que chega de fora não entra por baixo: a versão nova com o valor velho gravaria por cima do outro
 watch(
-  parametros,
-  () => {
-    if (!mudancas.value.length) encher();
+  [parametros, () => mudancas.value.length === 0],
+  ([novos, nadaMudado]) => {
+    if (nadaMudado && base.value !== novos) encher();
   },
   { immediate: true },
 );

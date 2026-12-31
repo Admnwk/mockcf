@@ -19,6 +19,9 @@ List<Cadastro> cadastros() => RustLib.instance.api.crateApiCadastros();
 
 String versao() => RustLib.instance.api.crateApiVersao();
 
+String limpar({required String texto}) =>
+    RustLib.instance.api.crateApiLimpar(texto: texto);
+
 String chaveBusca({required String texto}) =>
     RustLib.instance.api.crateApiChaveBusca(texto: texto);
 
