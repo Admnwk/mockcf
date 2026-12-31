@@ -1,0 +1,65 @@
+-- This Source Code Form is subject to the terms of the Mozilla Public
+-- License, v. 2.0. If a copy of the MPL was not distributed with this
+-- file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+-- O que cada regra devolve, escrito sobre a lista dos caracteres.
+pub mod Limpeza
+pub from Limpeza use *
+
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, leb, length, not, true, ℕ, ◌&&◌, ◌++◌, ◌-◌, ◌||◌, ◌×◌, ◌∷◌,
+    ◌≡◌, ◌≢◌, ◌⊎◌
+from Rattle.texto.types use tabelas-DIGITOS, tabelas-PONTUACAO, tabelas-UFS, tabelas-Uf
+from native.List use get_elem?, get_or
+
+abbrev pub digito : ℕ → Bool
+digito c = em tabelas-DIGITOS c
+
+abbrev pub todos_digitos : List ℕ → Bool
+todos_digitos [] = true
+todos_digitos (c ∷ resto) = digito c && todos_digitos resto
+
+abbrev pub digitos : List ℕ → List ℕ
+digitos [] = []
+digitos (c ∷ resto) = cond (digito c) [ c ] [] ++ digitos resto
+
+abbrev pub so_numero : List ℕ → Bool
+so_numero [] = true
+so_numero (c ∷ resto) = (digito c || em tabelas-PONTUACAO c) && so_numero resto
+
+abbrev pub numerica : List ℕ → Option (List ℕ)
+numerica texto = cond (so_numero texto && not (eqb (length (digitos texto)) 0)) (Some (digitos texto)) None
+
+abbrev pub se_houver : Option (List ℕ) → (List ℕ → Bool) → Option (List ℕ)
+se_houver None _ = None
+se_houver (Some d) serve = cond (serve d) (Some d) None
+
+abbrev pub serve_telefone : List ℕ → Bool
+serve_telefone d = (eqb (length d) 10 || eqb (length d) 11) && not (eqb (get_or d 0 0) 48)
+
+abbrev pub telefone : List ℕ → Option (List ℕ)
+telefone texto = cond (eqb (length texto) 0) (Some []) (se_houver (numerica texto) serve_telefone)
+
+abbrev pub ETelefone : List ℕ → Type 0
+ETelefone d = (d ≡ [])
+    ⊎ ((todos_digitos d ≡ true) × ((length d ≡ 10) ⊎ (length d ≡ 11)) × (get_elem? d 0 ≢ Some 48))
+
+abbrev pub cep : List ℕ → Option (List ℕ)
+cep texto = cond (eqb (length texto) 0) (Some []) (se_houver (numerica texto) (λ d. eqb (length d) 8))
+
+abbrev pub ECep : List ℕ → Type 0
+ECep d = (d ≡ []) ⊎ ((todos_digitos d ≡ true) × (length d ≡ 8))
+
+abbrev pub maiuscula : ℕ → ℕ
+maiuscula c = cond (leb 97 c && leb c 122) (c - 32) (cond (eqb c 305) 73 (cond (eqb c 383) 83 c))
+
+abbrev pub e_uf : List tabelas-Uf → ℕ → ℕ → Bool
+e_uf [] _ _ = false
+e_uf (uf ∷ resto) a b = (eqb uf.a a && eqb uf.b b) || e_uf resto a b
+
+abbrev pub sigla : List ℕ → List ℕ
+sigla texto = [ maiuscula (get_or texto 0 0), maiuscula (get_or texto 1 0) ]
+
+abbrev pub uf : List ℕ → Option (List ℕ)
+uf texto = cond (eqb (length texto) 0) (Some [])
+    (cond (eqb (length texto) 2 && e_uf tabelas-UFS (get_or (sigla texto) 0 0) (get_or (sigla texto) 1 0)) (Some (sigla texto)) None)

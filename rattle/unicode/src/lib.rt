@@ -1,0 +1,15 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Formas do Unicode que a biblioteca padrao nao tem: separar o acento da letra e juntar de volta.
+//!
+//! Os modulos sao Rust comum. A prova aqui diz so' que nada le' nem grava fora do lugar; que a resposta e' a do Unicode,
+//! quem confere sao os casos do contrato.
+
+#![targets("x86_64-linux")]
+
+mod formas;
+mod tabelas;
+
+pub use formas::{e_marca, nfc, nfd};

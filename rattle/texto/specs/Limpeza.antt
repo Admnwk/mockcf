@@ -1,0 +1,35 @@
+-- This Source Code Form is subject to the terms of the Mozilla Public
+-- License, v. 2.0. If a copy of the MPL was not distributed with this
+-- file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+-- O que e' limpar um texto, e o que e' um texto limpo.
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, eqb, false, leb, not, true, ℕ, ◌&&◌, ◌++◌, ◌||◌, ◌∷◌
+from Rattle.texto.types use tabelas-BRANCOS, tabelas-Faixa, tabelas-JUNCOES
+
+abbrev pub em : List tabelas-Faixa → ℕ → Bool
+em [] _ = false
+em (f ∷ resto) c = (leb f.de c && leb c f.ate) || em resto c
+
+abbrev pub sem : List tabelas-Faixa → List ℕ → List ℕ
+sem _ [] = []
+sem faixas (c ∷ resto) = cond (em faixas c) [] [ c ] ++ sem faixas resto
+
+-- `vazia`: ainda nao saiu nada. `espaco`: ha' um branco esperando a proxima letra.
+abbrev pub arrumar : (vazia espaco : Bool) → List ℕ → List ℕ
+arrumar _ _ [] = []
+arrumar vazia espaco (c ∷ resto) =
+    cond (em tabelas-BRANCOS c) (arrumar vazia true resto)
+      (cond (em tabelas-JUNCOES c && (vazia || espaco)) (arrumar vazia espaco resto)
+        (cond (espaco && not vazia) [ 32 ] [] ++ c ∷ arrumar false false resto))
+
+-- Um texto limpo so' tem como branco o espaco simples, sempre entre duas letras, e nenhuma juncao sem letra antes.
+-- `vazio`: nada antes. `espaco`: o de antes era um espaco.
+abbrev pub limpo_apos : (vazio espaco : Bool) → List ℕ → Bool
+limpo_apos _ espaco [] = not espaco
+limpo_apos vazio espaco (c ∷ resto) =
+    cond (eqb c 32) (not vazio && not espaco && limpo_apos false true resto)
+      (not (em tabelas-BRANCOS c) && not (em tabelas-JUNCOES c && (vazio || espaco)) && limpo_apos false false resto)
+
+abbrev pub limpo : List ℕ → Bool
+limpo texto = limpo_apos true false texto

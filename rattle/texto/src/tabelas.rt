@@ -1,0 +1,99 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Os caracteres que cada regra trata a' parte. Os contratos citam estas mesmas tabelas.
+
+#[derive(Clone, Copy)]
+pub struct Faixa {
+    pub de: u32,
+    pub ate: u32,
+}
+
+/// Largura zero, direcao do texto, hifen opcional e os "espacos" que o Unicode chama de letra. Com eles, dois nomes
+/// iguais na tela seriam diferentes no banco.
+pub static INVISIVEIS: [Faixa; 14] = [
+    Faixa { de: 0xad, ate: 0xad },
+    Faixa { de: 0x34f, ate: 0x34f },
+    Faixa { de: 0x61c, ate: 0x61c },
+    Faixa { de: 0x115f, ate: 0x1160 },
+    Faixa { de: 0x180e, ate: 0x180e },
+    Faixa { de: 0x200b, ate: 0x200b },
+    Faixa { de: 0x200e, ate: 0x200f },
+    Faixa { de: 0x202a, ate: 0x202e },
+    Faixa { de: 0x2060, ate: 0x206f },
+    Faixa { de: 0x2800, ate: 0x2800 },
+    Faixa { de: 0x3164, ate: 0x3164 },
+    Faixa { de: 0xfeff, ate: 0xfeff },
+    Faixa { de: 0xffa0, ate: 0xffa0 },
+    Faixa { de: 0xfff9, ate: 0xfffb },
+];
+
+/// Invisivel sozinha, mas muda o desenho do vizinho: junta emoji e separa letras em outras escritas.
+pub static JUNCOES: [Faixa; 3] = [
+    Faixa { de: 0x200c, ate: 0x200d },
+    Faixa { de: 0xfe00, ate: 0xfe0f },
+    Faixa { de: 0xe0000, ate: 0xe0fff },
+];
+
+/// Espacos e caracteres de controle.
+pub static BRANCOS: [Faixa; 8] = [
+    Faixa { de: 0x0, ate: 0x20 },
+    Faixa { de: 0x7f, ate: 0xa0 },
+    Faixa { de: 0x1680, ate: 0x1680 },
+    Faixa { de: 0x2000, ate: 0x200a },
+    Faixa { de: 0x2028, ate: 0x2029 },
+    Faixa { de: 0x202f, ate: 0x202f },
+    Faixa { de: 0x205f, ate: 0x205f },
+    Faixa { de: 0x3000, ate: 0x3000 },
+];
+
+/// De 0 a 9.
+pub static DIGITOS: [Faixa; 1] = [
+    Faixa { de: 0x30, ate: 0x39 },
+];
+
+/// O que se escreve entre os digitos de um telefone ou CEP: espaco e `()+-./`.
+pub static PONTUACAO: [Faixa; 4] = [
+    Faixa { de: 0x20, ate: 0x20 },
+    Faixa { de: 0x28, ate: 0x29 },
+    Faixa { de: 0x2b, ate: 0x2b },
+    Faixa { de: 0x2d, ate: 0x2f },
+];
+
+#[derive(Clone, Copy)]
+pub struct Uf {
+    pub a: u32,
+    pub b: u32,
+}
+
+/// As siglas, uma letra em cada campo.
+pub static UFS: [Uf; 27] = [
+    Uf { a: 65, b: 67 }, // AC
+    Uf { a: 65, b: 76 }, // AL
+    Uf { a: 65, b: 77 }, // AM
+    Uf { a: 65, b: 80 }, // AP
+    Uf { a: 66, b: 65 }, // BA
+    Uf { a: 67, b: 69 }, // CE
+    Uf { a: 68, b: 70 }, // DF
+    Uf { a: 69, b: 83 }, // ES
+    Uf { a: 71, b: 79 }, // GO
+    Uf { a: 77, b: 65 }, // MA
+    Uf { a: 77, b: 71 }, // MG
+    Uf { a: 77, b: 83 }, // MS
+    Uf { a: 77, b: 84 }, // MT
+    Uf { a: 80, b: 65 }, // PA
+    Uf { a: 80, b: 66 }, // PB
+    Uf { a: 80, b: 69 }, // PE
+    Uf { a: 80, b: 73 }, // PI
+    Uf { a: 80, b: 82 }, // PR
+    Uf { a: 82, b: 74 }, // RJ
+    Uf { a: 82, b: 78 }, // RN
+    Uf { a: 82, b: 79 }, // RO
+    Uf { a: 82, b: 82 }, // RR
+    Uf { a: 82, b: 83 }, // RS
+    Uf { a: 83, b: 67 }, // SC
+    Uf { a: 83, b: 69 }, // SE
+    Uf { a: 83, b: 80 }, // SP
+    Uf { a: 84, b: 79 }, // TO
+];
