@@ -26,7 +26,7 @@ use super::lista::Lista;
 use super::raiz::Tela;
 use super::tema::tema;
 use super::{Raiz, abrir_janela, iniciar};
-use crate::servicos::{Falha, Qual, Registro, Servicos};
+use crate::servicos::{Falha, Qual, Registro, Salvo, Servicos};
 
 /// Cenario do contrato e o teste que o prova nesta janela, ou por que ele nao se aplica.
 const COBERTURA: [(&str, &str); 11] = [
@@ -96,6 +96,10 @@ impl<'a> Prova<'a> {
     }
 
     fn em(cx: &'a mut TestAppContext, pasta: TempDir) -> Self {
+        Self::com_altura(cx, pasta, 1100.)
+    }
+
+    fn com_altura(cx: &'a mut TestAppContext, pasta: TempDir, altura: f32) -> Self {
         cx.executor().allow_parking();
         let arquivo = pasta.path().join("mockcf.db");
         let banco = tokio().block_on(Banco::abrir(&arquivo)).unwrap();
@@ -104,7 +108,7 @@ impl<'a> Prova<'a> {
         let opcoes = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(gpui_kit::Bounds {
                 origin: Point::default(),
-                size: size(px(1180.), px(1100.)),
+                size: size(px(1180.), px(altura)),
             })),
             ..Default::default()
         };
@@ -707,6 +711,103 @@ fn o_cep_preenche_o_endereco(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn o_cep_nao_escreve_por_cima_do_digitado(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.tecla("insert");
+    p.ate("a ficha", |w, _| w.try_find("cep").is_some());
+    p.digitar("logradouro", "Rua Osório, 123, apto 4");
+    p.digitar("cep", "13015-000");
+    p.ate("o endereco", |w, _| {
+        w.find("cidade").value() == Some("Campinas")
+    });
+    assert_eq!(p.valor("logradouro"), "Rua Osório, 123, apto 4");
+    assert!(p.textos().contains("Mantive o endereço"));
+    // mexer so' na pontuacao nao procura de novo
+    p.digitar("cidade", "Valinhos");
+    p.digitar("cep", "13015000");
+    p.com(|w, cx| w.click("nome", cx));
+    assert_eq!(p.valor("cidade"), "Valinhos");
+    // outro CEP troca o que o anterior pos, e so' isso
+    p.digitar("cep", "80010000");
+    p.ate("o outro endereco", |w, _| {
+        w.find("uf").value() == Some("PR")
+    });
+    assert_eq!(p.valor("cidade"), "Valinhos");
+    assert_eq!(p.valor("logradouro"), "Rua Osório, 123, apto 4");
+    // quem quer o endereco do CEP pede
+    p.clicar("usar-endereco");
+    assert_eq!(p.valor("logradouro"), "Rua XV de Novembro");
+    assert_eq!(p.valor("cidade"), "Curitiba");
+    assert!(!p.existe("usar-endereco"));
+}
+
+#[gpui_kit::test]
+fn mudar_o_cep_de_um_contato_nao_apaga_o_endereco_dele(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    let logradouro = p.valor("logradouro");
+    assert_ne!(logradouro, "");
+    let outro = if p.valor("cep") == "80010-000" {
+        "13015000"
+    } else {
+        "80010000"
+    };
+    p.digitar("cep", outro);
+    p.ate("a oferta", |w, _| w.try_find("usar-endereco").is_some());
+    assert_eq!(p.valor("logradouro"), logradouro);
+}
+
+/// Gravou, mas a posicao nao veio: nao e' erro da ficha, e o recado aparece onde quer que ela esteja rolada.
+#[gpui_kit::test]
+fn salvar_sem_a_posicao_diz_que_salvou(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    let ficha = p.ficha();
+    let c = p.procurar("").remove(0);
+    p.com(|w, cx| {
+        let salvo = Salvo {
+            registro: Registro::de(&c).unwrap(),
+            lugar: Err(Falha::interna("provocada")),
+        };
+        ficha.update(cx, |f, cx| f.gravou(salvo, w, cx));
+    });
+    assert!(p.textos().contains("Salvo, mas não li o lugar na lista"));
+    assert!(!p.existe("aviso"));
+    assert_eq!(p.valor("nome"), c.nome);
+}
+
+/// Numa janela baixa, com a ficha rolada: o que deu errado vem para dentro da vista.
+#[gpui_kit::test]
+fn a_recusa_aparece_com_a_ficha_rolada(cx: &mut TestAppContext) {
+    let mut p = Prova::com_altura(cx, tempfile::tempdir().unwrap(), 420.);
+    p.abrir_linha(0);
+    let c = p.procurar("").remove(0);
+    let rolar = |p: &mut Prova| {
+        p.com(|w, cx| {
+            let ate_o_fim = gpui_kit::ScrollDelta::Pixels(Point::new(px(0.), px(-4000.)));
+            w.scroll("ficha", ate_o_fim, cx);
+        });
+        p.com(|w, _| assert!(!w.find("nome").visible(), "a ficha nao rolou"));
+    };
+    p.digitar("nome", "Z");
+    rolar(&mut p);
+    p.tecla("ctrl-s");
+    p.ate("o campo recusado a' vista", |w, _| w.find("nome").visible());
+    p.digitar("nome", "Zz Rolada");
+    // outro programa altera: a faixa do conflito nasce no topo
+    let mut e = entrada("Zz De Fora");
+    e.rev = Some(c.rev);
+    tokio()
+        .block_on(contato::alterar(&p.banco, c.id, &e))
+        .unwrap();
+    rolar(&mut p);
+    p.tecla("ctrl-s");
+    p.ate("a faixa a' vista", |w, _| {
+        w.try_find("ver-atual").is_some_and(|b| b.visible())
+    });
+}
+
+#[gpui_kit::test]
 fn a_ficha_tem_todo_campo_do_dicionario(cx: &mut TestAppContext) {
     let mut p = Prova::nova(cx);
     for qual in Qual::TODOS {
@@ -805,9 +906,19 @@ fn ficha_a_espera_do_cep_nunca_fica_presa(cx: &mut TestAppContext) {
     // travada, nao rele: o que foi digitado chega ao banco
     mandar_salvar(&mut p, "01310100");
     p.sem_esperar(|w, cx| ficha.update(cx, |f, cx| f.ler(w, cx)));
+    // o endereco do CEP e' outro: quem decide e' a pessoa, e nada se grava antes
+    p.ate("o aviso", |w, cx| w.notifications(cx).len() == 1);
+    assert!(p.textos().contains("o endereço do CEP é outro"));
+    assert!(p.existe("usar-endereco"));
+    assert_eq!(p.procurar("")[0].rev, 1);
+    p.com(|w, cx| w.clear_notifications(cx));
+    p.cx.executor().advance_clock(Duration::from_secs(2));
+    p.tecla("ctrl-s");
     p.ate_salvo();
     let c = p.procurar("").remove(0);
-    assert_eq!((c.cidade.as_str(), c.rev), ("São Paulo", 2));
+    assert_eq!((c.cep.as_str(), c.rev), ("01310100", 2));
+    // a cidade ja' era do contato: o CEP novo nao a troca sozinho
+    assert_eq!(c.cidade, "Campinas");
     // e se os campos forem trocados assim mesmo, ela se solta
     mandar_salvar(&mut p, "13015000");
     p.sem_esperar(|w, cx| {

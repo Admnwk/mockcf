@@ -34,6 +34,7 @@ class Parametros extends StatefulWidget {
 
 class ParametrosState extends State<Parametros> {
   final _busca = TextEditingController();
+  final _rolagem = ScrollController();
   final _textos = <String, TextEditingController>{};
   final _valores = <String, String>{};
   late String _guia = widget.guia ?? _lista.first.guia;
@@ -57,6 +58,7 @@ class ParametrosState extends State<Parametros> {
   @override
   void dispose() {
     _busca.dispose();
+    _rolagem.dispose();
     for (final t in _textos.values) {
       t.dispose();
     }
@@ -131,6 +133,7 @@ class ParametrosState extends State<Parametros> {
               : texto,
         ),
       );
+      mostrarOTopo(_rolagem);
     } finally {
       if (mounted) setState(() => _gravando = false);
     }
@@ -214,6 +217,7 @@ class ParametrosState extends State<Parametros> {
       body: SafeArea(
         top: false,
         child: ListView(
+          controller: _rolagem,
           padding: const EdgeInsets.all(10),
           children: [
             Wrap(

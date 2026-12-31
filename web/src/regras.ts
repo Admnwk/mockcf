@@ -30,6 +30,29 @@ export function cepInteiro(s: string): string | null {
   return /^[\d\s.-]+$/.test(s) && d.length === 8 ? d : null;
 }
 
+const PARTES_DO_ENDERECO = ["logradouro", "bairro", "cidade", "uf"] as const;
+export type Endereco = Record<(typeof PARTES_DO_ENDERECO)[number], string>;
+
+/**
+ * O que o endereço achado pelo CEP escreve na ficha: só o campo vazio, ou o que ainda tem o que o CEP anterior pôs. O que a
+ * pessoa digitou fica, e `ficou` diz que ele difere do achado.
+ */
+export function encaixarEndereco(
+  ficha: Readonly<Record<string, unknown>>,
+  posto: Partial<Endereco>,
+  achado: Endereco,
+): { muda: Partial<Endereco>; ficou: boolean } {
+  const muda: Partial<Endereco> = {};
+  let ficou = false;
+  for (const nome of PARTES_DO_ENDERECO) {
+    if (!(nome in ficha)) continue;
+    const atual = String(ficha[nome] ?? "");
+    if (atual.trim() === "" || atual === posto[nome]) muda[nome] = achado[nome];
+    else if (achado[nome] && atual !== achado[nome]) ficou = true;
+  }
+  return { muda, ficou };
+}
+
 export function semAcento(s: string): string {
   return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }

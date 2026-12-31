@@ -115,6 +115,7 @@ class _ListaState extends State<Lista> {
         _falha = texto;
         _lendo = false;
       });
+      mostrarOTopo(_rolagem);
     }
   }
 

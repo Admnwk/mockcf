@@ -1,5 +1,19 @@
 # Mudanças
 
+## Ainda sem versão
+
+### Para quem usa
+
+* **O CEP não escreve mais por cima do endereço.** Ele preenche o campo vazio, ou o que o CEP anterior preencheu. O que a
+  pessoa digitou fica, com o botão "Usar o endereço do CEP" para quem quiser trocar. Mexer só na pontuação do CEP não procura de
+  novo. Vale na tela web, na janela nativa e no celular.
+* **O erro aparece onde a pessoa está.** Com a tela rolada, a faixa do erro ficava fora da vista e o botão parecia não fazer
+  nada. Agora a tela vai até ela, ou até o campo recusado.
+* Na tela web, salvar logo depois de digitar o CEP espera o endereço chegar, como as outras já faziam.
+* Na tela web, com o programa fechado ou trocado por outra versão, o clique no menu diz o que houve e oferece recarregar.
+* Na tela web, se o programa não responde em 20 segundos, a tela para de esperar e diz o que fazer. Antes, a ficha ficava presa.
+* Na tela web, Ctrl+S sem nada mudado não grava.
+
 ## 0.2.0
 
 O que se digita fica mais protegido, o banco ganha cópia diária, e o pacote para Windows leva também a janela nativa.
