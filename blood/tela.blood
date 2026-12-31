@@ -23,7 +23,8 @@ priv fn juntar(pasta: str, prefixo: str, mut arquivos: Vec<Arquivo>) needs { std
     for item in std.sys.Fs.list(std.path.join(pasta, prefixo))? {
         let nome = "$prefixo${item.name}"
         if item.kind is .Dir { juntar(pasta, "$nome/", mut arquivos)? } else if item.kind is .File {
-            let tipo = std.mime.from_path(nome) ?? "application/octet-stream"
+            let achado = std.mime.from_path(nome) ?? "application/octet-stream"
+            let tipo = if achado.starts_with("text/") { "$achado; charset=utf-8" } else { achado }
             let bytes = std.sys.Fs.read(std.path.join(pasta, nome))?
             arquivos.push(Arquivo { tipo, bytes, nome })
         }

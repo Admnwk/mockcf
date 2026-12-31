@@ -74,7 +74,7 @@ pub fn repetido(tx: sql.Tx, tabela: sql.Query, chave: Option<str>) -> Option<i64
     tx.scalar_opt<i64>(sql"$tabela WHERE chave = $c")?
 }
 
-@derive(std.Json, sql.Row)
+@derive(Copy, std.Json, sql.Row)
 pub struct Resumo { pub contatos: i64, pub ativos: i64, pub categorias: i64 }
 
 pub fn ler_resumo() -> Resumo needs { sql.Db } fails { sql.Error } {
@@ -89,7 +89,7 @@ pub fn ler_resumo() -> Resumo needs { sql.Db } fails { sql.Error } {
 pub struct Cep { pub cep: str, pub logradouro: str, pub bairro: str, pub cidade: str, pub uf: str }
 
 pub fn buscar_cep(cep: str) -> Cep needs { sql.Db } fails { Erro, sql.Error } {
-    let cep = cep_valido(cep)?
-    sql"SELECT cep, logradouro, bairro, cidade, uf FROM ceps WHERE cep = $cep".query_opt<Cep>()?
+    let so_digitos = cep_valido(cep)?
+    sql"SELECT cep, logradouro, bairro, cidade, uf FROM ceps WHERE cep = $so_digitos".query_opt<Cep>()?
         ?? fail Erro { codigo: "cep_nao_encontrado", mensagem: "CEP não encontrado na tabela de exemplo.", campo: .None }
 }

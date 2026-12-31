@@ -19,7 +19,7 @@ priv const ARQUIVO: str = "mockcf-blood.db"
 priv fn recado(texto: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln("mockcf: $texto") }
 
 priv fn atender_na_porta(o: Opcoes, tela: Tela) -> u8 needs { sql.Db, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } {
-    try {
+    try { try {
         let ouvinte = http.listen(o.porta)?
         defer { std.sys.Net.close(move ouvinte) ?? () }
         let sinais = std.sys.Signals.open([.Int, .Term])?
@@ -29,8 +29,8 @@ priv fn atender_na_porta(o: Opcoes, tela: Tela) -> u8 needs { sql.Db, std.sys.Ne
         0
     } catch {
         std.sys.IoError { kind, .. } => { recado("nao consegui atender na porta ${o.porta} ($kind). O mockcf ja' esta' aberto?"); 1 },
-        _ => { recado("duas rotas iguais na tabela"); 1 },
-    }
+        _ => ?,
+    } } catch { e => { recado("a tabela de rotas tem erro ($e)"); 1 } }
 }
 
 priv fn abrir(o: Opcoes, tela: Tela) -> u8 needs { std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { sql.Error } {
@@ -48,10 +48,10 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
         let tela = try { std.sys.Fs.make_dir_all(o.dados)?; Tela.ler(o.tela)? } catch {
             std.sys.IoError { kind, .. } => { recado("nao consegui usar as pastas pedidas ($kind)"); return 1 },
         }
-        try { abrir(o, tela)? } catch {
+        try { try { abrir(o, tela)? } catch {
             sql.Error.Busy => { recado("o banco esta' aberto em outro programa"); 1 },
             sql.Error.MigrationMismatch { .. } => { recado("o banco e' de outra versao do programa"); 1 },
-            _ => { recado("nao consegui abrir o banco"); 1 },
-        }
+            _ => ?,
+        } } catch { e => { recado("nao consegui abrir o banco ($e)"); 1 } }
     }
 }

@@ -1,0 +1,70 @@
+name: blood
+
+# A implementacao em Blood, a' parte: a linguagem e' pre-alfa e muda a cada versao, e uma quebra dela nao pode parar o resto.
+
+on:
+  push:
+    branches-ignore: ["dependabot/**"]
+    paths: ["blood/**", "contrato/**", "crates/**", "Cargo.*", ".github/workflows/blood.yml"]
+  pull_request:
+    paths: ["blood/**", "contrato/**", "crates/**", "Cargo.*", ".github/workflows/blood.yml"]
+
+permissions:
+  contents: read
+
+env:
+  BLOOD: 0.0.26
+  BLOOD_TOOLCHAIN: local
+
+jobs:
+  contrato:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            pacote: linux-x86_64.tar.gz
+            sha256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+          - os: windows-latest
+            pacote: windows-x86_64.zip
+            sha256: 99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # O executor do contrato e' em Rust; compila antes, com o ligador normal
+      - run: cargo build --locked -p mockcf-contrato
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Baixar o Blood
+        run: |
+          arquivo="blood-${BLOOD}-${{ matrix.pacote }}"
+          curl -sSfL -o "$arquivo" "https://github.com/anomalyco/blood/releases/download/v${BLOOD}/$arquivo"
+          echo "${{ matrix.sha256 }}  $arquivo" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/blood"
+          case "$arquivo" in
+            *.zip) 7z x -y -o"$RUNNER_TEMP/blood" "$arquivo" > /dev/null ;;
+            *) tar -xzf "$arquivo" -C "$RUNNER_TEMP/blood" ;;
+          esac
+          programa="$(find "$RUNNER_TEMP/blood" -type f \( -name blood -o -name blood.exe \) | head -1)"
+          test -n "$programa"
+          dirname "$programa" >> "$GITHUB_PATH"
+      - name: Testes e lint
+        working-directory: blood
+        run: |
+          blood --version
+          blood test
+          blood lint
+      - name: Compilar
+        working-directory: blood
+        run: blood build mockcf.main --dev -o ../servidor.exe
+      - name: Os cenários do contrato
+        run: |
+          ./servidor.exe --porta 8641 --dados dados-ci &
+          for i in $(seq 100); do curl -sf -o /dev/null http://127.0.0.1:8641/api/v1/saude && break; sleep 0.2; done
+          "$(ls target/debug/mockcf-contrato target/debug/mockcf-contrato.exe 2>/dev/null | head -1)" http://127.0.0.1:8641

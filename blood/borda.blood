@@ -63,10 +63,15 @@ pub fn conferir_origem(req: http.Request) fails { Falha } {
     }
 }
 
+/// `application/json`, ou um tipo que se diz JSON, como `application/problem+json`.
+pub fn e_json(cabecalho: str) -> bool {
+    let tipo = std.text.trim(std.text.split(std.text.lower(cabecalho), ";")[0])
+    tipo == "application/json" || (tipo.starts_with("application/") && tipo.ends_with("+json"))
+}
+
 /// O corpo em JSON. Texto que nem JSON e' vale 400; JSON com campo faltando, sobrando ou de outro tipo, 422.
 pub fn ler_corpo<T: std.Json>(req: http.Request) -> T fails { Falha } {
-    let tipo = std.text.lower(req.header("content-type") ?? "")
-    if std.text.trim(std.text.split(tipo, ";")[0]) != "application/json" { fail pedido_invalido(415) }
+    if !e_json(req.header("content-type") ?? "") { fail pedido_invalido(415) }
     if req.body_bytes().len() > CORPO_MAXIMO { fail pedido_invalido(413) }
     try { std.json.decode_bytes<T>(req.body_bytes())? } catch {
         std.json.Bad { .. } => fail pedido_invalido(if (try std.json.Value.parse_bytes(req.body_bytes())).is_ok() { 422 } else { 400 }),
@@ -108,8 +113,15 @@ pub fn liga_de(pares: [(str, str)], nome: str) -> bool fails { Falha } {
     t == "true"
 }
 
+/// O pedaco variavel do caminho, com `%31` ja' de volta a `1`: o roteador entrega como veio.
+pub fn do_caminho(req: http.Request) -> str fails { Falha } {
+    let texto: str = ""
+    std.url.decode_segment(req.param(0) ?? "", mut texto) ?? fail pedido_invalido(400)
+    texto
+}
+
 pub fn id_do_caminho(req: http.Request) -> i64 fails { Falha } {
-    std.num.parse_i64(req.param(0) ?? "") ?? fail pedido_invalido(400)
+    std.num.parse_i64(do_caminho(req)?) ?? fail pedido_invalido(400)
 }
 
 pub fn proteger(move r: http.Response, id: str, na_api: bool) -> http.Response {

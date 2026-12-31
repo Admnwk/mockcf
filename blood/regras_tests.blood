@@ -76,6 +76,11 @@ test "so' o endereco deste computador" {
     }
 }
 
+test "so' corpo que se diz JSON" {
+    for bom in ["application/json", "Application/JSON; charset=utf-8", "application/problem+json"] { assert e_json(bom) }
+    for ruim in ["", "text/plain", "application/x-www-form-urlencoded", "text/json", "application/jsonx"] { assert !e_json(ruim) }
+}
+
 test "o padrao de cada parametro passa na propria conferencia" {
     for p in catalogo() { assert valor_do_parametro(p, p.padrao)? == p.padrao }
 }

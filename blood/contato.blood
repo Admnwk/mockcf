@@ -100,15 +100,15 @@ priv fn onde_contato(f: ContatoFiltro) -> sql.Query {
 }
 
 pub fn listar_contatos(f: ContatoFiltro, por_pagina: i64, pedida: i64) -> Lista<Contato> needs { sql.Db } fails { Erro, sql.Error } {
-    let por_pagina = por_pagina_valido(por_pagina)?
-    let pedida = pagina_valida(pedida)?
+    let linhas = por_pagina_valido(por_pagina)?
+    let primeira = pagina_valida(pedida)?
     let onde = onde_contato(f)
     // as duas leituras na mesma transacao: o total e as linhas sao do mesmo instante
     sql.tx { mut tx =>
         let total = tx.scalar<i64>(sql"SELECT COUNT(*) FROM contatos c $onde")?
-        let r = recortar(total, por_pagina, pedida)
-        let itens = tx.query_as<Contato>(sql"${sql.frag(CONTATO_COLUNAS)} $onde ORDER BY c.nome_busca, c.id LIMIT $por_pagina OFFSET ${r.pular}")?
-        Lista<Contato> { itens, total, pagina: r.pagina, por_pagina, paginas: r.paginas }
+        let r = recortar(total, linhas, primeira)
+        let itens = tx.query_as<Contato>(sql"${sql.frag(CONTATO_COLUNAS)} $onde ORDER BY c.nome_busca, c.id LIMIT $linhas OFFSET ${r.pular}")?
+        Lista<Contato> { itens, total, pagina: r.pagina, por_pagina: linhas, paginas: r.paginas }
     }?
 }
 

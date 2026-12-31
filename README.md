@@ -2,7 +2,7 @@
 
 Um cadastro pequeno e completo, feito para servir de **referência**: o mesmo CRUD, com o mesmo contrato, reescrito em
 cada tecnologia que se queira experimentar. A primeira implementação é em Rust, com a tela em Quasar; a segunda tela é uma
-janela nativa em GPUI, sem servidor nem navegador.
+janela nativa em GPUI, sem servidor nem navegador; e o servidor existe também em [Blood](blood/LEIAME.md), com a mesma tela.
 
 A ideia não é o que o programa faz (contatos, categorias e parâmetros), e sim o que ele **não erra**: dois cliques que
 criam um registro só, duas pessoas na mesma ficha sem uma apagar a outra, busca que acha com e sem acento, "Último" que
@@ -72,6 +72,7 @@ rede. Veja [SECURITY.md](SECURITY.md).
 | `crates/contrato` | o programa que roda os casos contra qualquer implementação |
 | `web/` | a tela, em Vue e Quasar |
 | `gpui/` | a janela nativa, em GPUI, num workspace separado |
+| `blood/` | o servidor em Blood, uma linguagem pré-alfa |
 
 Nenhuma das telas conhece os cadastros: as duas montam a lista e a ficha a partir do dicionário (na web, `GET /api/v1/dicionario`). Campo novo no dicionário
 aparece sem escrever tela.

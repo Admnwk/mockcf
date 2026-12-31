@@ -117,7 +117,7 @@ priv fn atender(rota: Rota, req: http.Request) -> http.Response needs { sql.Db }
             let f = filtro_de_categorias(ler_consulta(req, "q so_ativos")?)?
             http.Response.json(200, vizinhos_da_categoria(id_do_caminho(req)?, f)?)
         }
-        .Cep => http.Response.json(200, buscar_cep(req.param(0) ?? "")?),
+        .Cep => http.Response.json(200, buscar_cep(do_caminho(req)?)?),
         .Parametros => http.Response.json(200, listar_parametros()?),
         .ParametrosGravar => http.Response.json(200, gravar_parametros(ler_corpo<Vec<Mudanca>>(req)?)?),
     }
@@ -130,11 +130,13 @@ priv fn rotear(rotas: [(http.Method, str, Rota)], tela: Tela, caminho: str, req:
         fail Falha { status: 405, codigo: "metodo_recusado", mensagem: "Este endereço não aceita esse tipo de pedido." }
     }
     if req.method() is .Get | .Head { if tela.responder(caminho) is .Some(r) { return r.clone() } }
-    fail Falha { status: 404, codigo: "rota_desconhecida", mensagem: "Este endereço não existe." }
+    let mensagem = if caminho.starts_with("/api/") { "Este endereço não existe na API." } else { "Este endereço não existe." }
+    fail Falha { status: 404, codigo: "rota_desconhecida", mensagem }
 }
 
 priv fn numero_do_pedido() -> str needs { std.sys.Random } {
-    try { std.text.to_hex(std.sys.Random.bytes(8)?) } catch { _ => "sem-numero" }
+    let bytes = std.sys.Random.bytes(8) ?? []
+    if bytes.is_empty() { "sem-numero" } else { std.text.to_hex(bytes) }
 }
 
 /// Todo pedido passa por aqui. O detalhe do banco vai para o registro, com o numero do pedido; a tela recebe so' o recado.

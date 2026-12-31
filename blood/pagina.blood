@@ -29,7 +29,7 @@ pub struct Vizinhos {
 pub struct Recorte { pub pagina: i64, pub paginas: i64, pub pular: i64 }
 
 /// O `id` que o banco acabou de dar.
-@derive(sql.Row)
+@derive(Copy, sql.Row)
 pub struct Nascido { pub id: i64 }
 
 pub fn por_pagina_valido(n: i64) -> i64 fails { Erro } {
