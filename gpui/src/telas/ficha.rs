@@ -442,20 +442,26 @@ impl Ficha {
             na_tela(this.update_in(cx, |this, window, cx| {
                 this.travar(false, cx);
                 match r {
-                    Ok(Salvo { registro, lugar }) => {
-                        avisar_certo("Salvo.", window, cx);
-                        this.id = Some(registro.id());
-                        match lugar {
-                            Ok(l) => this.lugar = Some(l),
-                            Err(f) => this.falha = Some(f),
-                        }
-                        this.encher(Some(registro), window, cx);
-                    }
+                    Ok(salvo) => this.gravou(salvo, window, cx),
                     Err(f) => this.recusou(f, window, cx),
                 }
             }));
         })
         .detach();
+    }
+
+    pub(super) fn gravou(&mut self, salvo: Salvo, window: &mut Window, cx: &mut Context<Self>) {
+        avisar_certo("Salvo.", window, cx);
+        self.id = Some(salvo.registro.id());
+        match salvo.lugar {
+            Ok(l) => self.lugar = Some(l),
+            Err(f) => avisar_erro(
+                format!("Salvo, mas não li o lugar na lista: {}", f.mensagem),
+                window,
+                cx,
+            ),
+        }
+        self.encher(Some(salvo.registro), window, cx);
     }
 
     fn recusou(&mut self, f: Falha, window: &mut Window, cx: &mut Context<Self>) {
@@ -659,7 +665,13 @@ impl Ficha {
                 match r {
                     Ok(achado) => {
                         this.encaixar_endereco(achado, window, cx);
-                        if depois {
+                        if depois && this.endereco_do_cep.is_some() {
+                            avisar_erro(
+                                "Ainda não salvei: o endereço do CEP é outro. Confira e salve de novo.",
+                                window,
+                                cx,
+                            );
+                        } else if depois {
                             this.salvar(window, cx);
                         }
                     }

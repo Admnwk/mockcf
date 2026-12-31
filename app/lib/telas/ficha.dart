@@ -265,8 +265,10 @@ class _FichaState extends State<Ficha> {
       rastro.posicao = v.posicao;
       if (mounted) setState(() => _vizinhos = v);
     } catch (e) {
-      final falha = _falhaDe(e);
-      if (mounted && vez == _vez) setState(() => _falha = falha);
+      final texto = _falhaDe(e).texto;
+      if (mounted && vez == _vez) {
+        avisar(context, 'Salvo, mas não li o lugar na lista: $texto');
+      }
     }
   }
 
@@ -283,15 +285,20 @@ class _FichaState extends State<Ficha> {
       _erros = {};
     });
     try {
-      if (!(await (_buscaCep ?? Future.value(true)))) {
+      if (_buscaCep case final busca?) {
+        final veio = await busca;
         if (!mounted) return;
-        avisar(
-          context,
-          'Ainda não salvei: o endereço não veio pelo CEP. Confira e salve de novo.',
-        );
-        return;
+        if (!veio || _enderecoDoCep != null) {
+          final motivo = veio
+              ? 'o endereço do CEP é outro'
+              : 'o endereço não veio pelo CEP';
+          avisar(
+            context,
+            'Ainda não salvei: $motivo. Confira e salve de novo.',
+          );
+          return;
+        }
       }
-      if (!mounted) return;
       final corpo = {
         ..._agora(),
         if (_nova) 'chave': _chave else 'rev': _registro!.rev,

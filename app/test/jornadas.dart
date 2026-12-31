@@ -524,6 +524,41 @@ void jornadas() {
     expect((await p.procurar('zz do cep')).single['cidade'], 'Campinas');
   });
 
+  testWidgets('salvar com o CEP em busca espera a pessoa decidir', (t) async {
+    final p = await Prova.nova(t);
+    final antes = (await p.procurar('')).first;
+    await p.abrirLinha(0);
+    final solta = Completer<void>();
+    p.nucleo.antes = (pedido) =>
+        pedido == 'cep' ? solta.future : Future.value();
+    await p.digitar(
+      'cep',
+      antes['cep'] == '80010000' ? '13015000' : '80010000',
+    );
+    await p.tocar('salvar');
+    solta.complete();
+    await p.ateTexto('o endereço do CEP é outro');
+    expect(p.existe('usar-endereco'), isTrue);
+    expect((await p.procurar('')).first.rev, antes.rev);
+    await p.semRecado();
+    await p.salvar();
+    final depois = (await p.procurar('')).first;
+    expect(depois['logradouro'], antes['logradouro']);
+    expect(depois['cep'], isNot(antes['cep']));
+  });
+
+  testWidgets('salvar sem a posição diz que salvou', (t) async {
+    final p = await Prova.nova(t);
+    await p.abrirLinha(0);
+    await p.digitar('cidade', 'Olinda');
+    p.nucleo.antes = (pedido) async {
+      if (pedido == 'vizinhos') throw falhaProvocada;
+    };
+    await p.tocar('salvar');
+    await p.ateTexto('Salvo, mas não li o lugar na lista');
+    expect((await p.procurar('')).first['cidade'], 'Olinda');
+  });
+
   testWidgets('sem o endereço do CEP não salva calado', (t) async {
     final p = await Prova.nova(t);
     final antes = (await p.procurar('')).first;

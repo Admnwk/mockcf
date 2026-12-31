@@ -245,9 +245,13 @@ async function salvar(): Promise<void> {
   falha.value = null;
   erros.value = {};
   try {
-    if (buscaCep && !(await buscaCep)) {
-      Notify.create({ type: "warning", message: "Ainda não salvei: o endereço não veio pelo CEP. Confira e salve de novo." });
-      return;
+    if (buscaCep) {
+      const veio = await buscaCep;
+      if (!veio || enderecoDoCep.value) {
+        const motivo = veio ? "o endereço do CEP é outro" : "o endereço não veio pelo CEP";
+        Notify.create({ type: "warning", message: `Ainda não salvei: ${motivo}. Confira e salve de novo.` });
+        return;
+      }
     }
     const criando = props.id === null;
     const corpo = { ...modelo.value, ...(criando ? { chave } : { rev: registro.value?.rev }) };

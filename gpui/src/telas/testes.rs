@@ -26,7 +26,7 @@ use super::lista::Lista;
 use super::raiz::Tela;
 use super::tema::tema;
 use super::{Raiz, abrir_janela, iniciar};
-use crate::servicos::{Falha, Qual, Registro, Servicos};
+use crate::servicos::{Falha, Qual, Registro, Salvo, Servicos};
 
 /// Cenario do contrato e o teste que o prova nesta janela, ou por que ele nao se aplica.
 const COBERTURA: [(&str, &str); 11] = [
@@ -757,6 +757,25 @@ fn mudar_o_cep_de_um_contato_nao_apaga_o_endereco_dele(cx: &mut TestAppContext) 
     assert_eq!(p.valor("logradouro"), logradouro);
 }
 
+/// Gravou, mas a posicao nao veio: nao e' erro da ficha, e o recado aparece onde quer que ela esteja rolada.
+#[gpui_kit::test]
+fn salvar_sem_a_posicao_diz_que_salvou(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    p.abrir_linha(0);
+    let ficha = p.ficha();
+    let c = p.procurar("").remove(0);
+    p.com(|w, cx| {
+        let salvo = Salvo {
+            registro: Registro::de(&c).unwrap(),
+            lugar: Err(Falha::interna("provocada")),
+        };
+        ficha.update(cx, |f, cx| f.gravou(salvo, w, cx));
+    });
+    assert!(p.textos().contains("Salvo, mas não li o lugar na lista"));
+    assert!(!p.existe("aviso"));
+    assert_eq!(p.valor("nome"), c.nome);
+}
+
 /// Numa janela baixa, com a ficha rolada: o que deu errado vem para dentro da vista.
 #[gpui_kit::test]
 fn a_recusa_aparece_com_a_ficha_rolada(cx: &mut TestAppContext) {
@@ -887,6 +906,14 @@ fn ficha_a_espera_do_cep_nunca_fica_presa(cx: &mut TestAppContext) {
     // travada, nao rele: o que foi digitado chega ao banco
     mandar_salvar(&mut p, "01310100");
     p.sem_esperar(|w, cx| ficha.update(cx, |f, cx| f.ler(w, cx)));
+    // o endereco do CEP e' outro: quem decide e' a pessoa, e nada se grava antes
+    p.ate("o aviso", |w, cx| w.notifications(cx).len() == 1);
+    assert!(p.textos().contains("o endereço do CEP é outro"));
+    assert!(p.existe("usar-endereco"));
+    assert_eq!(p.procurar("")[0].rev, 1);
+    p.com(|w, cx| w.clear_notifications(cx));
+    p.cx.executor().advance_clock(Duration::from_secs(2));
+    p.tecla("ctrl-s");
     p.ate_salvo();
     let c = p.procurar("").remove(0);
     assert_eq!((c.cep.as_str(), c.rev), ("01310100", 2));
