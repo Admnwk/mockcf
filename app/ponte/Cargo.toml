@@ -1,0 +1,46 @@
+# Workspace proprio: quem compila o servidor nao paga pela ponte do Flutter, e o `Cargo.lock` de la' nao cresce.
+[workspace]
+
+[package]
+name = "mockcf-ponte"
+description = "Liga o aplicativo de celular ao nucleo do mockcf: so' traduz, nao decide."
+version = "0.1.0"
+edition = "2024"
+license = "MPL-2.0"
+authors = ["Os autores do mockcf"]
+repository = "https://github.com/Admnwk/mockcf"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.12.0"
+mockcf-core = { path = "../../crates/core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1.54", features = ["macros", "rt-multi-thread"] }
+
+# O arquivo gerado (`src/frb_generated.rs`) usa `unsafe` para falar com o Dart, e por isso aqui nao ha' o `forbid` dos outros
+# crates. O `api.rs`, escrito a mao, tem o dele.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+overflow-checks = true
+lto = "thin"
+strip = true

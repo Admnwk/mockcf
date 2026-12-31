@@ -200,17 +200,25 @@ impl Lista {
         cx.notify();
     }
 
+    /// O filtro com o que esta' na caixa agora. A busca digitada pode ainda esperar a vez dela.
+    fn filtro_de_agora(&self, cx: &Context<Self>) -> Filtro {
+        Filtro {
+            q: self.busca.read(cx).value().trim().to_owned(),
+            ..self.filtro.clone()
+        }
+    }
+
     fn refiltrar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // trocar um filtro cancela a espera: o texto vai junto, para nao se perder com ela
         self.espera = None;
+        self.filtro = self.filtro_de_agora(cx);
         self.sel = 0;
         self.pagina = 1;
         self.ler(window, cx);
     }
 
     pub(super) fn aplicar_busca(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let q = self.busca.read(cx).value().trim().to_owned();
-        if q != self.filtro.q {
-            self.filtro.q = q;
+        if self.filtro_de_agora(cx) != self.filtro {
             self.refiltrar(window, cx);
         }
     }
@@ -285,7 +293,7 @@ impl Lista {
         cx.emit(Recado::Ir(Destino::Ficha {
             qual: self.qual,
             id: Some(id),
-            filtro: self.filtro.clone(),
+            filtro: self.filtro_de_agora(cx),
         }));
     }
 
@@ -293,7 +301,7 @@ impl Lista {
         cx.emit(Recado::Ir(Destino::Ficha {
             qual: self.qual,
             id: None,
-            filtro: self.filtro.clone(),
+            filtro: self.filtro_de_agora(cx),
         }));
     }
 

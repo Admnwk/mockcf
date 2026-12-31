@@ -1,0 +1,16 @@
+# Gera a ponte entre o aplicativo e o nucleo. Dentro de `app/`:  flutter_rust_bridge_codegen generate
+# (a mesma versao do crate `flutter_rust_bridge` de ponte/Cargo.toml e do pacote de pubspec.yaml).
+rust_input: crate::api
+rust_root: ponte
+dart_output: lib/ponte
+web: false
+rust_preamble: |
+  // This Source Code Form is subject to the terms of the Mozilla Public
+  // License, v. 2.0. If a copy of the MPL was not distributed with this
+  // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+dart_preamble: |
+  // This Source Code Form is subject to the terms of the Mozilla Public
+  // License, v. 2.0. If a copy of the MPL was not distributed with this
+  // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# o modulo gerado ja' esta' declarado em ponte/src/lib.rs
+add_mod_to_lib: false

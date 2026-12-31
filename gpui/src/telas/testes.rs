@@ -397,6 +397,25 @@ fn a_busca_nao_liga_para_acento_nem_pontuacao(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn trocar_o_filtro_nao_perde_a_busca_digitada(cx: &mut TestAppContext) {
+    let mut p = Prova::nova(cx);
+    // o relogio da busca nao anda aqui: so' a troca do filtro leva o texto
+    p.digitar("busca", "zz ninguem");
+    p.clicar("so-ativos");
+    p.ate("nada", |w, _| w.try_find("limpar").is_some());
+    p.clicar("limpar");
+    p.ate("a lista voltar", |w, _| {
+        w.try_find(("linha", 19usize)).is_some()
+    });
+    // e a ficha aberta logo depois de digitar anda dentro do que se digitou
+    p.digitar("busca", "abel");
+    p.clicar("novo");
+    p.ate("a ficha", |w, _| w.try_find("nome").is_some());
+    p.tecla("escape");
+    p.ate_nomes(&["Abel Jatobá"]);
+}
+
+#[gpui_kit::test]
 fn a_ficha_anda_dentro_do_filtro_e_volta_para_a_linha(cx: &mut TestAppContext) {
     let mut p = Prova::nova(cx);
     let todos: Vec<_> = p.procurar("").into_iter().map(|c| c.nome).collect();
@@ -766,6 +785,15 @@ fn ficha_a_espera_do_cep_nunca_fica_presa(cx: &mut TestAppContext) {
     });
     p.ate("a releitura", |_, cx| !ficha.read(cx).sujo(cx));
     assert_eq!(p.procurar("")[0].rev, 2);
+    // o que se digita depois de pedir a releitura nao some calado
+    p.sem_esperar(|w, cx| {
+        ficha.update(cx, |f, cx| f.ler(w, cx));
+        w.click("cidade", cx);
+        w.press("ctrl-a", cx);
+        w.input("Belém", cx);
+    });
+    p.ate("a resposta", |_, cx| !ficha.read(cx).lendo());
+    assert_eq!(p.valor("cidade"), "Belém");
 }
 
 #[gpui_kit::test]

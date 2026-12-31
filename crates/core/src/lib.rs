@@ -11,6 +11,7 @@ pub mod cep;
 pub mod contato;
 pub mod dicionario;
 mod erro;
+pub mod mascara;
 pub mod pagina;
 pub mod parametro;
 pub mod resumo;

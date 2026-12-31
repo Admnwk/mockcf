@@ -58,6 +58,11 @@ pub struct Cadastro {
     pub campos: Vec<Campo>,
 }
 
+/// O campo que acompanha o id de uma relacao: `categoria_id` vem com `categoria_nome` e `categoria_cor`.
+pub fn par_da_relacao(campo: &str, sufixo: &str) -> String {
+    format!("{}_{sufixo}", campo.strip_suffix("_id").unwrap_or(campo))
+}
+
 const fn campo(
     nome: &'static str,
     rotulo: &'static str,
@@ -165,4 +170,14 @@ pub fn cadastros() -> Vec<Cadastro> {
             ],
         },
     ]
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn par_da_relacao_troca_o_fim_do_nome() {
+        assert_eq!(par_da_relacao("categoria_id", "nome"), "categoria_nome");
+    }
 }
