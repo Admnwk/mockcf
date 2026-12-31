@@ -1,0 +1,86 @@
+name: rattle
+
+# As regras puras em Rattle, com prova. A' parte, como o Blood: a linguagem e' uma previa de pesquisa, so' roda no Linux e
+# nao publica compilador pronto.
+
+on:
+  push:
+    branches-ignore: ["dependabot/**"]
+    paths: ["rattle/**", "contrato/**", ".github/workflows/rattle.yml"]
+  pull_request:
+    paths: ["rattle/**", "contrato/**", ".github/workflows/rattle.yml"]
+
+permissions:
+  contents: read
+
+env:
+  # O compilador foi montado por terceiros a partir deste commit, sem mudanca. Duas montagens com registro publico, de donos
+  # diferentes, chegaram a este SHA-256, e e' ele que se confere aqui antes de rodar.
+  RATTLE: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+  PACOTE: https://github.com/CS21B043/rattle-bench/releases/download/rattle-3237c1496/rattle-3237c1496-x86_64-linux.tar.zst
+  PACOTE_SHA256: 05c736b843a8db2713e532f3c047bb35ba4d3f7d05e24341dc5c36dc4b74af8d
+  COMPILADOR_SHA256: f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0
+
+jobs:
+  prova:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: rattle
+    steps:
+      - uses: actions/checkout@v7
+      - name: Baixar o Rattle
+        run: |
+          fontes="$RUNNER_TEMP/rattle"
+          git init -q "$fontes"
+          git -C "$fontes" fetch -q --depth 1 https://github.com/Admnwk/rattle "$RATTLE"
+          git -C "$fontes" checkout -q FETCH_HEAD
+          test "$(git -C "$fontes" rev-parse HEAD)" = "$RATTLE"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/rattle.tar.zst" "$PACOTE"
+          echo "$PACOTE_SHA256  $RUNNER_TEMP/rattle.tar.zst" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/compilador"
+          tar --zstd -xf "$RUNNER_TEMP/rattle.tar.zst" -C "$RUNNER_TEMP/compilador" --strip-components=1
+          echo "$COMPILADOR_SHA256  $RUNNER_TEMP/compilador/rattle" | sha256sum -c -
+          install -D -m 755 "$RUNNER_TEMP/compilador/rattle" "$fontes/rattle/build/rattle"
+          echo "common --override_module=rattle=$fontes/rattle" > rattle.bazelrc
+          echo "build --disk_cache=$HOME/.cache/rattle-bazel" >> rattle.bazelrc
+      # Provar a biblioteca da linguagem pode pedir mais que os 16 GB da maquina
+      - name: Memória de troca
+        run: |
+          df -h /
+          sudo fallocate -l 12G /troca
+          sudo chmod 600 /troca
+          sudo mkswap /troca
+          sudo swapon /troca
+      # Essa prova leva uns 10 minutos e so' muda com o commit da linguagem
+      - uses: actions/cache/restore@v6
+        id: guardada
+        with:
+          path: ~/.cache/rattle-bazel
+          key: rattle-${{ env.RATTLE }}
+      - name: Provar a biblioteca da linguagem
+        if: steps.guardada.outputs.cache-hit != 'true'
+        run: |
+          bazel build @rattle//library/std
+          du -sh ~/.cache/rattle-bazel
+      - uses: actions/cache/save@v6
+        if: steps.guardada.outputs.cache-hit != 'true'
+        with:
+          path: ~/.cache/rattle-bazel
+          key: rattle-${{ env.RATTLE }}
+      - name: Provar e compilar
+        id: provar
+        run: bazel build //...
+      - name: O que ficou sem prova
+        if: failure() && steps.provar.outcome == 'failure'
+        run: |
+          for crate in pagina texto unicode; do
+            echo "=== $crate"
+            bazel run "//$crate:$crate.dev" || echo "$crate: ainda aberto"
+          done
+      - name: Testes
+        run: bazel test //...
+      - name: Os casos do contrato
+        run: python3 conferir.py bazel-bin/casos/casos
