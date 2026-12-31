@@ -11,3 +11,7 @@ A tela embutida no executável leva:
   - Vue Router, Copyright (c) Eduardo San Martin Morote, licença MIT;
   - Quasar Framework, Copyright (c) Razvan Stoenescu, licença MIT;
   - ícones Material Icons, Copyright (c) Google LLC, licença Apache 2.0.
+
+O aplicativo de celular, montado a partir de `app/`, leva ainda:
+  - Flutter e o pacote material_ui, Copyright (c) The Flutter Authors, licença BSD de 3 cláusulas;
+  - flutter_rust_bridge, Copyright (c) fzyzcjy, licença MIT.

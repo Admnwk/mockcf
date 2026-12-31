@@ -4,11 +4,13 @@
 
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockcf/aplicativo.dart';
+import 'package:mockcf/main.dart' show aoFalhar, preparar;
 import 'package:mockcf/ponte/api.dart';
 import 'package:mockcf/ponte/frb_generated.dart';
 import 'package:mockcf/registro.dart';
@@ -110,6 +112,17 @@ void main() {
     await p.abrirLinha(0);
     conferir('nome');
     conferir('salvar');
+    // com o teclado aberto não sobra altura para o campo e a barra: fica o campo
+    t.view.viewInsets = const FakeViewPadding(bottom: 200 * 3);
+    await p.ate('a barra sair', () => !p.existe('salvar'));
+    await p.digitar('cidade', 'Olinda');
+    await p.respirar();
+    final campo = t.getRect(chave('cidade'));
+    expect(campo.top, greaterThanOrEqualTo(56));
+    expect(campo.bottom, lessThanOrEqualTo(160));
+    t.view.viewInsets = FakeViewPadding.zero;
+    await p.ate('a barra voltar', () => p.existe('salvar'));
+    await p.salvar();
     await p.voltar();
     await p.ate('a lista', () => !p.existe('salvar'));
     await p.peloMenu('menu-parametros');
@@ -118,6 +131,45 @@ void main() {
     await p.peloMenu('menu-resumo');
     await p.ate('o resumo', () => p.existe('resumo-Contatos'));
     conferir('resumo-Contatos');
+  });
+
+  testWidgets('em pé, a barra sobe com o teclado', (t) async {
+    final p = await Prova.nova(t);
+    await p.abrirLinha(0);
+    t.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
+    await p.ate('assentar', () => true);
+    expect(t.getRect(chave('salvar')).bottom, lessThanOrEqualTo(772 - 300));
+  });
+
+  testWidgets('começar de novo depois de uma falha funciona', (t) async {
+    const canal = MethodChannel('mockcf');
+    final pasta = Directory.systemTemp.createTempSync('mockcf_');
+    addTearDown(() => pasta.deleteSync(recursive: true));
+    var vezes = 0;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (_) async {
+      if (vezes++ == 0) throw PlatformException(code: 'falhou');
+      return pasta.path;
+    });
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        canal,
+        null,
+      ),
+    );
+    // a biblioteca já está aberta, como depois de uma primeira tentativa
+    await t.runAsync(() async {
+      await expectLater(preparar(), throwsA(isA<PlatformException>()));
+      expect(await preparar(), pasta.path);
+    });
+  });
+
+  test('erro sem tela para mostrar fica no registro', () {
+    final linhas = <String?>[];
+    final antes = debugPrint;
+    debugPrint = (texto, {wrapWidth}) => linhas.add(texto);
+    addTearDown(() => debugPrint = antes);
+    expect(aoFalhar(StateError('sumiu'), StackTrace.current), isTrue);
+    expect(linhas.join('\n'), contains('sumiu'));
   });
 
   testWidgets('o toque e o leitor de tela acham tudo', (t) async {

@@ -181,12 +181,20 @@ class _FichaState extends State<Ficha> {
   /// Lê outro registro, ou o mesmo de novo. O de antes fica na tela até este chegar inteiro.
   Future<void> _ler(int id) async {
     final vez = ++_vez;
+    final antes = _pronta ? _agora() : null;
+    // o que se digitou depois do pedido vale mais que ele: trocar os campos agora o apagaria sem aviso
+    bool digitou() {
+      if (antes == null || mapEquals(_agora(), antes)) return false;
+      avisar(context, 'Fiquei neste registro: você mudou um campo.');
+      return true;
+    }
+
     try {
       final (json, vizinhos) = await (
         _nucleo.registro(cadastro: _cadastro, id: id),
         _lerVizinhos(id),
       ).wait;
-      if (!mounted || vez != _vez) return;
+      if (!mounted || vez != _vez || digitou()) return;
       setState(() {
         _encher(Registro.de(json));
         _id = id;
@@ -197,7 +205,7 @@ class _FichaState extends State<Ficha> {
       });
     } catch (e) {
       final falha = _falhaDe(e);
-      if (!mounted || vez != _vez) return;
+      if (!mounted || vez != _vez || digitou()) return;
       setState(() {
         // nunca deixa na tela os dados de um registro com o endereço de outro
         _id = id;
@@ -543,45 +551,27 @@ class _FichaState extends State<Ficha> {
     return Aviso(falha.texto, acao: acao, chave: chave, aoTocar: aoTocar);
   }
 
-  Widget _botoes() {
-    final c = Cores.de(context);
-    return Material(
-      color: c.fundo,
-      shape: Border(top: BorderSide(color: c.borda)),
-      child: SafeArea(
-        top: false,
-        // a barra sobe com o teclado: salvar fica sempre à mão
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            10,
-            6,
-            10,
-            6 + MediaQuery.viewInsetsOf(context).bottom,
+  Widget _botoes() => BarraDeBaixo(
+    alinhar: MainAxisAlignment.spaceBetween,
+    children: [
+      if (_nova)
+        const SizedBox.shrink()
+      else
+        OutlinedButton(
+          key: const ValueKey('excluir'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Cores.de(context).ruimTexto,
           ),
-          child: OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            overflowAlignment: OverflowBarAlignment.end,
-            children: [
-              if (_nova)
-                const SizedBox.shrink()
-              else
-                OutlinedButton(
-                  key: const ValueKey('excluir'),
-                  style: OutlinedButton.styleFrom(foregroundColor: c.ruimTexto),
-                  onPressed: _gravando ? null : _excluir,
-                  child: const Text('Excluir'),
-                ),
-              FilledButton(
-                key: const ValueKey('salvar'),
-                onPressed: _gravando || (!_suja && !_nova) ? null : _salvar,
-                child: Text(_gravando ? 'Salvando…' : 'Salvar'),
-              ),
-            ],
-          ),
+          onPressed: _gravando ? null : _excluir,
+          child: const Text('Excluir'),
         ),
+      FilledButton(
+        key: const ValueKey('salvar'),
+        onPressed: _gravando || (!_suja && !_nova) ? null : _salvar,
+        child: Text(_gravando ? 'Salvando…' : 'Salvar'),
       ),
-    );
-  }
+    ],
+  );
 
   Widget _grupo(String nome) {
     final c = Cores.de(context);

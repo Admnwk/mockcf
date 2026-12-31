@@ -147,6 +147,44 @@ Future<bool> confirmarExclusao(BuildContext context, String nome) => confirmar(
   acao: 'Excluir',
 );
 
+/// Os botões de baixo. Sobem com o teclado, para salvar ficar à mão; na tela deitada, onde os dois não cabem com o campo,
+/// voltam quando ele fecha.
+class BarraDeBaixo extends StatelessWidget {
+  const BarraDeBaixo({
+    required this.alinhar,
+    required this.children,
+    super.key,
+  });
+
+  final MainAxisAlignment alinhar;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Cores.de(context);
+    final teclado = MediaQuery.viewInsetsOf(context).bottom;
+    if (teclado > 0 && MediaQuery.sizeOf(context).height - teclado < 300) {
+      return const SizedBox.shrink();
+    }
+    return Material(
+      color: c.fundo,
+      shape: Border(top: BorderSide(color: c.borda)),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(10, 6, 10, 6 + teclado),
+          child: OverflowBar(
+            alignment: alinhar,
+            overflowAlignment: OverflowBarAlignment.end,
+            spacing: 8,
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// O recado curto que some sozinho. O novo toma o lugar do que ainda estiver na tela.
 void avisar(BuildContext context, String texto) {
   ScaffoldMessenger.of(context)

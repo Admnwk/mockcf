@@ -16,23 +16,28 @@ import 'ponte/frb_generated.dart';
 
 /// Abre a biblioteca do núcleo e pergunta ao sistema qual é a pasta reservada a este aplicativo.
 Future<String> preparar() async {
-  await RustLib.init(
-    externalLibrary: ExternalLibrary.open('libmockcf_ponte.so'),
-  );
+  // "Tentar de novo" passa aqui outra vez, e a biblioteca só abre uma
+  if (!RustLib.instance.initialized) {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open('libmockcf_ponte.so'),
+    );
+  }
   final pasta = await const MethodChannel('mockcf')
       .invokeMethod<String>('pasta');
   return (await Directory(pasta!).create(recursive: true)).path;
 }
 
+/// O que nenhuma tela tratou ainda aparece para a pessoa, em vez de sumir no registro.
+bool aoFalhar(Object erro, StackTrace pilha) {
+  // antes de saber se há tela: é ele que escreve o erro no registro
+  final texto = textoDoErro(erro);
+  debugPrintStack(stackTrace: pilha);
+  recados.currentState?.showSnackBar(SnackBar(content: Text(texto)));
+  return true;
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // o que nenhuma tela tratou ainda aparece para a pessoa, em vez de sumir no registro
-  PlatformDispatcher.instance.onError = (erro, pilha) {
-    debugPrintStack(stackTrace: pilha);
-    recados.currentState?.showSnackBar(
-      SnackBar(content: Text(textoDoErro(erro))),
-    );
-    return true;
-  };
+  PlatformDispatcher.instance.onError = aoFalhar;
   runApp(const Aplicativo(pasta: preparar));
 }

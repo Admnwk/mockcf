@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -147,9 +148,16 @@ class ParametrosState extends State<Parametros> {
     }
     if (!mounted) return;
     final estado = EscopoDoEstado.sem(context);
+    final antes = {..._valores};
     try {
-      estado.parametros = await estado.nucleo.parametros();
+      final lista = await estado.nucleo.parametros();
       if (!mounted) return;
+      // a lista nova por baixo do digitado levaria a versão nova junto do valor de quem ainda não a viu
+      if (!mapEquals(_valores, antes)) {
+        avisar(context, 'Não troquei: você mudou uma opção. Leia de novo.');
+        return;
+      }
+      estado.parametros = lista;
       setState(() {
         _encher();
         _falha = null;
@@ -187,39 +195,21 @@ class ParametrosState extends State<Parametros> {
           ),
         ),
       ),
-      bottomNavigationBar: Material(
-        color: c.fundo,
-        shape: Border(top: BorderSide(color: c.borda)),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              10,
-              6,
-              10,
-              6 + MediaQuery.viewInsetsOf(context).bottom,
+      bottomNavigationBar: BarraDeBaixo(
+        alinhar: MainAxisAlignment.end,
+        children: [
+          if (mudancas > 0)
+            TextButton(
+              key: const ValueKey('desfazer'),
+              onPressed: _gravando ? null : () => setState(_encher),
+              child: const Text('Desfazer'),
             ),
-            child: OverflowBar(
-              alignment: MainAxisAlignment.end,
-              spacing: 8,
-              children: [
-                if (mudancas > 0)
-                  TextButton(
-                    key: const ValueKey('desfazer'),
-                    onPressed: _gravando ? null : () => setState(_encher),
-                    child: const Text('Desfazer'),
-                  ),
-                FilledButton(
-                  key: const ValueKey('salvar'),
-                  onPressed: mudancas == 0 || _gravando ? null : _salvar,
-                  child: Text(
-                    mudancas > 1 ? 'Salvar $mudancas mudanças' : 'Salvar',
-                  ),
-                ),
-              ],
-            ),
+          FilledButton(
+            key: const ValueKey('salvar'),
+            onPressed: mudancas == 0 || _gravando ? null : _salvar,
+            child: Text(mudancas > 1 ? 'Salvar $mudancas mudanças' : 'Salvar'),
           ),
-        ),
+        ],
       ),
       body: SafeArea(
         top: false,

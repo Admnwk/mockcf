@@ -552,6 +552,58 @@ void jornadas() {
     expect(p.rotulo('posicao'), '1 / 45');
   });
 
+  testWidgets('o que se digita durante uma leitura não some', (t) async {
+    final p = await Prova.nova(t);
+    await p.abrirLinha(0);
+    var solta = Completer<void>();
+    p.nucleo.depois = (pedido) async {
+      if (pedido == 'registro' || pedido == 'parametros') await solta.future;
+    };
+    await p.tocar('viz-proximo');
+    await p.digitar('cidade', 'Olinda');
+    solta.complete();
+    await p.ateTexto('Fiquei neste');
+    expect(p.valor('cidade'), 'Olinda');
+    expect(p.rotulo('posicao'), '1 / 45');
+    await p.salvar();
+    expect((await p.procurar('')).first['cidade'], 'Olinda');
+    await p.voltar();
+    await p.ate('a lista', () => !p.existe('salvar'));
+
+    // nos parâmetros, a lista nova não entra por baixo do digitado: levaria a versão nova com o valor velho
+    await p.peloMenu('menu-parametros');
+    await p.ate('os parâmetros', () => p.existe('empresa_nome'));
+    final empresa = (await p.noBanco((b) => b.parametros()))
+        .firstWhere((x) => x.chave == 'empresa_nome');
+    await p.noBanco(
+      (b) => b.gravarParametros(
+        mudancas: [
+          Mudanca(chave: empresa.chave, valor: 'De outro', rev: empresa.rev),
+        ],
+      ),
+    );
+    await p.digitar('empresa_nome', 'Meu');
+    await p.tocar('salvar');
+    await p.ate('o conflito', () => p.existe('reler'));
+    solta = Completer<void>();
+    await p.tocar('reler');
+    await p.ate('a pergunta', () => p.existe('confirmar'));
+    await p.tocar('confirmar');
+    await p.ate('fechar a pergunta', () => !p.existe('confirmar'));
+    await p.digitar('empresa_nome', 'Meu de novo');
+    solta.complete();
+    await p.ateTexto('Não troquei');
+    expect(p.valor('empresa_nome'), 'Meu de novo');
+    await p.tocar('salvar');
+    await p.ate('o conflito', () => p.existe('reler'));
+    expect(
+      (await p.noBanco((b) => b.parametros()))
+          .firstWhere((x) => x.chave == 'empresa_nome')
+          .valor,
+      'De outro',
+    );
+  });
+
   testWidgets('sair com alteração pergunta', (t) async {
     final p = await Prova.nova(t);
     await p.abrirLinha(0);
