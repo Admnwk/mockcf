@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
   grid-column: span 2;
 }
 .do-cep {
-  margin-bottom: 14px;
+  margin: 6px 0 14px;
 }
 @media (max-width: 700px) {
   .campo {
