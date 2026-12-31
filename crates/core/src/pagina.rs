@@ -75,6 +75,20 @@ pub fn recortar(total: i64, por_pagina: i64, pedida: i64) -> Recorte {
     }
 }
 
+/// O primeiro e o ultimo numero de linha da pagina, contando do comeco da lista.
+pub fn faixa(pagina: i64, por_pagina: i64, itens: usize) -> (i64, i64) {
+    if itens == 0 {
+        return (0, 0);
+    }
+    let antes = (pagina - 1) * por_pagina;
+    (antes + 1, antes + itens as i64)
+}
+
+/// A pagina da lista onde fica o registro de numero `posicao`.
+pub fn da_posicao(posicao: i64, por_pagina: i64) -> i64 {
+    (posicao - 1).max(0) / por_pagina.max(1) + 1
+}
+
 pub(crate) fn rev_obrigatoria(rev: Option<i64>) -> Resultado<i64> {
     rev.ok_or_else(|| {
         Erro::invalido(
@@ -99,4 +113,18 @@ pub(crate) async fn vizinhos(
     )
     .push_bind(id);
     Ok(sql.build_query_as().fetch_one(con).await?)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn contas_da_pagina() {
+        assert_eq!(faixa(1, 20, 0), (0, 0));
+        assert_eq!(faixa(3, 20, 5), (41, 45));
+        assert_eq!(da_posicao(20, 20), 1);
+        assert_eq!(da_posicao(21, 20), 2);
+        assert_eq!(da_posicao(0, 20), 1);
+    }
 }
