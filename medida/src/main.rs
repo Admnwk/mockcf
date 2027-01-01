@@ -1,0 +1,191 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! `mockcf-medida medir`: mede e guarda o dado bruto. `mockcf-medida tabela`: mostra a tabela de um arquivo desses.
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::time::Duration;
+
+use clap::{Args, Parser, Subcommand};
+use mockcf_medida::relatorio::{Ambiente, Execucao, Executavel, tabela};
+use mockcf_medida::servidor::Programa;
+use mockcf_medida::testes::{Grupo, Medidas, Medidor};
+use mockcf_medida::{Falha, conferencia};
+
+#[derive(Debug, Parser)]
+#[command(version, about)]
+struct Opcoes {
+    #[command(subcommand)]
+    faz: Faz,
+}
+
+#[derive(Debug, Subcommand)]
+enum Faz {
+    /// Mede os dois servidores, intercalados, e uma copia do primeiro contra ele mesmo
+    Medir(Box<Medir>),
+    /// Mede a mesma coisa com o medidor e com o `oha`; sai com erro se nao baterem
+    Conferir(Conferir),
+    /// Mostra a tabela de um resultado guardado
+    Tabela { arquivo: PathBuf },
+}
+
+#[derive(Debug, Args)]
+struct Conferir {
+    /// O servidor em Rust
+    #[arg(long)]
+    rust: PathBuf,
+    /// O programa `oha`
+    #[arg(long)]
+    oha: PathBuf,
+}
+
+#[derive(Debug, Args)]
+struct Medir {
+    /// O servidor em Rust
+    #[arg(long)]
+    rust: PathBuf,
+    /// O servidor em Blood
+    #[arg(long)]
+    blood: PathBuf,
+    /// A tela montada, que o servidor em Blood le' de uma pasta
+    #[arg(long)]
+    tela: PathBuf,
+    /// Onde guardar o dado bruto
+    #[arg(long)]
+    saida: PathBuf,
+    /// O que medir; sem a opcao, tudo
+    #[arg(long, value_enum, value_delimiter = ',')]
+    grupos: Vec<Grupo>,
+    /// Quantos contatos no banco; `http`, `entrada` e `pessoas` usam so' o maior
+    #[arg(long, value_delimiter = ',', default_values_t = [1_000, 50_000])]
+    contatos: Vec<u32>,
+    #[arg(long, default_value_t = Medidas::default().rodadas)]
+    rodadas: u32,
+    /// Ensaio: tudo bem mais curto. Nao serve para publicar
+    #[arg(long)]
+    ensaio: bool,
+}
+
+fn main() -> ExitCode {
+    let feito = match Opcoes::parse().faz {
+        Faz::Medir(m) => medir(*m),
+        Faz::Conferir(c) => conferir(&c),
+        Faz::Tabela { arquivo } => mostrar(&arquivo),
+    };
+    match feito {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("mockcf-medida: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn mostrar(arquivo: &PathBuf) -> Result<(), Falha> {
+    let e: Execucao = serde_json::from_str(&std::fs::read_to_string(arquivo)?)?;
+    println!("{}", tabela(&e));
+    Ok(())
+}
+
+fn em_rust(exe: &Path) -> Result<Programa, Falha> {
+    Ok(Programa {
+        nome: "Rust".to_owned(),
+        exe: std::path::absolute(exe)?,
+        argumentos: vec!["--sem-janela".to_owned()],
+        banco: "mockcf.db".to_owned(),
+    })
+}
+
+/// Um pedido curto e um comprido: no curto pesa o programa que mede, e no comprido, o servidor.
+fn conferir(c: &Conferir) -> Result<(), Falha> {
+    let programas = [em_rust(&c.rust)?];
+    let pasta = tempfile::tempdir()?;
+    let mut medidor = Medidor::novo(&programas, Medidas::default(), pasta.path());
+    let mut batem = true;
+    for p in &programas {
+        let servidor = medidor.aberto(p, 1_000)?;
+        for rota in ["/contatos/500", "/contatos?q=90000"] {
+            let r = conferencia::conferir(&c.oha, &servidor.base, rota)?;
+            println!(
+                "{rota}: medidor {:.3} ms, oha {:.3} ms, {}",
+                r.nosso,
+                r.oha,
+                if r.bate() { "batem" } else { "NAO batem" }
+            );
+            batem &= r.bate();
+        }
+    }
+    if batem {
+        Ok(())
+    } else {
+        Err(Falha::Resposta(
+            "o medidor e o oha nao chegaram ao mesmo tempo".to_owned(),
+        ))
+    }
+}
+
+fn medir(m: Medir) -> Result<(), Falha> {
+    let rust = em_rust(&m.rust)?;
+    let blood = Programa {
+        nome: "Blood".to_owned(),
+        exe: std::path::absolute(&m.blood)?,
+        argumentos: vec![
+            "--tela".to_owned(),
+            std::path::absolute(&m.tela)?.display().to_string(),
+        ],
+        banco: "mockcf-blood.db".to_owned(),
+    };
+    let copia = Programa {
+        nome: "Rust de novo".to_owned(),
+        ..rust.clone()
+    };
+    let programas = [rust, blood, copia];
+    let mut medidas = Medidas {
+        rodadas: m.rodadas,
+        ..Medidas::default()
+    };
+    if m.ensaio {
+        medidas = Medidas {
+            pedidos: 50,
+            limite: Duration::from_secs(1),
+            juntos: Duration::from_secs(1),
+            juntos_aquecer: Duration::from_millis(300),
+            descanso: Duration::from_secs(1),
+            lote: 200,
+            ..medidas
+        };
+    }
+    let pasta = tempfile::tempdir()?;
+    let executaveis = programas
+        .iter()
+        .map(Executavel::de)
+        .collect::<Result<_, _>>()?;
+    let grupos = if m.grupos.is_empty() {
+        vec![Grupo::Http, Grupo::Leitura, Grupo::Entrada, Grupo::Pessoas]
+    } else {
+        m.grupos
+    };
+    let maior = m.contatos.iter().copied().max().unwrap_or(50_000);
+    let mut medidor = Medidor::novo(&programas, medidas, pasta.path());
+    for grupo in grupos {
+        if grupo == Grupo::Leitura {
+            for n in &m.contatos {
+                medidor.rodar(grupo, *n)?;
+            }
+        } else {
+            medidor.rodar(grupo, maior)?;
+        }
+    }
+    let execucao = Execucao {
+        ambiente: Ambiente::daqui(pasta.path())?,
+        executaveis,
+        medidas,
+        linhas: medidor.linhas,
+        anulados: medidor.anulados,
+    };
+    std::fs::write(&m.saida, serde_json::to_string_pretty(&execucao)?)?;
+    println!("{}", tabela(&execucao));
+    Ok(())
+}

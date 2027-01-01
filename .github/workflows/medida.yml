@@ -1,0 +1,171 @@
+name: medida
+
+# O benchmark de docs/METODOLOGIA.md. Mexeu no medidor: testes e um ensaio curto. Disparado a mao: a medida que vale, com o dado
+# bruto guardado. Os dois servidores saem daqui mesmo, do mesmo commit e com as mesmas opcoes.
+
+on:
+  push:
+    branches-ignore: ["dependabot/**"]
+    paths: ["medida/**", ".github/workflows/medida.yml"]
+  pull_request:
+    paths: ["medida/**", ".github/workflows/medida.yml"]
+  workflow_dispatch:
+    inputs:
+      rodadas:
+        description: Quantas rodadas de cada
+        default: "10"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  BLOOD: 0.0.30
+  BLOOD_TOOLCHAIN: local
+  # o mesmo processador-alvo nos dois: o Blood ja' sai assim, o Rust sairia para qualquer um
+  BLOOD_CPU: x86-64-v3
+  OHA: 1.17.0
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: medida
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: medida
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  montar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            pacote: linux-x86_64.tar.gz
+            sha256: 634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab
+            rustflags: -C target-cpu=x86-64-v3
+          - os: windows-latest
+            pacote: windows-x86_64.zip
+            sha256: cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec
+            rustflags: -C target-cpu=x86-64-v3 -C target-feature=+crt-static
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Montar a tela
+        working-directory: web
+        run: pnpm install --frozen-lockfile && pnpm build
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            medida
+      - name: O servidor em Rust e o medidor
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
+        run: |
+          cargo build --release --locked -p mockcf
+          cargo build --release --locked --manifest-path medida/Cargo.toml
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        if: runner.os == 'Windows'
+      - name: Baixar o Blood
+        run: |
+          arquivo="blood-${BLOOD}-${{ matrix.pacote }}"
+          curl -sSfL -o "$arquivo" "https://github.com/anomalyco/blood/releases/download/v${BLOOD}/$arquivo"
+          echo "${{ matrix.sha256 }}  $arquivo" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/blood"
+          case "$arquivo" in
+            *.zip) 7z x -y -o"$RUNNER_TEMP/blood" "$arquivo" > /dev/null ;;
+            *) tar -xzf "$arquivo" -C "$RUNNER_TEMP/blood" ;;
+          esac
+          programa="$(find "$RUNNER_TEMP/blood" -type f \( -name blood -o -name blood.exe \) | head -1)"
+          test -n "$programa"
+          dirname "$programa" >> "$GITHUB_PATH"
+      - name: O servidor em Blood
+        working-directory: blood
+        run: blood build mockcf.main --release --opt 3 --lto thin -o ../mockcf-blood.exe
+      - name: Juntar
+        run: |
+          mkdir pronto
+          for p in target/release/mockcf medida/target/release/mockcf-medida; do
+            if [ -f "$p.exe" ]; then cp "$p.exe" pronto/; else cp "$p" "pronto/$(basename "$p").exe"; fi
+          done
+          cp mockcf-blood.exe pronto/
+          cp -r web/dist pronto/tela
+          { rustc --version; blood --version; echo "RUSTFLAGS: ${{ matrix.rustflags }}"; echo "commit: $GITHUB_SHA"; } | tee pronto/versoes.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pronto-${{ runner.os }}
+          path: pronto
+          if-no-files-found: error
+
+  medir:
+    needs: montar
+    strategy:
+      fail-fast: false
+      # cada grupo numa maquina so' dele: nada roda junto com a medida
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        grupo: [http, leitura, entrada, pessoas]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pronto-${{ runner.os }}
+      - run: chmod +x ./*.exe
+      - name: O medidor contra o oha
+        if: matrix.grupo == 'leitura'
+        run: |
+          case "$RUNNER_OS" in
+            Windows) nome=oha-windows-amd64.exe; soma=3971644690672523c5d998874bef397cbc5d800cb1ba7164882eb7fe8f6027ac ;;
+            *) nome=oha-linux-amd64; soma=85c6eb98066b8c8bd513b2dd96fafd8f9863249ea653606bae1ca2e3a75c43d2 ;;
+          esac
+          curl -sSfL -o oha.exe "https://github.com/hatoo/oha/releases/download/v${OHA}/$nome"
+          echo "$soma  oha.exe" | sha256sum -c -
+          chmod +x oha.exe
+          ./mockcf-medida.exe conferir --rust ./mockcf.exe --oha ./oha.exe
+      - name: Medir
+        env:
+          RODADAS: ${{ inputs.rodadas || '2' }}
+          ENSAIO: ${{ github.event_name != 'workflow_dispatch' && '--ensaio' || '' }}
+        run: |
+          cat versoes.txt
+          # shellcheck disable=SC2086
+          ./mockcf-medida.exe medir --rust ./mockcf.exe --blood ./mockcf-blood.exe --tela ./tela \
+            --grupos ${{ matrix.grupo }} --rodadas "$RODADAS" $ENSAIO --saida resultado.json | tee tabela.md
+          cat tabela.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultado-${{ runner.os }}-${{ matrix.grupo }}
+          path: |
+            resultado.json
+            tabela.md
+            versoes.txt
+          if-no-files-found: error

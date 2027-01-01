@@ -1,0 +1,256 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! O que se guarda de uma execucao e a tabela que sai dela.
+
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use sysinfo::{Disks, System};
+
+use crate::Falha;
+use crate::conta::{Faixa, Veredito, comparar};
+use crate::servidor::Programa;
+use crate::testes::{Anulado, Linha, Medidas};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Ambiente {
+    pub sistema: String,
+    pub processador: String,
+    pub nucleos: usize,
+    pub memoria_gb: u64,
+    pub disco: String,
+}
+
+impl Ambiente {
+    pub fn daqui(pasta: &Path) -> Result<Self, Falha> {
+        let s = System::new_all()?;
+        let disco = Disks::new_with_refreshed_list()?
+            .iter()
+            .filter(|d| pasta.starts_with(d.mount_point()))
+            .max_by_key(|d| d.mount_point().as_os_str().len())
+            .map(|d| format!("{} {}", d.kind(), d.file_system().to_string_lossy()));
+        let nao_sei = || "nao sei".to_owned();
+        Ok(Self {
+            sistema: System::long_os_version()?,
+            processador: s
+                .cpus()
+                .first()
+                .map_or_else(nao_sei, |c| c.brand().trim().to_owned()),
+            nucleos: s.cpus().len(),
+            memoria_gb: (s.total_memory() + (1 << 29)) >> 30,
+            disco: disco.unwrap_or_else(nao_sei),
+        })
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Executavel {
+    pub nome: String,
+    pub sha256: String,
+    pub bytes: u64,
+}
+
+impl Executavel {
+    pub fn de(p: &Programa) -> Result<Self, Falha> {
+        let conteudo = std::fs::read(&p.exe)?;
+        let sha256 = Sha256::digest(&conteudo)
+            .iter()
+            .fold(String::new(), |mut s, b| {
+                // escrever numa String nao falha
+                let _ = write!(s, "{b:02x}");
+                s
+            });
+        Ok(Self {
+            nome: p.nome.clone(),
+            sha256,
+            bytes: conteudo.len() as u64,
+        })
+    }
+}
+
+/// O arquivo bruto de uma execucao.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Execucao {
+    pub ambiente: Ambiente,
+    pub executaveis: Vec<Executavel>,
+    pub medidas: Medidas,
+    pub linhas: Vec<Linha>,
+    pub anulados: Vec<Anulado>,
+}
+
+/// O maior e' melhor so' nesta; nas outras (tempo, memoria, disco), o menor.
+const MAIOR_GANHA: &str = "pedidos por segundo";
+
+/// A tabela em Markdown. Os tres primeiros executaveis sao os dois comparados e a copia do primeiro, que serve de prova de
+/// ruido; sem a copia, a tabela sai dizendo que a prova nao foi feita.
+#[must_use]
+pub fn tabela(e: &Execucao) -> String {
+    let nomes: Vec<&str> = e.executaveis.iter().map(|x| x.nome.as_str()).collect();
+    let (Some(a), Some(b)) = (nomes.first(), nomes.get(1)) else {
+        return "Falta programa para comparar.\n".to_owned();
+    };
+    let mut vistos = BTreeSet::new();
+    let ordem: Vec<(&str, &str)> = e
+        .linhas
+        .iter()
+        .map(|l| (l.teste.as_str(), l.medida.as_str()))
+        .filter(|t| vistos.insert(*t))
+        .collect();
+    let mut s = format!("| teste | medida | {a} | {b} | resultado |\n|---|---|---:|---:|---|\n");
+    for (teste, medida) in ordem {
+        let faixa = |programa: &str| {
+            let v: Vec<f64> = e
+                .linhas
+                .iter()
+                .filter(|l| l.teste == teste && l.medida == medida && l.programa == programa)
+                .map(|l| l.valor)
+                .collect();
+            Faixa::de(&v)
+        };
+        let menor = medida != MAIOR_GANHA;
+        let (fa, fb) = (faixa(a), faixa(b));
+        let anulado = e.anulados.iter().find(|x| x.teste == teste);
+        let ruido = nomes
+            .get(2)
+            .and_then(|c| faixa(c))
+            .zip(fa)
+            .map(|(c, a)| comparar(a, c, menor));
+        let resultado = match (anulado, fa.zip(fb), ruido) {
+            (Some(x), _, _) => format!("anulado: {}", x.motivo.replace('|', "/")),
+            (_, None, _) => "faltou medida".to_owned(),
+            (_, _, Some(Veredito::Primeiro(v) | Veredito::Segundo(v))) => {
+                format!("não vale: {a} contra ele mesmo deu {}x", numero(v))
+            }
+            (_, Some((fa, fb)), r) => {
+                let sem_prova = if r.is_none() {
+                    " (sem prova de ruído)"
+                } else {
+                    ""
+                };
+                match comparar(fa, fb, menor) {
+                    Veredito::Empate => format!("empate{sem_prova}"),
+                    Veredito::Primeiro(v) => format!("**{a}**, {}x{sem_prova}", numero(v)),
+                    Veredito::Segundo(v) => format!("**{b}**, {}x{sem_prova}", numero(v)),
+                }
+            }
+        };
+        let _ = writeln!(
+            s,
+            "| {teste} | {medida} | {} | {} | {resultado} |",
+            texto(fa),
+            texto(fb)
+        );
+    }
+    for x in e
+        .anulados
+        .iter()
+        .filter(|x| !vistos.iter().any(|(t, _)| *t == x.teste))
+    {
+        let _ = writeln!(
+            s,
+            "| {} | | | | anulado: {} |",
+            x.teste,
+            x.motivo.replace('|', "/")
+        );
+    }
+    s
+}
+
+fn texto(f: Option<Faixa>) -> String {
+    f.map_or_else(String::new, |f| {
+        format!(
+            "{} ({} a {})",
+            numero(f.mediana),
+            numero(f.menor),
+            numero(f.maior)
+        )
+    })
+}
+
+/// Com virgula, e tantas casas quantas dizem alguma coisa.
+fn numero(v: f64) -> String {
+    let casas = match v.abs() {
+        x if x >= 100.0 => 0,
+        x if x >= 10.0 => 1,
+        x if x >= 1.0 => 2,
+        _ => 3,
+    };
+    format!("{v:.casas$}").replace('.', ",")
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn execucao(valores: &[(&str, f64)], anulados: Vec<Anulado>) -> Execucao {
+        let linhas = valores
+            .iter()
+            .flat_map(|(programa, v)| {
+                (1..=10).map(move |rodada| Linha {
+                    teste: "lista".to_owned(),
+                    medida: "p50 (ms)".to_owned(),
+                    programa: (*programa).to_owned(),
+                    rodada,
+                    valor: *v + f64::from(rodada) / 1000.0,
+                    pedidos: 300,
+                })
+            })
+            .collect();
+        Execucao {
+            ambiente: Ambiente {
+                sistema: String::new(),
+                processador: String::new(),
+                nucleos: 1,
+                memoria_gb: 1,
+                disco: String::new(),
+            },
+            executaveis: valores
+                .iter()
+                .map(|(n, _)| Executavel {
+                    nome: (*n).to_owned(),
+                    sha256: String::new(),
+                    bytes: 0,
+                })
+                .collect(),
+            medidas: Medidas::default(),
+            linhas,
+            anulados,
+        }
+    }
+
+    #[test]
+    fn a_tabela_diz_quem_ganhou_e_quando_nao_vale() {
+        let ganhou = tabela(&execucao(
+            &[("Rust", 2.0), ("Blood", 1.0), ("Rust de novo", 2.0)],
+            vec![],
+        ));
+        assert!(ganhou.contains("**Blood**, 1,99x |"), "{ganhou}");
+        let ruido = tabela(&execucao(
+            &[("Rust", 2.0), ("Blood", 1.0), ("Rust de novo", 3.0)],
+            vec![],
+        ));
+        assert!(
+            ruido.contains("não vale: Rust contra ele mesmo deu 1,50x"),
+            "{ruido}"
+        );
+        let sem = tabela(&execucao(&[("Rust", 2.0), ("Blood", 1.0)], vec![]));
+        assert!(sem.contains("(sem prova de ruído)"), "{sem}");
+        let fora = Anulado {
+            teste: "lista".to_owned(),
+            motivo: "status 500".to_owned(),
+        };
+        let anulado = tabela(&execucao(
+            &[("Rust", 2.0), ("Blood", 1.0), ("Rust de novo", 2.0)],
+            vec![fora],
+        ));
+        assert!(
+            anulado.contains("anulado: status 500") && !anulado.contains("**Blood**"),
+            "{anulado}"
+        );
+    }
+}
