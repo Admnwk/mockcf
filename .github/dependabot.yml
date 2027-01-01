@@ -8,10 +8,6 @@ updates:
       cargo:
         patterns: ["*"]
         update-types: [minor, patch]
-    ignore:
-      # na 0.9.2 o servidor demora ate' os 5 s da tolerancia para parar: o teste do contrato foi de 4 para mais de 20 s
-      - dependency-name: axum-server
-        versions: ["0.9.x"]
   - package-ecosystem: cargo
     directory: /gpui
     schedule:
