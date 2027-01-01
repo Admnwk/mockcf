@@ -28,7 +28,8 @@
                 "obrigatorio": true,
                 "maximo": 120,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "telefone",
@@ -40,7 +41,8 @@
                 "obrigatorio": false,
                 "maximo": null,
                 "ajuda": "DDD e número.",
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "categoria_id",
@@ -52,7 +54,8 @@
                 "obrigatorio": false,
                 "maximo": null,
                 "ajuda": "Digite para procurar ou criar uma nova.",
-                "relacao": "categorias"
+                "relacao": "categorias",
+                "opcoes": []
               },
               {
                 "nome": "ativo",
@@ -64,7 +67,8 @@
                 "obrigatorio": false,
                 "maximo": null,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "cep",
@@ -76,7 +80,8 @@
                 "obrigatorio": false,
                 "maximo": null,
                 "ajuda": "Preenche o endereço. Experimente 13015-000.",
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "logradouro",
@@ -88,7 +93,8 @@
                 "obrigatorio": false,
                 "maximo": 120,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "bairro",
@@ -100,7 +106,8 @@
                 "obrigatorio": false,
                 "maximo": 120,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "cidade",
@@ -112,7 +119,8 @@
                 "obrigatorio": false,
                 "maximo": 120,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "uf",
@@ -124,7 +132,8 @@
                 "obrigatorio": false,
                 "maximo": 2,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               }
             ]
           },
@@ -147,7 +156,8 @@
                 "obrigatorio": true,
                 "maximo": 60,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "cor",
@@ -159,7 +169,14 @@
                 "obrigatorio": false,
                 "maximo": null,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": [
+                  {"valor": "acento", "rotulo": "Azul"},
+                  {"valor": "marca", "rotulo": "Laranja"},
+                  {"valor": "ok", "rotulo": "Verde"},
+                  {"valor": "alerta", "rotulo": "Amarelo"},
+                  {"valor": "ruim", "rotulo": "Vermelho"}
+                ]
               },
               {
                 "nome": "ativa",
@@ -171,7 +188,8 @@
                 "obrigatorio": false,
                 "maximo": null,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               },
               {
                 "nome": "uso",
@@ -183,7 +201,8 @@
                 "obrigatorio": false,
                 "maximo": null,
                 "ajuda": null,
-                "relacao": null
+                "relacao": null,
+                "opcoes": []
               }
             ]
           }

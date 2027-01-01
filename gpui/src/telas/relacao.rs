@@ -52,7 +52,7 @@ struct Opcoes {
     servicos: Servicos,
     dona: WeakEntity<Relacao>,
     vez: Rc<Cell<u64>>,
-    so_ativas: bool,
+    so_ativos: bool,
 }
 
 impl SearchableListDelegate for Opcoes {
@@ -89,7 +89,7 @@ impl SearchableListDelegate for Opcoes {
             self.dona.clone(),
             vez,
             q.to_owned(),
-            self.so_ativas,
+            self.so_ativos,
             window,
             cx,
         )
@@ -136,7 +136,7 @@ impl Relacao {
             servicos: servicos.clone(),
             dona: cx.weak_entity(),
             vez: vez.clone(),
-            so_ativas: cria,
+            so_ativos: cria,
         };
         let inicial = opcoes.escolhida.iter().map(|_| IndexPath::new(0)).collect();
         let estado = cx.new(|cx| ComboboxState::new(opcoes, inicial, window, cx).searchable(true));
@@ -198,7 +198,7 @@ impl Relacao {
             servicos: self.servicos.clone(),
             dona: cx.weak_entity(),
             vez: self.vez.clone(),
-            so_ativas: self.cria,
+            so_ativos: self.cria,
         };
         self.estado
             .update(cx, |e, cx| e.set_items(opcoes, window, cx));
@@ -209,13 +209,13 @@ impl Relacao {
         dona: WeakEntity<Self>,
         contador: Rc<Cell<u64>>,
         q: String,
-        so_ativas: bool,
+        so_ativos: bool,
         window: &mut Window,
         cx: &mut App,
     ) -> Task<()> {
         let vez = contador.get() + 1;
         contador.set(vez);
-        let pedido = servicos.categorias(q.clone(), so_ativas);
+        let pedido = servicos.categorias(q.clone(), so_ativos);
         window.spawn(cx, async move |cx| {
             let r = pedido.await;
             na_tela(dona.update_in(cx, |this, window, cx| {

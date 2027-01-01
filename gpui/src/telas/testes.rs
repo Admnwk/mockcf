@@ -807,7 +807,7 @@ fn a_categoria_desativada_continua_no_filtro(cx: &mut TestAppContext) {
     let mut p = Prova::nova(cx);
     let f = categoria::Filtro {
         q: "parceiro".to_owned(),
-        so_ativas: false,
+        so_ativos: false,
     };
     let c = tokio()
         .block_on(categoria::listar(&p.banco, &f, 10, 1))

@@ -13,9 +13,6 @@ import '../ponte/api.dart';
 import '../registro.dart';
 import '../tema.dart';
 
-/// O tamanho que o núcleo aceita num parâmetro de texto.
-const _textoMaximo = 60;
-
 /// Os parâmetros do sistema, agrupados por guia. Gravam juntos ou não gravam.
 class Parametros extends StatefulWidget {
   const Parametros({
@@ -304,7 +301,7 @@ class ParametrosState extends State<Parametros> {
               readOnly: _gravando,
               decoration: InputDecoration(
                 hintText: p.padrao,
-                errorText: passou(_valores[p.chave]!, _textoMaximo),
+                errorText: passou(_valores[p.chave]!, p.maximo),
                 errorMaxLines: 3,
               ),
               onChanged: (v) => _mudar(p, v),

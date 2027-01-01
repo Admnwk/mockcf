@@ -72,9 +72,6 @@ import { aindaSalvando, confirmar, haDialogo } from "@/componentes/confirmar";
 import { falhaDosParametros, parametros, relerParametros, trocarParametros } from "@/estado";
 import { chaveBusca, passou } from "@/regras";
 
-/** O tamanho que o programa aceita num parâmetro de texto. */
-const TEXTO_MAXIMO = 60;
-
 const rota = useRoute();
 const roteador = useRouter();
 
@@ -103,7 +100,7 @@ const mudancas = computed<Mudanca[]>(() =>
 const rotuloSalvar = computed(() => (mudancas.value.length > 1 ? `Salvar ${mudancas.value.length} mudanças` : "Salvar"));
 
 function naoCabe(p: Parametro): string {
-  return passou(valores.value[p.chave] ?? p.valor, TEXTO_MAXIMO);
+  return passou(valores.value[p.chave] ?? p.valor, p.maximo);
 }
 
 function encher(): void {

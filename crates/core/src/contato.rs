@@ -39,12 +39,21 @@ pub struct Contato {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ContatoEntrada))]
 #[serde(deny_unknown_fields)]
 pub struct Entrada {
+    /// O tamanho, aqui e nos outros textos, conta o texto limpo, sem o espaco das pontas.
+    #[cfg_attr(feature = "openapi", schema(min_length = 2, max_length = 120))]
     pub nome: String,
+    /// Vazio, ou DDD e numero, com ou sem pontuacao.
     pub telefone: String,
+    /// Vazio, ou 8 digitos, com ou sem pontuacao.
     pub cep: String,
+    #[cfg_attr(feature = "openapi", schema(max_length = 120))]
     pub logradouro: String,
+    #[cfg_attr(feature = "openapi", schema(max_length = 120))]
     pub bairro: String,
+    #[cfg_attr(feature = "openapi", schema(max_length = 120))]
     pub cidade: String,
+    /// Vazia, ou a sigla de um estado.
+    #[cfg_attr(feature = "openapi", schema(max_length = 2))]
     pub uf: String,
     // com `deserialize_with` o serde deixa de tratar o campo ausente como `None`
     #[serde(deserialize_with = "Option::deserialize")]
@@ -53,6 +62,7 @@ pub struct Entrada {
     pub ativo: bool,
     /// So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'
     /// criado; com outros dados, o pedido e' recusado.
+    #[cfg_attr(feature = "openapi", schema(min_length = 8, max_length = 64))]
     pub chave: Option<String>,
     /// So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo.
     pub rev: Option<i64>,

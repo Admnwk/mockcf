@@ -528,8 +528,8 @@ mod testes {
         }
     }
 
-    /// Um servidor que responde sempre o mesmo erro 404, com os numeros dados, um por pedido.
-    fn servidor(numeros: &'static [&'static str]) -> String {
+    /// Um servidor que responde sempre o mesmo erro 404, com o codigo e os numeros dados, um por pedido.
+    fn servidor(codigo: &'static str, numeros: &'static [&'static str]) -> String {
         let ouvinte = TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", ouvinte.local_addr().unwrap());
         std::thread::spawn(move || {
@@ -541,7 +541,8 @@ mod testes {
                     c.read_exact(&mut b).unwrap();
                     lido.push(b[0]);
                 }
-                let erro = json!({"codigo": "x", "mensagem": "Nada.", "campo": null, "id": numero});
+                let erro =
+                    json!({"codigo": codigo, "mensagem": "Nada.", "campo": null, "id": numero});
                 let corpo = json!({ "erro": erro }).to_string();
                 let mut r = format!(
                     "HTTP/1.1 404 Not Found\r\nconnection: close\r\ncontent-length: {}\r\n",
@@ -560,19 +561,28 @@ mod testes {
         base
     }
 
+    fn cenario(passos: usize) -> Cenario {
+        let passo = json!({"faz": "pede", "pede": "GET /nada", "status": 404});
+        serde_json::from_value(json!({"nome": "nada", "passos": vec![passo; passos]})).unwrap()
+    }
+
+    #[test]
+    fn codigo_de_erro_fora_da_lista_e_recusado() {
+        let mut e = executor(&servidor("nao_encontrado", &["a1"])).unwrap();
+        e.rodar(&cenario(1)).unwrap();
+        let mut e = executor(&servidor("inventado", &["a1"])).unwrap();
+        assert!(e.rodar(&cenario(1)).is_err());
+    }
+
     #[test]
     fn numero_de_pedido_repetido_e_recusado_tambem_entre_cenarios() {
-        let cenario = |passos: usize| -> Cenario {
-            let passo = json!({"faz": "pede", "pede": "GET /nada", "status": 404});
-            serde_json::from_value(json!({"nome": "nada", "passos": vec![passo; passos]})).unwrap()
-        };
         let repetido = |r: Result<(), FalhaContrato>| {
             r.is_err_and(|e| e.to_string().contains("ja' foi de outro pedido"))
         };
-        let mut e = executor(&servidor(&["a1", "a2", "a1"])).unwrap();
+        let mut e = executor(&servidor("nao_encontrado", &["a1", "a2", "a1"])).unwrap();
         e.rodar(&cenario(2)).unwrap();
         assert!(repetido(e.rodar(&cenario(1))));
-        let mut e = executor(&servidor(&["a1", "a1"])).unwrap();
+        let mut e = executor(&servidor("nao_encontrado", &["a1", "a1"])).unwrap();
         assert!(repetido(e.rodar(&cenario(2))));
     }
 

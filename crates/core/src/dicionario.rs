@@ -6,6 +6,7 @@
 
 use serde::Serialize;
 
+use crate::parametro::Opcao;
 use crate::{categoria, contato};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -38,6 +39,8 @@ pub struct Campo {
     pub maximo: Option<usize>,
     pub ajuda: Option<&'static str>,
     pub relacao: Option<&'static str>,
+    /// Os valores que o campo aceita, com o nome que a pessoa le, na ordem de mostrar. Vazio: o campo nao e' de escolha.
+    pub opcoes: Vec<Opcao>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -80,7 +83,15 @@ const fn campo(
         maximo: None,
         ajuda: None,
         relacao: None,
+        opcoes: Vec::new(),
     }
+}
+
+fn cores() -> Vec<Opcao> {
+    categoria::CORES
+        .iter()
+        .map(|(_, valor, rotulo)| Opcao::nova(valor, rotulo))
+        .collect()
 }
 
 pub fn cadastros() -> Vec<Cadastro> {
@@ -159,6 +170,7 @@ pub fn cadastros() -> Vec<Cadastro> {
                 },
                 Campo {
                     na_lista: true,
+                    opcoes: cores(),
                     ..campo("cor", "Cor da etiqueta", "Identificação", TipoCampo::Cor)
                 },
                 campo("ativa", "Ativa", "Identificação", TipoCampo::Liga),
@@ -179,5 +191,12 @@ mod testes {
     #[test]
     fn par_da_relacao_troca_o_fim_do_nome() {
         assert_eq!(par_da_relacao("categoria_id", "nome"), "categoria_nome");
+    }
+
+    #[test]
+    fn o_valor_de_cada_cor_e_o_que_a_api_le() {
+        for (cor, valor, _) in categoria::CORES {
+            assert_eq!(serde_json::to_value(cor).unwrap(), valor);
+        }
     }
 }

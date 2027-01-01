@@ -453,8 +453,11 @@ class _Rodape extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Cores.de(context);
-    final antes = (dados.pagina - 1) * dados.porPagina;
-    final de = itens == 0 ? 0 : antes + 1;
+    final (de, ate) = nucleo.faixa(
+      pagina: dados.pagina,
+      porPagina: dados.porPagina,
+      itens: itens,
+    );
     Widget seta(String id, IconData icone, String rotulo, int para) {
       final fora = para < 1 || para > dados.paginas || para == dados.pagina;
       return IconButton(
@@ -483,7 +486,7 @@ class _Rodape extends StatelessWidget {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  '$de–${itens == 0 ? 0 : antes + itens} de ${dados.total}',
+                  '$de–$ate de ${dados.total}',
                   key: const ValueKey('faixa'),
                   textAlign: TextAlign.center,
                 ),

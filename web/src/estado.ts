@@ -1,5 +1,5 @@
 import { Dark } from "quasar";
-import { computed, reactive, readonly, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { pedir, textoDoErro, type Cadastro, type Parametro } from "@/api/cliente";
 
 const CHAVE_TEMA = "mockcf.tema";
@@ -19,6 +19,9 @@ function valor(chave: string): string {
 export function cadastro(nome: string): Cadastro | undefined {
   return dados.cadastros.find((c) => c.nome === nome);
 }
+
+/** As cores que uma etiqueta pode ter, na ordem de mostrar. A primeira é a de quem não escolheu. */
+export const cores = computed(() => dados.cadastros.flatMap((c) => c.campos.filter((x) => x.tipo === "cor").flatMap((x) => x.opcoes)));
 
 /** Lê uma vez o que toda tela usa. Se falhar, a próxima chamada tenta de novo. */
 export function carregar(): Promise<void> {
@@ -64,7 +67,6 @@ export const tema = computed<"claro" | "escuro">(() => {
   const t = escolhido.value ?? valor("tema_padrao");
   return t === "claro" ? "claro" : "escuro";
 });
-export const temaEscolhido = readonly(escolhido);
 
 function aplicarTema(): void {
   document.documentElement.dataset.tema = tema.value;

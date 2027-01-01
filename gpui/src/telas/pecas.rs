@@ -12,7 +12,7 @@ use gpui_kit::{
     App, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
     SharedString, Stateful, Styled as _, Window, div, px,
 };
-use mockcf_core::categoria::Cor;
+use mockcf_core::categoria::{CORES, Cor};
 use mockcf_core::dicionario::{Campo, TipoCampo};
 use serde_json::Value;
 use std::cell::Cell;
@@ -22,19 +22,15 @@ use super::tema::tema;
 use crate::regras;
 use crate::servicos::{Ajustes, Falha, Registro};
 
-pub(super) const CORES: [(Cor, &str); 5] = [
-    (Cor::Acento, "Azul"),
-    (Cor::Marca, "Laranja"),
-    (Cor::Ok, "Verde"),
-    (Cor::Alerta, "Amarelo"),
-    (Cor::Ruim, "Vermelho"),
-];
-
-pub(super) fn ler_cor(v: &Value) -> Option<Cor> {
+fn cor_e_rotulo(v: &Value) -> Option<(Cor, &'static str)> {
     CORES
         .into_iter()
-        .map(|(c, _)| c)
-        .find(|c| serde_json::to_value(c).is_ok_and(|x| x == *v))
+        .find(|(_, valor, _)| v == valor)
+        .map(|(cor, _, rotulo)| (cor, rotulo))
+}
+
+pub(super) fn ler_cor(v: &Value) -> Option<Cor> {
+    cor_e_rotulo(v).map(|(cor, _)| cor)
 }
 
 /// O valor como a pessoa le. O que nao tem texto vira vazio.
@@ -51,9 +47,7 @@ pub(super) fn em_texto(campo: &Campo, r: &Registro, a: &Ajustes) -> String {
     match campo.tipo {
         TipoCampo::Telefone if a.mascara_telefone => regras::formatar_telefone(&s),
         TipoCampo::Cep => regras::formatar_cep(&s),
-        TipoCampo::Cor => ler_cor(v)
-            .and_then(|c| CORES.into_iter().find(|(x, _)| *x == c))
-            .map_or(s, |(_, rotulo)| rotulo.to_owned()),
+        TipoCampo::Cor => cor_e_rotulo(v).map_or(s, |(_, rotulo)| rotulo.to_owned()),
         _ => s,
     }
 }

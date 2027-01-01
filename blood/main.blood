@@ -81,8 +81,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
     provide { std.sys.Host } {
         let chamado = if std.sys.Env.arg0_bytes() is .Some(b) { b.to_str() ?? "" } else { "" }
         let casa = pasta_do_programa(chamado)
-        if casa is .None && o.dados is .None {
-            recado("nao sei em que pasta o programa esta'. Diga onde fica o banco com --dados PASTA")
+        // as duas: com uma so', a outra sairia calada da pasta atual
+        if casa is .None && (o.dados is .None || o.tela is .None) {
+            recado("nao sei em que pasta o programa esta'. Diga onde fica o banco, com --dados PASTA, e a tela, com --tela PASTA")
             return 2
         }
         let base = casa ?? "."
@@ -108,6 +109,6 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
                 1
             },
             _ => ?,
-        } } catch { e => { recado("nao consegui abrir o banco ($e)"); 1 } }
+        } } catch { e => { recado("nao consegui abrir o banco ${copias.banco} ($e)"); 1 } }
     }
 }

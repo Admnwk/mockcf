@@ -37,11 +37,16 @@
           {
             "name": "por_pagina",
             "in": "query",
-            "description": "10, 20 ou 50. Sem ele, vale o parametro `por_pagina`.",
             "required": false,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "description": "Sem ele, vale o parametro `por_pagina`.",
+              "enum": [
+                10,
+                20,
+                50
+              ]
             }
           },
           {
@@ -51,7 +56,8 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             }
           }
         ],
@@ -66,6 +72,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -109,6 +126,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -146,6 +174,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -191,6 +230,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -228,6 +278,17 @@
         "responses": {
           "204": {},
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -281,6 +342,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -317,6 +389,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -362,11 +445,16 @@
           {
             "name": "por_pagina",
             "in": "query",
-            "description": "10, 20 ou 50. Sem ele, vale o parametro `por_pagina`.",
             "required": false,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "description": "Sem ele, vale o parametro `por_pagina`.",
+              "enum": [
+                10,
+                20,
+                50
+              ]
             }
           },
           {
@@ -376,7 +464,8 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             }
           }
         ],
@@ -391,6 +480,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -434,6 +534,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -471,6 +582,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -516,6 +638,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -553,6 +686,17 @@
         "responses": {
           "204": {},
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -615,6 +759,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -642,6 +797,26 @@
                 }
               }
             }
+          },
+          "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
           }
         }
       }
@@ -659,6 +834,26 @@
                   "items": {
                     "$ref": "#/components/schemas/Parametro"
                   }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
                 }
               }
             }
@@ -695,6 +890,17 @@
             }
           },
           "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
             "content": {
               "application/json": {
                 "schema": {
@@ -719,6 +925,26 @@
                 }
               }
             }
+          },
+          "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
           }
         }
       }
@@ -733,6 +959,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
                 }
               }
             }
@@ -802,7 +1048,8 @@
           "tipo",
           "na_lista",
           "na_ficha",
-          "obrigatorio"
+          "obrigatorio",
+          "opcoes"
         ],
         "properties": {
           "ajuda": {
@@ -832,6 +1079,13 @@
           },
           "obrigatorio": {
             "type": "boolean"
+          },
+          "opcoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Opcao"
+            },
+            "description": "Os valores que o campo aceita, com o nome que a pessoa le, na ordem de mostrar. Vazio: o campo nao e' de escolha."
           },
           "relacao": {
             "type": [
@@ -899,13 +1153,18 @@
               "string",
               "null"
             ],
-            "description": "So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'\ncriado; com outros dados, o pedido e' recusado."
+            "description": "So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'\ncriado; com outros dados, o pedido e' recusado.",
+            "maxLength": 64,
+            "minLength": 8
           },
           "cor": {
             "$ref": "#/components/schemas/Cor"
           },
           "nome": {
-            "type": "string"
+            "type": "string",
+            "description": "O tamanho conta o texto limpo, sem o espaco das pontas.",
+            "maxLength": 60,
+            "minLength": 2
           },
           "rev": {
             "type": [
@@ -1039,7 +1298,8 @@
             "type": "boolean"
           },
           "bairro": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120
           },
           "categoria_id": {
             "type": [
@@ -1049,23 +1309,31 @@
             "format": "int64"
           },
           "cep": {
-            "type": "string"
+            "type": "string",
+            "description": "Vazio, ou 8 digitos, com ou sem pontuacao."
           },
           "chave": {
             "type": [
               "string",
               "null"
             ],
-            "description": "So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'\ncriado; com outros dados, o pedido e' recusado."
+            "description": "So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'\ncriado; com outros dados, o pedido e' recusado.",
+            "maxLength": 64,
+            "minLength": 8
           },
           "cidade": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120
           },
           "logradouro": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120
           },
           "nome": {
-            "type": "string"
+            "type": "string",
+            "description": "O tamanho, aqui e nos outros textos, conta o texto limpo, sem o espaco das pontas.",
+            "maxLength": 120,
+            "minLength": 2
           },
           "rev": {
             "type": [
@@ -1076,10 +1344,13 @@
             "description": "So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo."
           },
           "telefone": {
-            "type": "string"
+            "type": "string",
+            "description": "Vazio, ou DDD e numero, com ou sem pontuacao."
           },
           "uf": {
-            "type": "string"
+            "type": "string",
+            "description": "Vazia, ou a sigla de um estado.",
+            "maxLength": 2
           }
         },
         "additionalProperties": false
@@ -1112,7 +1383,41 @@
           },
           "codigo": {
             "type": "string",
-            "description": "Codigo estavel, para programa conferir."
+            "enum": [
+              "banco_estragado",
+              "categoria_em_uso",
+              "categoria_inativa",
+              "categoria_inexistente",
+              "categoria_repetida",
+              "cep_invalido",
+              "cep_nao_encontrado",
+              "chave_excluida",
+              "chave_invalida",
+              "chave_usada",
+              "disco_cheio",
+              "erro_interno",
+              "host_recusado",
+              "metodo_recusado",
+              "nao_encontrado",
+              "nome_curto",
+              "nome_longo",
+              "ocupado",
+              "origem_recusada",
+              "pagina_invalida",
+              "parametro_desconhecido",
+              "pedido_demorado",
+              "pedido_grande",
+              "pedido_invalido",
+              "por_pagina_invalido",
+              "rev_antiga",
+              "rev_obrigatoria",
+              "rota_desconhecida",
+              "somente_leitura",
+              "telefone_invalido",
+              "texto_longo",
+              "uf_invalida",
+              "valor_invalido"
+            ]
           },
           "id": {
             "type": "string",
@@ -1365,6 +1670,14 @@
           },
           "guia": {
             "type": "string"
+          },
+          "maximo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "O tamanho maximo, quando o valor e' texto livre.",
+            "minimum": 0
           },
           "opcoes": {
             "type": "array",

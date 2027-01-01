@@ -1,5 +1,25 @@
 # Mudanças
 
+## Ainda não publicado
+
+### Para quem usa
+
+* Na tela web, telefone e CEP colados com um caractere invisível no meio são aceitos, como já eram na janela e no celular.
+
+### Para quem escreve uma implementação
+
+* `GET /dicionario`: todo campo traz `opcoes`, os valores aceitos com o nome de cada um. Só a cor da etiqueta tem alguma.
+* `GET /parametros`: todo parâmetro traz `maximo`, o tamanho do texto livre.
+* O `openapi.json` diz os tamanhos, as páginas aceitas, as respostas 4XX e 5XX de toda rota e a lista dos códigos de erro. Código
+  fora da lista reprova no executor.
+
+### No código-fonte, fora do pacote
+
+* No servidor em Blood, a falha no registro diz o método e a etapa, e o programa achado pelo `PATH` pede também `--tela`, em
+  vez de procurar a tela na pasta atual.
+* O CI usa as versões travadas em todo passo, prende cada action pelo commit, confere as dependências toda semana, e a versão só
+  sai de um commit que os testes aprovaram.
+
 ## 0.3.0
 
 O que a pessoa digita não some, o erro aparece onde ela está, e lista e ficha fazem o que foi pedido.

@@ -225,6 +225,8 @@ export interface components {
             na_lista: boolean;
             nome: string;
             obrigatorio: boolean;
+            /** @description Os valores que o campo aceita, com o nome que a pessoa le, na ordem de mostrar. Vazio: o campo nao e' de escolha. */
+            opcoes: components["schemas"]["Opcao"][];
             relacao?: string | null;
             rotulo: string;
             tipo: components["schemas"]["TipoCampo"];
@@ -255,6 +257,7 @@ export interface components {
              */
             chave?: string | null;
             cor: components["schemas"]["Cor"];
+            /** @description O tamanho conta o texto limpo, sem o espaco das pontas. */
             nome: string;
             /**
              * Format: int64
@@ -299,6 +302,7 @@ export interface components {
             bairro: string;
             /** Format: int64 */
             categoria_id: number | null;
+            /** @description Vazio, ou 8 digitos, com ou sem pontuacao. */
             cep: string;
             /**
              * @description So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'
@@ -307,13 +311,16 @@ export interface components {
             chave?: string | null;
             cidade: string;
             logradouro: string;
+            /** @description O tamanho, aqui e nos outros textos, conta o texto limpo, sem o espaco das pontas. */
             nome: string;
             /**
              * Format: int64
              * @description So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo.
              */
             rev?: number | null;
+            /** @description Vazio, ou DDD e numero, com ou sem pontuacao. */
             telefone: string;
+            /** @description Vazia, ou a sigla de um estado. */
             uf: string;
         };
         /**
@@ -324,8 +331,8 @@ export interface components {
         Detalhe: {
             /** @description O campo do cadastro que causou o erro, quando ha' um. */
             campo?: string | null;
-            /** @description Codigo estavel, para programa conferir. */
-            codigo: string;
+            /** @enum {string} */
+            codigo: "banco_estragado" | "categoria_em_uso" | "categoria_inativa" | "categoria_inexistente" | "categoria_repetida" | "cep_invalido" | "cep_nao_encontrado" | "chave_excluida" | "chave_invalida" | "chave_usada" | "disco_cheio" | "erro_interno" | "host_recusado" | "metodo_recusado" | "nao_encontrado" | "nome_curto" | "nome_longo" | "ocupado" | "origem_recusada" | "pagina_invalida" | "parametro_desconhecido" | "pedido_demorado" | "pedido_grande" | "pedido_invalido" | "por_pagina_invalido" | "rev_antiga" | "rev_obrigatoria" | "rota_desconhecida" | "somente_leitura" | "telefone_invalido" | "texto_longo" | "uf_invalida" | "valor_invalido";
             /** @description Numero do pedido, igual ao cabecalho `x-request-id`: acha o detalhe no registro do servidor. */
             id: string;
             /** @description Texto para a pessoa. */
@@ -403,6 +410,8 @@ export interface components {
             chave: string;
             explicacao: string;
             guia: string;
+            /** @description O tamanho maximo, quando o valor e' texto livre. */
+            maximo?: number | null;
             opcoes: components["schemas"]["Opcao"][];
             padrao: string;
             /** Format: int64 */
@@ -461,8 +470,7 @@ export interface operations {
             query?: {
                 q?: string;
                 so_ativos?: boolean;
-                /** @description 10, 20 ou 50. Sem ele, vale o parametro `por_pagina`. */
-                por_pagina?: number;
+                por_pagina?: 10 | 20 | 50;
                 /** @description Depois do fim vira a ultima. */
                 pagina?: number;
             };
@@ -480,7 +488,17 @@ export interface operations {
                     "application/json": components["schemas"]["Lista_Categoria"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -519,7 +537,17 @@ export interface operations {
                     "application/json": components["schemas"]["Categoria"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -548,7 +576,17 @@ export interface operations {
                     "application/json": components["schemas"]["Categoria"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -581,7 +619,17 @@ export interface operations {
                     "application/json": components["schemas"]["Categoria"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -611,7 +659,17 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -643,7 +701,17 @@ export interface operations {
                     "application/json": components["schemas"]["Vizinhos"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -672,7 +740,17 @@ export interface operations {
                     "application/json": components["schemas"]["Cep"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -689,8 +767,7 @@ export interface operations {
                 q?: string;
                 categoria_id?: number;
                 so_ativos?: boolean;
-                /** @description 10, 20 ou 50. Sem ele, vale o parametro `por_pagina`. */
-                por_pagina?: number;
+                por_pagina?: 10 | 20 | 50;
                 /** @description Depois do fim vira a ultima. */
                 pagina?: number;
             };
@@ -708,7 +785,17 @@ export interface operations {
                     "application/json": components["schemas"]["Lista_Contato"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -747,7 +834,17 @@ export interface operations {
                     "application/json": components["schemas"]["Contato"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -776,7 +873,17 @@ export interface operations {
                     "application/json": components["schemas"]["Contato"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -809,7 +916,17 @@ export interface operations {
                     "application/json": components["schemas"]["Contato"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -839,7 +956,17 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -872,7 +999,17 @@ export interface operations {
                     "application/json": components["schemas"]["Vizinhos"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -899,6 +1036,24 @@ export interface operations {
                     "application/json": components["schemas"]["Cadastro"][];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
         };
     };
     parametros_ler: {
@@ -916,6 +1071,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Parametro"][];
+                };
+            };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
                 };
             };
         };
@@ -941,7 +1114,17 @@ export interface operations {
                     "application/json": components["schemas"]["Parametro"][];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -968,6 +1151,24 @@ export interface operations {
                     "application/json": components["schemas"]["Resumo"];
                 };
             };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
         };
     };
     saude: {
@@ -985,6 +1186,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Saude"];
+                };
+            };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
                 };
             };
         };
