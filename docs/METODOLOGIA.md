@@ -35,8 +35,8 @@ SQLite escrito em Blood. Uma diferença que só aparece na terceira camada é do
 ## O que não é igual, e para que lado pesa
 
 * **Núcleos.** O servidor em Rust reparte os pedidos entre todos os núcleos; o de Blood atende num laço só, que é o padrão da
-  biblioteca HTTP dele. Ela também sabe passar trabalho para outras linhas de execução, e o mockcf não usa isso. Por isso o teste com
-  várias pessoas sai de dois jeitos: com a máquina inteira e com **um núcleo para cada servidor**. Sai também o tempo de
+  biblioteca HTTP dele. Ela também sabe passar trabalho para outras linhas de execução, e o mockcf só usa isso no relatório em PDF.
+  Por isso o teste com várias pessoas sai de dois jeitos: com a máquina inteira e com **um núcleo para cada servidor**. Sai também o tempo de
   processador por pedido, que não depende de quantos núcleos havia.
 * **Conexões de leitura.** O Rust lê o banco com 4 conexões, e o Blood, com uma só. A biblioteca do Blood aceita várias no Linux, mas
   com um laço só elas não teriam quem as usasse ao mesmo tempo.
@@ -83,6 +83,9 @@ O botão Relatório da lista gera um PDF com todos os contatos do filtro. Mede-s
 **O que não é igual aqui:** a biblioteca. O servidor em Rust desenha a página direto com o [krilla](https://github.com/LaurenzV/krilla); o
 de Blood monta HTML, e o [bloodpdf](https://github.com/ilyasakin/bloodpdf) lê o HTML e o CSS e faz a página. É menos trabalho no Rust para
 a máquina e mais para quem escreve. Cada servidor usa o que lhe é natural, e o resultado compara os dois caminhos, não as linguagens.
+
+Os dois desenham fora da linha de execução que atende os outros, mas quem abre a ficha ainda pode esperar o Blood ler os contatos do
+relatório: ele tem uma conexão só com o banco.
 
 **O que tem de ser igual:** a fonte, as medidas da folha e das colunas, e o texto. Antes de cronometrar, o medidor lê os dois arquivos, sem
 contar a hora, o título das colunas e o número da página: as letras têm de ser as mesmas, e o número de cada nome e cada telefone têm de
@@ -162,3 +165,6 @@ aceito e medido de novo.
 ## Mudanças nesta página
 
 * **1º de janeiro de 2027, antes de medir o relatório em PDF:** entrou a seção dele. Os outros testes não mudaram.
+* **1º de janeiro de 2027, ainda antes da medida oficial do PDF:** um ensaio mostrou que, no Blood, ninguém mais era atendido enquanto um
+  relatório saía. Era defeito do nosso servidor, que não usava o que a biblioteca oferece, e foi corrigido. Como a mudança é na base do
+  servidor, **todos os testes são medidos de novo**, e não só o do PDF.

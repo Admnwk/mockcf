@@ -31,15 +31,62 @@ pub fn pasta_do_programa(chamado: str) -> Option<str> needs { std.sys.Fs } {
     if aqui { .Some(".") } else { .None }
 }
 
-priv fn atender_no(ouvinte: std.os.Fd, tela: Tela, copias: Copias, fontes: Fontes) needs { sql.Db, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError, http.RouteConflict } {
+/// Relatorios ao mesmo tempo: cada um segura na memoria todos os contatos do filtro. Os outros esperam a vez.
+priv const TRABALHADORES: u64 = 2
+/// O de 50 mil contatos tem 3 MB. Acima deste tamanho a biblioteca recusa a resposta.
+priv const MAIOR_RELATORIO: u64 = 512 * 1024 * 1024
+
+priv fn fechar(move vaga: Option<http.BoundServer>) needs { std.sys.Net } {
+    match move vaga {
+        .Some(servidor) => servidor.close(),
+        .None => (),
+    }
+}
+
+/// Devolve por que parou, quando nao foi a pedido.
+priv fn atender_no(mut vaga: Option<http.BoundServer>, porta: u16, tela: Tela, copias: Copias, fontes: Fontes) -> Option<str> needs { sql.Db, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, http.WorkerLimitExceeded } {
     let sinais = std.sys.Signals.open([.Int, .Term])?
     defer { sinais.close() ?? () }
-    std.sys.Stdio.eprintln("mockcf em http://127.0.0.1:${std.sys.Net.local_port(ouvinte)?}/app/ (Ctrl+C para parar)")
-    provide { App.Mock(tela, copias, fontes) } { http.serve_on_signals(ouvinte, sinais, http.ServeOptions {}, { _ => .Continue })? }
+    std.sys.Stdio.eprintln("mockcf em http://127.0.0.1:$porta/app/ (Ctrl+C para parar)")
+    let fila = std.sync.Channel.new<Encomenda>(TRABALHADORES)
+    defer std.sync.Channel.close_drain(move fila) { move e => largar(move e) }
+    provide { http.SseHub.None, Trabalho.Mock(fila, fontes), App.Mock(tela, copias, fontes) } {
+        let trabalho = http.WorkerPool.new(http.WorkerConfig {
+            offload: http.OffloadOptions { max_in_flight: http.ServerConfig {}.max_conns },
+            workers: std.num.min(TRABALHADORES, http.WorkerPool.max_workers()),
+            max_response_bytes: MAIOR_RELATORIO,
+        })?
+        defer trabalho.release()
+        scope {
+            let linhas = fork { trabalho.run() }
+            let paginas = fork { montar_paginas(fila) }
+            defer { trabalho.close(); fila.close() }
+            let caiu: Option<str> = provide { http.WorkerLane.FromPool(trabalho), http.Exchange.FromApp, http.Ticker.None, http.PipeLane.None } {
+                try {
+                    try {
+                        match std.mem.replace<Option<http.BoundServer>>(mut vaga, .None) {
+                            .Some(servidor) => servidor.run_on_signals(sinais)?,
+                            .None => (),
+                        }
+                        .None
+                    } catch {
+                        std.sys.IoError { kind, .. } => .Some("parei de atender por uma falha de rede ($kind)"),
+                        _ => ?,
+                    }
+                } catch { e => .Some("a tabela de rotas tem erro ($e)") }
+            }
+            // os relatorios em curso terminam antes de o banco fechar
+            trabalho.close()
+            linhas.join_ok()
+            fila.close()
+            paginas.join_ok()
+            caiu
+        }
+    }
 }
 
 /// Abre o banco e atende ate' Ctrl+C. Devolve o codigo de saida.
-priv fn abrir(copias: Copias, ouvinte: std.os.Fd, tela: Tela, fontes: Fontes) -> u8 needs { std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { sql.Error } {
+priv fn abrir(copias: Copias, mut vaga: Option<http.BoundServer>, porta: u16, tela: Tela, fontes: Fontes) -> u8 needs { std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio, std.tasks.Tasks } fails { sql.Error } {
     // antes de abrir: nem o arquivo do banco se cria
     try {
         if banco_sumiu(copias)? {
@@ -70,16 +117,18 @@ priv fn abrir(copias: Copias, ouvinte: std.os.Fd, tela: Tela, fontes: Fontes) ->
                 _ => ?,
             } } catch { e => recado("a copia do dia nao saiu ($e)") }
         }
-        try { try { atender_no(ouvinte, tela, copias, fontes)?; 0 } catch {
-            std.sys.IoError { kind, .. } => { recado("parei de atender por uma falha de rede ($kind)"); 1 },
-            _ => ?,
-        } } catch { e => { recado("a tabela de rotas tem erro ($e)"); 1 } }
+        let caiu = try { atender_no(mut vaga, porta, tela, copias, fontes)? } catch {
+            std.sys.IoError { kind, .. } => .Some("parei de atender por uma falha do sistema ($kind)"),
+            http.WorkerLimitExceeded { .. } => .Some("nao consegui comecar a atender: faltou linha de execucao"),
+        }
+        if caiu is .Some(motivo) { recado(motivo); return 1 }
+        0
     }
 }
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
     let o = try { cli.parse<Opcoes>(std.os.args())? } catch { u => return cli.report(u) }
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.tasks.Tasks = std.tasks.PoolTasks } {
         let chamado = if std.sys.Env.arg0_bytes() is .Some(b) { b.to_str() ?? "" } else { "" }
         let casa = pasta_do_programa(chamado)
         // todas: com uma so', as outras sairiam caladas da pasta atual
@@ -90,10 +139,12 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
         let base = casa ?? "."
         let dados = o.dados ?? std.path.join(base, "dados")
         // a porta antes do banco: quem nao vai atender nao mexe nele
-        let ouvinte = try { http.listen(o.porta)? } catch {
+        let (servidor, controle) = try { http.BoundServer.bind(http.ServerConfig { port: o.porta })? } catch {
             std.sys.IoError { kind, .. } => { recado("nao consegui usar a porta ${o.porta} ($kind). O mockcf ja' esta' aberto?"); return 1 },
         }
-        defer { std.sys.Net.close(move ouvinte) ?? () }
+        defer controle.release()
+        let vaga = Option.Some(move servidor)
+        defer fechar(move vaga)
         let tela = try { std.sys.Fs.make_dir_all(dados)?; Tela.ler(o.tela ?? std.path.join(base, "../web/dist"))? } catch {
             std.sys.IoError { kind, .. } => { recado("nao consegui usar as pastas pedidas ($kind)"); return 1 },
         }
@@ -103,7 +154,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
             std.sys.IoError { kind, .. } => { recado("nao achei as fontes do relatorio em $pasta_das_fontes ($kind). Diga onde estao com --fontes PASTA"); return 1 },
         }
         let copias = Copias { banco: std.path.join(dados, ARQUIVO), pasta: std.path.join(dados, "copias"), nome: NOME_DAS_COPIAS }
-        try { try { abrir(copias, ouvinte, tela, fontes)? } catch {
+        try { try { abrir(copias, mut vaga, controle.port(), tela, fontes)? } catch {
             sql.Error.Busy => { recado("o banco esta' aberto em outro programa"); 1 },
             sql.Error.MigrationMismatch { version } => {
                 // acima do que se conhece: programa velho. Senao, a estrutura anotada nao e' a deste programa
