@@ -496,7 +496,9 @@ impl<'a> Medidor<'a> {
         );
         let vigia = Vigia::de(servidor.pid())?;
         let cliente = Cliente::novo(&servidor.base);
-        let todas = self.ler_todas(p, &cliente, rodada, contatos, boas)?;
+        // leitura anulada antes de cronometrar nao foi pedida: a carga ficou menor que a dos outros testes
+        let completas = boas.len() == leituras(contatos / 2).len();
+        let todas = self.ler_todas(p, &cliente, rodada, contatos, boas)? && completas;
         self.anotar_memoria(
             (&nome("lendo", contatos), "memória no pico (MB)"),
             p,
