@@ -321,7 +321,15 @@ impl<'a> Medidor<'a> {
         });
     }
 
-    fn anotar_tempos(&mut self, teste: &str, p: &Programa, rodada: u32, tempos: &[f64]) {
+    /// Devolve se valeu: com menos de dois pedidos no tempo dado, nao ha' mediana nem carga.
+    fn anotar_tempos(&mut self, teste: &str, p: &Programa, rodada: u32, tempos: &[f64]) -> bool {
+        if tempos.len() < 2 {
+            self.anular(
+                teste,
+                &format!("{}: so' {} pedido coube no tempo", p.nome, tempos.len()),
+            );
+            return false;
+        }
         for (medida, parte) in [("p50 (ms)", 50), ("p95 (ms)", 95), ("p99 (ms)", 99)] {
             // com menos que isto, nenhum pedido ficaria acima do percentil
             if tempos.len() < 100 / (100 - parte as usize) {
@@ -331,6 +339,7 @@ impl<'a> Medidor<'a> {
                 self.anotar(teste, medida, &p.nome, rodada, v, tempos.len());
             }
         }
+        true
     }
 
     /// Pede ate' completar a conta ou o tempo. `um` recebe o numero do pedido.
@@ -365,11 +374,7 @@ impl<'a> Medidor<'a> {
             let teste = nome(titulo, contatos);
             let quer = self.quer(p, rota, contatos)?;
             let tempos = self.repetir(|_| igual(cliente.ler(rota)?, &quer).map(|r| r.tempo));
-            todas &= tempos.is_ok();
-            match tempos {
-                Ok(t) => self.anotar_tempos(&teste, p, rodada, &t),
-                Err(e) => self.anular(&teste, &format!("{}: {rota}: {e}", p.nome)),
-            }
+            todas &= self.anotar_ou_anular(&teste, p, rodada, tempos);
         }
         Ok(todas)
     }
@@ -610,10 +615,7 @@ impl<'a> Medidor<'a> {
         tempos: Result<Vec<f64>, Falha>,
     ) -> bool {
         match tempos {
-            Ok(t) => {
-                self.anotar_tempos(teste, p, rodada, &t);
-                true
-            }
+            Ok(t) => self.anotar_tempos(teste, p, rodada, &t),
             Err(e) => {
                 self.anular(teste, &format!("{}: {e}", p.nome));
                 false
@@ -659,10 +661,12 @@ impl<'a> Medidor<'a> {
                 }
             }
             let pico = vigia.pico();
+            let mut depois = 0;
             if !um_nucleo {
                 std::thread::sleep(self.medidas.descanso);
+                // servidor que caiu fica com 0, e a memoria dele sai anulada
+                depois = consumo(servidor.pid()).map_or(0, |c| c.memoria);
             }
-            let depois = consumo(servidor.pid())?.memoria;
             let cliente = Cliente::novo(&servidor.base);
             let novos = novos.load(Ordering::Relaxed);
             inteiro = self.gravou_tudo(p, &cliente, contatos, novos, &testes, inteiro)?;
@@ -740,7 +744,9 @@ impl<'a> Medidor<'a> {
                 return Ok(false);
             }
         };
-        self.anotar_tempos(teste, p, rodada, &tempos);
+        if !self.anotar_tempos(teste, p, rodada, &tempos) {
+            return Ok(false);
+        }
         let n = tempos.len();
         if pausa.is_zero() {
             self.anotar(
@@ -1061,5 +1067,8 @@ mod provas {
         m.anotar_tempos("z", &programa(), 1, &[1.0; 100]);
         let n = |t: &str| m.linhas.iter().filter(|l| l.teste == t).count();
         assert_eq!((n("x"), n("y"), n("z")), (1, 2, 3));
+        assert!(m.anulados.is_empty());
+        assert!(!m.anotar_tempos("w", &programa(), 1, &[1.0]));
+        assert_eq!(m.anulados[0].teste, "w");
     }
 }

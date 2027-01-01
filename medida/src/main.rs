@@ -4,6 +4,8 @@
 
 //! `mockcf-medida medir`: mede e guarda o dado bruto. `mockcf-medida tabela`: mostra a tabela de um arquivo desses.
 
+use std::fs::File;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
@@ -154,13 +156,6 @@ fn cronometros(blood: &Path) -> Result<[Cronometro; 3], Falha> {
 }
 
 fn medir(m: Medir) -> Result<(), Falha> {
-    // dado bruto nunca se troca: nem por uma execucao que falhe logo no comeco
-    if m.saida.exists() {
-        return Err(Falha::Resposta(format!(
-            "{} ja' existe; escolha outro nome para o resultado",
-            m.saida.display()
-        )));
-    }
     let rust = em_rust(&m.rust)?;
     let blood = Programa {
         nome: "Blood".to_owned(),
@@ -198,7 +193,11 @@ fn medir(m: Medir) -> Result<(), Falha> {
         .iter()
         .map(Executavel::de)
         .collect::<Result<_, _>>()?;
-    let grupos = if m.grupos.is_empty() {
+    let ambiente = Ambiente::daqui(pasta.path())?;
+    // reservado antes de medir: dado bruto nunca se troca, e caminho ruim se descobre agora, e nao horas depois
+    let mut saida = File::create_new(&m.saida)
+        .map_err(|e| Falha::Resposta(format!("nao da' para criar {}: {e}", m.saida.display())))?;
+    let mut grupos = if m.grupos.is_empty() {
         vec![
             Grupo::Regras,
             Grupo::Http,
@@ -209,20 +208,31 @@ fn medir(m: Medir) -> Result<(), Falha> {
     } else {
         m.grupos.clone()
     };
+    sem_repetir(&mut grupos);
     let mut medidor = Medidor::novo(&programas, medidas, pasta.path());
     let feito = rodar_grupos(&mut medidor, &m, &grupos);
     // com falha no meio, o que ja' foi medido se guarda do mesmo jeito, e o arquivo diz o que houve
     let execucao = Execucao {
-        ambiente: Ambiente::daqui(pasta.path())?,
+        ambiente,
         executaveis,
         medidas,
         linhas: medidor.linhas,
         anulados: medidor.anulados,
         falha: feito.as_ref().err().map(ToString::to_string),
     };
-    std::fs::write(&m.saida, serde_json::to_string_pretty(&execucao)?)?;
+    saida.write_all(serde_json::to_string_pretty(&execucao)?.as_bytes())?;
     println!("{}", tabela(&execucao));
     feito
+}
+
+/// O mesmo grupo duas vezes juntaria duas medidas como se fossem uma.
+fn sem_repetir<T: PartialEq + Copy>(lista: &mut Vec<T>) {
+    let mut vistos = Vec::new();
+    lista.retain(|x| {
+        let novo = !vistos.contains(x);
+        vistos.push(*x);
+        novo
+    });
 }
 
 fn rodar_grupos(medidor: &mut Medidor<'_>, m: &Medir, grupos: &[Grupo]) -> Result<(), Falha> {
@@ -238,8 +248,10 @@ fn rodar_grupos(medidor: &mut Medidor<'_>, m: &Medir, grupos: &[Grupo]) -> Resul
                 medidor.regras(&cronometros(blood)?, casos)?;
             }
             Grupo::Leitura => {
-                for n in &m.contatos {
-                    medidor.rodar(grupo, *n)?;
+                let mut contatos = m.contatos.clone();
+                sem_repetir(&mut contatos);
+                for n in contatos {
+                    medidor.rodar(grupo, n)?;
                 }
             }
             _ => medidor.rodar(grupo, maior)?,

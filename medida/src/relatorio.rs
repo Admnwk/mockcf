@@ -130,7 +130,15 @@ pub fn tabela(e: &Execucao) -> String {
         // com rodada faltando, a mediana seria so' das que deram certo
         let faltou: Vec<String> = nomes
             .iter()
-            .map(|n| (*n, valores(n).len()))
+            .map(|n| {
+                let rodadas: BTreeSet<u32> = e
+                    .linhas
+                    .iter()
+                    .filter(|l| l.teste == teste && l.medida == medida && l.programa == *n)
+                    .map(|l| l.rodada)
+                    .collect();
+                (*n, rodadas.len())
+            })
             .filter(|(_, tem)| *tem < e.medidas.rodadas as usize)
             .map(|(n, tem)| format!("{n} {tem}"))
             .collect();
@@ -261,6 +269,16 @@ mod testes {
             faltou.contains("sem veredito, de 10 rodadas: Blood 2 |"),
             "{faltou}"
         );
+        let repetidas: Vec<_> = e
+            .linhas
+            .iter()
+            .filter(|l| l.programa == "Blood")
+            .cloned()
+            .collect();
+        for _ in 0..4 {
+            e.linhas.extend(repetidas.clone());
+        }
+        assert!(tabela(&e).contains("sem veredito, de 10 rodadas: Blood 2 |"));
         e.medidas.rodadas = 2;
         assert!(tabela(&e).contains("**Não serve para publicar:** 2 rodadas"));
         e.medidas.ensaio = true;
