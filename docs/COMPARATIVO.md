@@ -11,11 +11,15 @@ cada um foi medido está no fim. A velocidade dos dois servidores, Rust e Blood,
 | Onde roda | Windows; o CI também testa no Linux | Windows | Windows e Linux | Android 7 ou mais novo, 64 bits | Linux de 64 bits |
 | Contatos e categorias | sim | sim | sim | sim | não |
 | Parâmetros e resumo | sim | não | sim | sim | não |
+| Relatório em PDF (**) | sim | não | sim | não | não |
 | Abre janela própria | sim, pelo navegador instalado | sim | não | sim | não |
 | HTTPS | sim, opcional | não usa rede | não | não usa rede | não usa rede |
 | De quem são as regras | `crates/core` | `crates/core` | escritas de novo | `crates/core` | escritas de novo |
 | Como se confere | 11 cenários por HTTP | testes que clicam na janela | os mesmos 11 cenários | testes que tocam a tela | prova, mais os casos das regras puras |
 | Estado da tecnologia | estável | nova, muda com frequência | pré-alfa | estável | prévia de pesquisa, sem manutenção |
+
+(**) Já no código, ainda fora da versão publicada. Com ele o contrato passa a ter 12 cenários. Os tamanhos e a memória abaixo são da
+0.4.0, sem o relatório.
 
 ## Quanto pesa
 
@@ -48,10 +52,10 @@ que só se repete quando ela muda. Conferir que a prova recusa os defeitos plant
 
 * **Rust com tela web:** precisa do Edge, do Chrome ou do Brave para ter janela; sem nenhum deles, usa-se pelo endereço, em outro
   navegador.
-* **GPUI:** faltam parâmetros e resumo.
+* **GPUI:** faltam parâmetros, resumo e relatório.
 * **Blood:** um programa por vez no banco, no Windows, e um defeito em tempo de execução encerra o servidor. A lista completa
   está em [blood/LEIAME.md](../blood/LEIAME.md).
-* **Flutter:** o pacote sai com chave de depuração, que não serve para publicar. O que não foi salvo se perde se o Android
+* **Flutter:** falta o relatório, e o pacote sai com chave de depuração, que não serve para publicar. O que não foi salvo se perde se o Android
   encerrar o aplicativo.
 * **Rattle:** não há servidor, banco nem tela, e a prova vale o que vale o verificador. O que fica de fora está em
   [rattle/LEIAME.md](../rattle/LEIAME.md).

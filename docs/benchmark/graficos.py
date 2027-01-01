@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Os graficos de docs/BENCHMARK.md e as tabelas completas, a partir do dado bruto. So' usa a biblioteca padrao.
 
-    python docs/benchmark/graficos.py docs/benchmark/2027-01-01 [mockcf-medida]
+    python docs/benchmark/graficos.py docs/benchmark/2027-01-01-com-pdf [mockcf-medida]
 
 Com o medidor no segundo argumento, refaz tambem o TABELAS.md, que e' a saida de `mockcf-medida tabela`."""
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 
 PASTA = Path(sys.argv[1])
 SISTEMAS = ["linux", "windows"]
-GRUPOS = ["regras", "http", "leitura", "entrada", "pessoas"]
+GRUPOS = ["regras", "http", "leitura", "entrada", "pessoas", "relatorio"]
 TEMAS = {
     "claro": {"fundo": "#ffffff", "texto": "#191919", "fraco": "#666666", "grade": "#e6e6e6", "Rust": "#257de0", "Blood": "#f47230"},
     "escuro": {"fundo": "#191919", "texto": "#efefef", "fraco": "#9c9c9c", "grade": "#333333", "Rust": "#338ced", "Blood": "#e76624"},
@@ -89,11 +89,11 @@ def pessoas(tema):
     t = TEMAS[tema]
     quantas = [1, 5, 15, 50]
     base, alto, largo = 320, 200, 380
-    teto, corpo = 300, []
+    teto, corpo = 400, []
     for c, sistema in enumerate(SISTEMAS):
         x0 = 62 + c * (largo + 40)
         corpo.append(texto(x0, 84, sistema.capitalize(), t["texto"], 14, peso=600))
-        for marca in (0, 100, 200, 300):
+        for marca in (0, 100, 200, 300, 400):
             y = base - marca / teto * alto
             corpo.append(f'<line x1="{x0}" x2="{x0 + largo - 20}" y1="{y:.1f}" y2="{y:.1f}" stroke="{t["grade"]}"/>')
             if c == 0:
@@ -118,7 +118,7 @@ for tema in TEMAS:
 if len(sys.argv) > 2:
     partes = ["# Todas as tabelas\n\nSaída de `mockcf-medida tabela`, um grupo de testes por vez. O texto está em [BENCHMARK.md](../../BENCHMARK.md)."]
     for sistema in SISTEMAS:
-        for grupo in GRUPOS:
+        for grupo in (g for g in GRUPOS if (PASTA / f"{sistema}-{g}.json").exists()):
             saida = subprocess.run([str(Path(sys.argv[2]).resolve()), "tabela", str(PASTA / f"{sistema}-{grupo}.json")], capture_output=True, text=True, encoding="utf-8", check=True)
             maquina = json.loads((PASTA / f"{sistema}-{grupo}.json").read_text(encoding="utf-8"))["ambiente"]
             partes.append(f"## {sistema.capitalize()}, {grupo}\n\n{maquina['sistema']}, {maquina['processador']}, {maquina['nucleos']} núcleos, {maquina['memoria_gb']} GB.\n\n{saida.stdout.strip()}")
