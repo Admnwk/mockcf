@@ -5,7 +5,7 @@
 /// As rotas de `/api/v1`. So' leem o pedido, chamam as regras e escrevem a resposta.
 namespace mockcf
 
-pub const VERSAO: str = "0.3.0"
+pub const VERSAO: str = "0.4.0"
 
 @derive(std.Json)
 priv struct Saude { implementacao: str, versao: str, troca_de_chaves: Option<str> }
