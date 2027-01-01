@@ -12,13 +12,14 @@ use mockcf_core::categoria::{self, Categoria};
 use mockcf_core::cep::{self, Cep};
 use mockcf_core::contato::{self, Contato};
 use mockcf_core::dicionario::{self, Cadastro};
-use mockcf_core::pagina::{Lista, Vizinhos};
+use mockcf_core::pagina::{Lista, TAMANHOS, Vizinhos};
 use mockcf_core::parametro::{self, Mudanca, Parametro};
 use mockcf_core::resumo::{self, Resumo};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use tokio::time::timeout;
-use utoipa::openapi::OpenApi as Documento;
+use utoipa::openapi::schema::{KnownFormat, Object, ObjectBuilder, SchemaFormat, Type};
+use utoipa::openapi::{Content, OpenApi as Documento, Ref, RefOr, Response as Descrita};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -89,9 +90,10 @@ struct ListaContatos {
     categoria_id: Option<i64>,
     #[serde(default)]
     so_ativos: bool,
-    /// 10, 20 ou 50. Sem ele, vale o parametro `por_pagina`.
+    #[param(schema_with = tamanhos)]
     por_pagina: Option<i64>,
     /// Depois do fim vira a ultima.
+    #[param(minimum = 1)]
     pagina: Option<i64>,
 }
 
@@ -114,9 +116,10 @@ struct ListaCategorias {
     q: String,
     #[serde(default)]
     so_ativos: bool,
-    /// 10, 20 ou 50. Sem ele, vale o parametro `por_pagina`.
+    #[param(schema_with = tamanhos)]
     por_pagina: Option<i64>,
     /// Depois do fim vira a ultima.
+    #[param(minimum = 1)]
     pagina: Option<i64>,
 }
 
@@ -136,6 +139,16 @@ struct FiltroCategorias {
 struct Versao {
     /// A versao que a pessoa estava vendo.
     rev: i64,
+}
+
+/// Os tamanhos de pagina que a lista aceita.
+fn tamanhos() -> Object {
+    ObjectBuilder::new()
+        .schema_type(Type::Integer)
+        .format(Some(SchemaFormat::KnownFormat(KnownFormat::Int64)))
+        .enum_values(Some(TAMANHOS))
+        .description(Some("Sem ele, vale o parametro `por_pagina`."))
+        .build()
 }
 
 fn criado<T: Serialize>((registro, novo): (T, bool)) -> Response {
@@ -178,7 +191,7 @@ async fn dicionario_ler() -> Json<Vec<Cadastro>> {
 
 /// Lista de contatos
 #[utoipa::path(get, path = "/contatos", params(ListaContatos),
-    responses((status = 200, body = Lista<Contato>), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Lista<Contato>)))]
 async fn contatos_listar(
     State(e): State<Estado>,
     Consulta(c): Consulta<ListaContatos>,
@@ -196,7 +209,7 @@ async fn contatos_listar(
 
 /// Cria um contato. Repetir a mesma `chave` devolve o que ja' foi criado, com 200
 #[utoipa::path(post, path = "/contatos", request_body = contato::Entrada,
-    responses((status = 201, body = Contato), (status = 200, body = Contato), (status = "4XX", body = Envelope)))]
+    responses((status = 201, body = Contato), (status = 200, body = Contato)))]
 async fn contato_criar(
     State(e): State<Estado>,
     Corpo(c): Corpo<contato::Entrada>,
@@ -206,14 +219,14 @@ async fn contato_criar(
 
 /// Um contato
 #[utoipa::path(get, path = "/contatos/{id}", params(("id" = i64, Path)),
-    responses((status = 200, body = Contato), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Contato)))]
 async fn contato_abrir(State(e): State<Estado>, Caminho(id): Caminho<i64>) -> Resposta<Contato> {
     Ok(Json(contato::abrir(&e.banco, id).await?))
 }
 
 /// Altera um contato. `rev` antiga e' recusada com 409
 #[utoipa::path(put, path = "/contatos/{id}", params(("id" = i64, Path)), request_body = contato::Entrada,
-    responses((status = 200, body = Contato), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Contato)))]
 async fn contato_alterar(
     State(e): State<Estado>,
     Caminho(id): Caminho<i64>,
@@ -224,7 +237,7 @@ async fn contato_alterar(
 
 /// Exclui um contato
 #[utoipa::path(delete, path = "/contatos/{id}", params(("id" = i64, Path), Versao),
-    responses((status = 204), (status = "4XX", body = Envelope)))]
+    responses((status = 204)))]
 async fn contato_excluir(
     State(e): State<Estado>,
     Caminho(id): Caminho<i64>,
@@ -236,7 +249,7 @@ async fn contato_excluir(
 
 /// Primeiro, anterior, proximo e ultimo dentro do mesmo filtro da lista
 #[utoipa::path(get, path = "/contatos/{id}/vizinhos", params(("id" = i64, Path), FiltroContatos),
-    responses((status = 200, body = Vizinhos), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Vizinhos)))]
 async fn contato_vizinhos(
     State(e): State<Estado>,
     Caminho(id): Caminho<i64>,
@@ -252,14 +265,14 @@ async fn contato_vizinhos(
 
 /// Lista de categorias
 #[utoipa::path(get, path = "/categorias", params(ListaCategorias),
-    responses((status = 200, body = Lista<Categoria>), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Lista<Categoria>)))]
 async fn categorias_listar(
     State(e): State<Estado>,
     Consulta(c): Consulta<ListaCategorias>,
 ) -> Resposta<Lista<Categoria>> {
     let f = categoria::Filtro {
         q: c.q,
-        so_ativas: c.so_ativos,
+        so_ativos: c.so_ativos,
     };
     let por_pagina = tamanho(&e, c.por_pagina).await?;
     Ok(Json(
@@ -269,7 +282,7 @@ async fn categorias_listar(
 
 /// Cria uma categoria. Repetir a mesma `chave` devolve a que ja' foi criada, com 200
 #[utoipa::path(post, path = "/categorias", request_body = categoria::Entrada,
-    responses((status = 201, body = Categoria), (status = 200, body = Categoria), (status = "4XX", body = Envelope)))]
+    responses((status = 201, body = Categoria), (status = 200, body = Categoria)))]
 async fn categoria_criar(
     State(e): State<Estado>,
     Corpo(c): Corpo<categoria::Entrada>,
@@ -279,7 +292,7 @@ async fn categoria_criar(
 
 /// Uma categoria
 #[utoipa::path(get, path = "/categorias/{id}", params(("id" = i64, Path)),
-    responses((status = 200, body = Categoria), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Categoria)))]
 async fn categoria_abrir(
     State(e): State<Estado>,
     Caminho(id): Caminho<i64>,
@@ -289,7 +302,7 @@ async fn categoria_abrir(
 
 /// Altera uma categoria. `rev` antiga e' recusada com 409
 #[utoipa::path(put, path = "/categorias/{id}", params(("id" = i64, Path)), request_body = categoria::Entrada,
-    responses((status = 200, body = Categoria), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Categoria)))]
 async fn categoria_alterar(
     State(e): State<Estado>,
     Caminho(id): Caminho<i64>,
@@ -300,7 +313,7 @@ async fn categoria_alterar(
 
 /// Exclui uma categoria. Em uso por algum contato, e' recusada com 409
 #[utoipa::path(delete, path = "/categorias/{id}", params(("id" = i64, Path), Versao),
-    responses((status = 204), (status = "4XX", body = Envelope)))]
+    responses((status = 204)))]
 async fn categoria_excluir(
     State(e): State<Estado>,
     Caminho(id): Caminho<i64>,
@@ -312,7 +325,7 @@ async fn categoria_excluir(
 
 /// Primeira, anterior, proxima e ultima dentro do mesmo filtro da lista
 #[utoipa::path(get, path = "/categorias/{id}/vizinhos", params(("id" = i64, Path), FiltroCategorias),
-    responses((status = 200, body = Vizinhos), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Vizinhos)))]
 async fn categoria_vizinhos(
     State(e): State<Estado>,
     Caminho(id): Caminho<i64>,
@@ -320,14 +333,14 @@ async fn categoria_vizinhos(
 ) -> Resposta<Vizinhos> {
     let f = categoria::Filtro {
         q: c.q,
-        so_ativas: c.so_ativos,
+        so_ativos: c.so_ativos,
     };
     Ok(Json(categoria::vizinhos(&e.banco, id, &f).await?))
 }
 
 /// Endereco de um CEP, pela tabela local de exemplo
 #[utoipa::path(get, path = "/ceps/{cep}", params(("cep" = String, Path)),
-    responses((status = 200, body = Cep), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Cep)))]
 async fn cep_buscar(State(e): State<Estado>, Caminho(c): Caminho<String>) -> Resposta<Cep> {
     Ok(Json(cep::buscar(&e.banco, &c).await?))
 }
@@ -340,7 +353,7 @@ async fn parametros_ler(State(e): State<Estado>) -> Resposta<Vec<Parametro>> {
 
 /// Grava os parametros que mudaram: todos ou nenhum
 #[utoipa::path(put, path = "/parametros", request_body = Vec<Mudanca>,
-    responses((status = 200, body = Vec<Parametro>), (status = "4XX", body = Envelope)))]
+    responses((status = 200, body = Vec<Parametro>)))]
 async fn parametros_gravar(
     State(e): State<Estado>,
     Corpo(m): Corpo<Vec<Mudanca>>,
@@ -388,9 +401,41 @@ fn montar() -> (Router<Estado>, Documento) {
         .split_for_parts()
 }
 
+/// Toda rota pode recusar (a borda responde 403 a quem vem de fora) e pode falhar, sempre com o mesmo corpo. Escrito aqui,
+/// nenhuma rota fica sem.
+fn com_as_falhas(mut doc: Documento) -> Documento {
+    for rota in doc.paths.paths.values_mut() {
+        let operacoes = [
+            &mut rota.get,
+            &mut rota.post,
+            &mut rota.put,
+            &mut rota.delete,
+        ];
+        for op in operacoes.into_iter().flatten() {
+            for (faixa, descricao) in [
+                ("4XX", "Recusado: o pedido nao serve, ou o registro mudou"),
+                (
+                    "5XX",
+                    "Falhou: o motivo esta' no registro do servidor, pelo `id`",
+                ),
+            ] {
+                let corpo = Content::new(Some(Ref::from_schema_name("Envelope")));
+                let resposta = Descrita::builder()
+                    .description(descricao)
+                    .content("application/json", corpo)
+                    .build();
+                op.responses
+                    .responses
+                    .insert(faixa.to_owned(), RefOr::T(resposta));
+            }
+        }
+    }
+    doc
+}
+
 /// A descricao da API, a mesma de `contrato/openapi.json`.
 pub fn documento() -> Documento {
-    montar().1
+    com_as_falhas(montar().1)
 }
 
 pub(crate) fn rotas(estado: Estado) -> Router {

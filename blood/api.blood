@@ -53,7 +53,7 @@ priv fn filtro_de_contatos(pares: [(str, str)]) -> ContatoFiltro fails { Falha }
 }
 
 priv fn filtro_de_categorias(pares: [(str, str)]) -> CategoriaFiltro fails { Falha } {
-    CategoriaFiltro { q: texto_de(pares, "q") ?? "", so_ativas: liga_de(pares, "so_ativos")? }
+    CategoriaFiltro { q: texto_de(pares, "q") ?? "", so_ativos: liga_de(pares, "so_ativos")? }
 }
 
 priv fn versao_vista(req: http.Request) -> i64 fails { Falha } {
@@ -159,25 +159,27 @@ pub layer App.Mock(tela: Tela, copias: Copias): http.App needs { sql.Db, std.sys
     fn handle(mut req: http.Request) -> http.Response {
         let id = numero_do_pedido()
         let caminho = std.bytes.to_str(req.path()) ?? "?"
+        let metodo = req.method()
         let r = try {
             try { rotear(rotas, tela, copias, caminho, req)? } catch {
                 Falha { status, codigo, mensagem } => resposta_de_erro(status, codigo, mensagem, .None, id),
                 Erro { codigo, mensagem, campo } => resposta_de_erro(status_do_erro(codigo), codigo, mensagem, campo, id),
                 // passa sozinho: a tela manda tentar de novo. Disco cheio e banco so' leitura a biblioteca nao separa
                 sql.Error.Busy | sql.Error.Timeout => {
-                    std.sys.Stdio.eprintln("erro $id $caminho: o banco esta' ocupado")
+                    std.sys.Stdio.eprintln("erro $id $metodo $caminho: o banco esta' ocupado")
                     resposta_de_erro(503, "ocupado", "O banco está ocupado. Espere um pouco e tente de novo.", .None, id)
                 }
                 std.sys.IoError { kind, .. } => {
-                    std.sys.Stdio.eprintln("erro $id $caminho: arquivo ($kind)")
+                    std.sys.Stdio.eprintln("erro $id $metodo $caminho: arquivo ($kind)")
                     erro_interno(id)
                 }
                 _ => ?,
             }
         } catch {
+            // o que sobra e' do banco
             e => {
-                std.sys.Stdio.eprintln("erro $id $caminho: $e")
-                erro_interno(id)
+                std.sys.Stdio.eprintln("erro $id $metodo $caminho: banco ($e)")
+                resposta_de_erro(500, "erro_interno", "Não foi possível gravar ou ler os dados.", .None, id)
             }
         }
         proteger(r, id, caminho.starts_with("/api/"))

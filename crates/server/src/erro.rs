@@ -11,6 +11,51 @@ use axum::response::{IntoResponse, Response};
 use mockcf_core::Erro;
 use serde::Serialize;
 use utoipa::ToSchema;
+use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
+
+/// Todos os codigos que a API responde. Codigo novo entra aqui: fora da lista, o contrato reprova a resposta.
+pub(crate) const CODIGOS: [&str; 33] = [
+    "banco_estragado",
+    "categoria_em_uso",
+    "categoria_inativa",
+    "categoria_inexistente",
+    "categoria_repetida",
+    "cep_invalido",
+    "cep_nao_encontrado",
+    "chave_excluida",
+    "chave_invalida",
+    "chave_usada",
+    "disco_cheio",
+    "erro_interno",
+    "host_recusado",
+    "metodo_recusado",
+    "nao_encontrado",
+    "nome_curto",
+    "nome_longo",
+    "ocupado",
+    "origem_recusada",
+    "pagina_invalida",
+    "parametro_desconhecido",
+    "pedido_demorado",
+    "pedido_grande",
+    "pedido_invalido",
+    "por_pagina_invalido",
+    "rev_antiga",
+    "rev_obrigatoria",
+    "rota_desconhecida",
+    "somente_leitura",
+    "telefone_invalido",
+    "texto_longo",
+    "uf_invalida",
+    "valor_invalido",
+];
+
+fn codigo() -> Object {
+    ObjectBuilder::new()
+        .schema_type(Type::String)
+        .enum_values(Some(CODIGOS))
+        .build()
+}
 
 /// O corpo de toda resposta de erro.
 #[derive(Debug, Serialize, ToSchema)]
@@ -21,6 +66,7 @@ pub(crate) struct Envelope {
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct Detalhe {
     /// Codigo estavel, para programa conferir.
+    #[schema(schema_with = codigo)]
     pub(crate) codigo: &'static str,
     /// Texto para a pessoa.
     pub(crate) mensagem: String,

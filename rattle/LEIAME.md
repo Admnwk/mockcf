@@ -32,7 +32,8 @@ Um teste confere alguns totais. Aqui vale para todos, e a conta também não est
 * **`unicode`** (juntar e separar acentos) e o programa **`casos`** são provados só quanto à memória: nada lê nem grava fora do
   lugar. Se a resposta é a certa, quem diz são os casos do contrato.
 * **As tabelas** (quais caracteres são invisíveis, quais são as siglas) entram no contrato como estão. Um número errado
-  nelas passa na prova.
+  nelas passa na prova. As dos acentos são do Unicode 15, e as do Rust, do 18: letra de escrita acrescentada depois de 2022
+  fica como foi digitada.
 * **O verificador.** A prova vale o que valem a linguagem e o compilador, que aqui vem montado por terceiros.
 
 ## Rodar

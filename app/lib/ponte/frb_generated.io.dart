@@ -135,6 +135,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Parametro dco_decode_parametro(dynamic raw);
 
   @protected
+  (PlatformInt64, PlatformInt64) dco_decode_record_i_64_i_64(dynamic raw);
+
+  @protected
   Resumo dco_decode_resumo(dynamic raw);
 
   @protected
@@ -262,6 +265,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Parametro sse_decode_parametro(SseDeserializer deserializer);
+
+  @protected
+  (PlatformInt64, PlatformInt64) sse_decode_record_i_64_i_64(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Resumo sse_decode_resumo(SseDeserializer deserializer);
@@ -406,6 +414,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_parametro(Parametro self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_record_i_64_i_64(
+    (PlatformInt64, PlatformInt64) self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_resumo(Resumo self, SseSerializer serializer);

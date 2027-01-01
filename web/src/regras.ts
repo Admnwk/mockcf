@@ -17,28 +17,35 @@ export function formatarCep(digitos: string): string {
   return d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : digitos;
 }
 
-/** Os dígitos, se o texto é um telefone inteiro. Com qualquer outra coisa junto ("ramal 2"), não adivinha: `null`. */
-export function telefoneInteiro(s: string): string | null {
-  // o celular copia com o código do Brasil: o 55 sai quando sobram DDD e número
-  const d = soDigitos(s).replace(/^55(?=\d{10,11}$)/, "");
-  return /^[\d\s()+.-]+$/.test(s) && /^[1-9]{2}\d{8,9}$/.test(d) ? d : null;
-}
-
-/** Os 8 dígitos, se o texto é um CEP inteiro e nada mais. */
-export function cepInteiro(s: string): string | null {
-  const d = soDigitos(s);
-  return /^[\d\s.-]+$/.test(s) && d.length === 8 ? d : null;
-}
-
 const INVISIVEL =
   /[\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffb]/g;
-/** O que junta emoji ou separa letras, sem letra antes para juntar. */
+/** O que junta emoji ou separa letras. Solta: sem letra antes para juntar. */
+const JUNCAO = /[\u200c\u200d\ufe00-\ufe0f\u{e0000}-\u{e0fff}]/gu;
 const JUNCAO_SOLTA = /(^|\s)[\u200c\u200d\ufe00-\ufe0f\u{e0000}-\u{e0fff}]+/gu;
 
 /** O texto como o programa o grava: sem invisível, sem espaço nas pontas nem repetido. Os casos são os de `contrato/regras.json`. */
 export function limpo(s: string): string {
   const visivel = s.replace(INVISIVEL, "").normalize("NFC").replace(/\p{Cc}/gu, " ");
   return visivel.replace(JUNCAO_SOLTA, "$1").replace(/\s+/g, " ").trim();
+}
+
+/** Os dígitos, se o texto só tem número e pontuação de telefone ou CEP. O invisível que veio na colagem não conta. */
+function soNumero(s: string): string {
+  const visivel = limpo(s).replace(JUNCAO, "");
+  return /^[\d ()\-.+/]+$/.test(visivel) ? soDigitos(visivel) : "";
+}
+
+/** Os dígitos, se o texto é um telefone inteiro. Com qualquer outra coisa junto ("ramal 2"), não adivinha: `null`. */
+export function telefoneInteiro(s: string): string | null {
+  // o celular copia com o código do Brasil: o 55 sai quando sobram DDD e número
+  const d = soNumero(s).replace(/^55(?=\d{10,11}$)/, "");
+  return /^[1-9]{2}\d{8,9}$/.test(d) ? d : null;
+}
+
+/** Os 8 dígitos, se o texto é um CEP inteiro e nada mais. */
+export function cepInteiro(s: string): string | null {
+  const d = soNumero(s);
+  return d.length === 8 ? d : null;
 }
 
 /** O recado de quem passou do limite do campo. Cortar calado o que foi colado perderia o fim sem ninguém ver. */
@@ -73,8 +80,10 @@ export function encaixarEndereco(
   return { muda, ficou };
 }
 
-export function semAcento(s: string): string {
-  return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+/** O texto como o programa o compara: limpo, sem acento e em minúsculas. */
+export function chaveBusca(s: string): string {
+  const letras = limpo(s).normalize("NFD").replace(/\p{M}/gu, "").replace(JUNCAO, "").toLowerCase();
+  return letras.replace(/\s+/g, " ").trim();
 }
 
 /** O que a pessoa está vendo na lista. Mora no endereço: recarregar ou voltar não perde nada. */
@@ -117,8 +126,8 @@ export function andar(atual: number, passo: number, total: number): number {
 
 /** A primeira linha cujo nome começa com o que foi digitado, sem ligar para acento nem para espaço nas pontas. `-1`: nenhuma. */
 export function linhaQueComeca(nomes: readonly string[], digitado: string): number {
-  const alvo = semAcento(digitado);
-  return alvo ? nomes.findIndex((n) => semAcento(n).startsWith(alvo)) : -1;
+  const alvo = chaveBusca(digitado);
+  return alvo ? nomes.findIndex((n) => chaveBusca(n).startsWith(alvo)) : -1;
 }
 
 export function faixa(pagina: number, porPagina: number, itens: number): { de: number; ate: number } {

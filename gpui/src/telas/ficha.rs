@@ -22,15 +22,15 @@ use gpui_kit::{
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task,
     TestSupportExt as _, Window, canvas, div, px,
 };
-use mockcf_core::categoria::Cor;
+use mockcf_core::categoria::{CORES, Cor};
 use mockcf_core::cep::Cep;
 use mockcf_core::dicionario::{Cadastro, Campo, TipoCampo};
 use mockcf_core::pagina::Vizinhos;
 use serde_json::{Map, Value, json};
 
 use super::pecas::{
-    CORES, avisar_certo, avisar_erro, aviso, campo, cartao, confirmar, em_texto, etiqueta, icone,
-    ler_cor, na_tela, seminegrito, sortear_chave, texto,
+    avisar_certo, avisar_erro, aviso, campo, cartao, confirmar, em_texto, etiqueta, icone, ler_cor,
+    na_tela, seminegrito, sortear_chave, texto,
 };
 use super::raiz::{Destino, Recado};
 use super::relacao::{Escolheu, Relacao};
@@ -63,7 +63,7 @@ impl SearchableListItem for ItemCor {
 pub(super) type EscolhaCor = SelectState<SearchableVec<ItemCor>>;
 
 pub(super) fn escolha_cor(cor: Cor, window: &mut Window, cx: &mut App) -> Entity<EscolhaCor> {
-    let itens: Vec<_> = CORES.into_iter().map(|(c, r)| ItemCor(c, r)).collect();
+    let itens: Vec<_> = CORES.into_iter().map(|(c, _, r)| ItemCor(c, r)).collect();
     let escolhida = itens.iter().position(|i| i.0 == cor).map(IndexPath::new);
     cx.new(|cx| SelectState::new(SearchableVec::new(itens), escolhida, window, cx))
 }

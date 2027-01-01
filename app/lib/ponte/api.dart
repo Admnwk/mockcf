@@ -13,7 +13,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `arquivo`, `com_causa`, `de_json`, `em_json`, `em_lista`, `interna`, `qual`, `recado`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Qual`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
 
 List<Cadastro> cadastros() => RustLib.instance.api.crateApiCadastros();
 
@@ -46,6 +46,17 @@ PlatformInt64 paginaDaPosicao({
 }) => RustLib.instance.api.crateApiPaginaDaPosicao(
   posicao: posicao,
   porPagina: porPagina,
+);
+
+/// O primeiro e o ultimo numero de linha da pagina, contando do comeco da lista.
+(PlatformInt64, PlatformInt64) faixa({
+  required PlatformInt64 pagina,
+  required PlatformInt64 porPagina,
+  required int itens,
+}) => RustLib.instance.api.crateApiFaixa(
+  pagina: pagina,
+  porPagina: porPagina,
+  itens: itens,
 );
 
 /// A copia mais nova que serve para voltar o banco que nao abre. Vazio: nenhuma serve.
@@ -165,6 +176,7 @@ class Campo {
   final int? maximo;
   final String? ajuda;
   final String? relacao;
+  final List<Opcao> opcoes;
 
   const Campo({
     required this.nome,
@@ -177,6 +189,7 @@ class Campo {
     this.maximo,
     this.ajuda,
     this.relacao,
+    required this.opcoes,
   });
 
   @override
@@ -190,7 +203,8 @@ class Campo {
       obrigatorio.hashCode ^
       maximo.hashCode ^
       ajuda.hashCode ^
-      relacao.hashCode;
+      relacao.hashCode ^
+      opcoes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -206,7 +220,8 @@ class Campo {
           obrigatorio == other.obrigatorio &&
           maximo == other.maximo &&
           ajuda == other.ajuda &&
-          relacao == other.relacao;
+          relacao == other.relacao &&
+          opcoes == other.opcoes;
 }
 
 class Cep {
@@ -398,6 +413,7 @@ class Parametro {
   final String titulo;
   final String explicacao;
   final TipoParametro tipo;
+  final int? maximo;
   final List<Opcao> opcoes;
   final String padrao;
   final String valor;
@@ -409,6 +425,7 @@ class Parametro {
     required this.titulo,
     required this.explicacao,
     required this.tipo,
+    this.maximo,
     required this.opcoes,
     required this.padrao,
     required this.valor,
@@ -422,6 +439,7 @@ class Parametro {
       titulo.hashCode ^
       explicacao.hashCode ^
       tipo.hashCode ^
+      maximo.hashCode ^
       opcoes.hashCode ^
       padrao.hashCode ^
       valor.hashCode ^
@@ -437,6 +455,7 @@ class Parametro {
           titulo == other.titulo &&
           explicacao == other.explicacao &&
           tipo == other.tipo &&
+          maximo == other.maximo &&
           opcoes == other.opcoes &&
           padrao == other.padrao &&
           valor == other.valor &&

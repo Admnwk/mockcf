@@ -18,6 +18,8 @@ pub struct Campo {
     pub maximo: Option<u64> = .None,
     pub ajuda: Option<str> = .None,
     pub relacao: Option<str> = .None,
+    /// Os valores que o campo aceita, com o nome que a pessoa le, na ordem de mostrar.
+    pub opcoes: Vec<Opcao> = [],
 }
 
 @derive(std.Json)
@@ -66,7 +68,7 @@ pub fn cadastros() -> Vec<Cadastro> {
             filtros: [],
             campos: [
                 Campo { nome: "nome", rotulo: "Nome", grupo: "Identificação", tipo: "texto", na_lista: true, obrigatorio: true, maximo: .Some(CATEGORIA_NOME_MAXIMO) },
-                Campo { nome: "cor", rotulo: "Cor da etiqueta", grupo: "Identificação", tipo: "cor", na_lista: true },
+                Campo { nome: "cor", rotulo: "Cor da etiqueta", grupo: "Identificação", tipo: "cor", na_lista: true, opcoes: cores() },
                 Campo { nome: "ativa", rotulo: "Ativa", grupo: "Identificação", tipo: "liga" },
                 Campo { nome: "uso", rotulo: "Contatos", grupo: "Identificação", tipo: "numero", na_lista: true, na_ficha: false },
             ],

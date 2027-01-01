@@ -24,6 +24,15 @@ pub enum Cor {
     Ruim,
 }
 
+/// As cores na ordem em que se oferecem, com o valor da API e o nome que a pessoa le. A primeira e' a de quem nao escolheu.
+pub const CORES: [(Cor, &str, &str); 5] = [
+    (Cor::Acento, "acento", "Azul"),
+    (Cor::Marca, "marca", "Laranja"),
+    (Cor::Ok, "ok", "Verde"),
+    (Cor::Alerta, "alerta", "Amarelo"),
+    (Cor::Ruim, "ruim", "Vermelho"),
+];
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, FromRow)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct Categoria {
@@ -42,11 +51,14 @@ pub struct Categoria {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = CategoriaEntrada))]
 #[serde(deny_unknown_fields)]
 pub struct Entrada {
+    /// O tamanho conta o texto limpo, sem o espaco das pontas.
+    #[cfg_attr(feature = "openapi", schema(min_length = 2, max_length = 60))]
     pub nome: String,
     pub cor: Cor,
     pub ativa: bool,
     /// So' ao criar: identificador sorteado por quem chama; repetir o mesmo pedido devolve o registro ja'
     /// criado; com outros dados, o pedido e' recusado.
+    #[cfg_attr(feature = "openapi", schema(min_length = 8, max_length = 64))]
     pub chave: Option<String>,
     /// So' ao alterar, e obrigatoria: a versao que a pessoa estava vendo.
     pub rev: Option<i64>,
@@ -55,7 +67,7 @@ pub struct Entrada {
 #[derive(Debug, Clone, Default)]
 pub struct Filtro {
     pub q: String,
-    pub so_ativas: bool,
+    pub so_ativos: bool,
 }
 
 const COLUNAS: &str = "SELECT g.id, g.nome, g.cor, g.ativa, g.rev,
@@ -63,7 +75,7 @@ const COLUNAS: &str = "SELECT g.id, g.nome, g.cor, g.ativa, g.rev,
 
 fn onde(sql: &mut QueryBuilder<Sqlite>, f: &Filtro) {
     sql.push(" WHERE 1 = 1");
-    if f.so_ativas {
+    if f.so_ativos {
         sql.push(" AND g.ativa = 1");
     }
     let q = texto::chave_busca(&f.q);

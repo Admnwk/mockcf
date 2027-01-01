@@ -46,12 +46,12 @@ String? passou(String s, int? maximo) {
       : null;
 }
 
-const cores = {
-  'acento': 'Azul',
-  'marca': 'Laranja',
-  'ok': 'Verde',
-  'alerta': 'Amarelo',
-  'ruim': 'Vermelho',
+/// As cores que uma etiqueta pode ter, com o nome que a pessoa lê, na ordem de mostrar. Vêm do dicionário.
+final cores = {
+  for (final cadastro in cadastros())
+    for (final c in cadastro.campos)
+      if (c.tipo == TipoCampo.cor)
+        for (final o in c.opcoes) o.valor: o.rotulo,
 };
 
 /// O valor como a pessoa lê. O que não tem texto vira vazio.

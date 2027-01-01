@@ -7,7 +7,7 @@
         </q-card-section>
         <q-card-section class="q-gutter-y-sm q-pt-none">
           <q-input v-model="texto" outlined dense autofocus label="Nome" :error="!!erro" :error-message="erro" />
-          <q-select v-model="cor" outlined dense emit-value map-options option-value="valor" option-label="rotulo" label="Cor da etiqueta" :options="CORES" />
+          <q-select v-model="cor" outlined dense emit-value map-options option-value="valor" option-label="rotulo" label="Cor da etiqueta" :options="cores" />
         </q-card-section>
         <q-card-actions align="right">
           <q-btn v-close-popup flat label="Cancelar" :disable="gravando" />
@@ -20,15 +20,15 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { chaveGasta, ErroApi, pedir, textoDoErro, type Categoria, type Cor } from "@/api/cliente";
-import { CORES } from "./valores";
+import { chaveGasta, ErroApi, pedir, textoDoErro, type Categoria } from "@/api/cliente";
+import { cores } from "@/estado";
 
 const props = defineProps<{ nome: string }>();
 const aberto = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ criada: [Categoria] }>();
 
 const texto = ref("");
-const cor = ref<Cor>("acento");
+const cor = ref<string>();
 const erro = ref("");
 const gravando = ref(false);
 let chave = "";
@@ -36,7 +36,7 @@ let chave = "";
 watch(aberto, (a) => {
   if (!a) return;
   texto.value = props.nome;
-  cor.value = "acento";
+  cor.value = cores.value[0]?.valor;
   erro.value = "";
   chave = crypto.randomUUID();
 });

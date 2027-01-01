@@ -110,6 +110,7 @@ pub struct Campo {
     pub maximo: Option<u32>,
     pub ajuda: Option<String>,
     pub relacao: Option<String>,
+    pub opcoes: Vec<Opcao>,
 }
 
 pub struct Cadastro {
@@ -136,6 +137,7 @@ pub fn cadastros() -> Vec<Cadastro> {
         maximo: c.maximo.and_then(|n| n.try_into().ok()),
         ajuda: c.ajuda.map(str::to_owned),
         relacao: c.relacao.map(str::to_owned),
+        opcoes: c.opcoes.into_iter().map(Opcao::from).collect(),
     };
     dicionario::cadastros()
         .into_iter()
@@ -199,6 +201,12 @@ pub fn pagina_da_posicao(posicao: i64, por_pagina: i64) -> i64 {
     pagina::da_posicao(posicao, por_pagina)
 }
 
+/// O primeiro e o ultimo numero de linha da pagina, contando do comeco da lista.
+#[frb(sync)]
+pub fn faixa(pagina: i64, por_pagina: i64, itens: u32) -> (i64, i64) {
+    pagina::faixa(pagina, por_pagina, itens as usize)
+}
+
 // ---------------------------------------------------------------- o que viaja
 
 /// O que a pessoa esta' vendo na lista.
@@ -223,7 +231,7 @@ impl From<Filtro> for categoria::Filtro {
     fn from(f: Filtro) -> Self {
         Self {
             q: f.q,
-            so_ativas: f.so_ativos,
+            so_ativos: f.so_ativos,
         }
     }
 }
@@ -265,12 +273,22 @@ pub struct Opcao {
     pub rotulo: String,
 }
 
+impl From<mockcf_core::parametro::Opcao> for Opcao {
+    fn from(o: mockcf_core::parametro::Opcao) -> Self {
+        Self {
+            valor: o.valor,
+            rotulo: o.rotulo,
+        }
+    }
+}
+
 pub struct Parametro {
     pub chave: String,
     pub guia: String,
     pub titulo: String,
     pub explicacao: String,
     pub tipo: TipoParametro,
+    pub maximo: Option<u32>,
     pub opcoes: Vec<Opcao>,
     pub padrao: String,
     pub valor: String,
@@ -290,14 +308,8 @@ impl From<mockcf_core::parametro::Parametro> for Parametro {
                 De::Opcao => TipoParametro::Opcao,
                 De::Liga => TipoParametro::Liga,
             },
-            opcoes: p
-                .opcoes
-                .into_iter()
-                .map(|o| Opcao {
-                    valor: o.valor,
-                    rotulo: o.rotulo,
-                })
-                .collect(),
+            maximo: p.maximo.and_then(|n| n.try_into().ok()),
+            opcoes: p.opcoes.into_iter().map(Opcao::from).collect(),
             padrao: p.padrao,
             valor: p.valor,
             rev: p.rev,

@@ -13,7 +13,7 @@ import {
   linhaQueComeca,
   parDaRelacao,
   passou,
-  semAcento,
+  chaveBusca,
   telefoneInteiro,
 } from "../src/regras";
 
@@ -49,14 +49,28 @@ describe("textos", () => {
     // no meio do nome o espaço vale: sem ele ninguém chega ao sobrenome
     expect(linhaQueComeca(["Ana Alfa", "Ana Maria"], "ana ")).toBe(0);
     expect(linhaQueComeca(["Ana Alfa", "Ana Maria"], "ana m")).toBe(1);
-    expect(semAcento(" ÇÃO ")).toBe("cao");
+    expect(chaveBusca(" ÇÃO ")).toBe("cao");
   });
 
-  it("limpa como o programa", () => {
+  // o mesmo arquivo que o núcleo e as outras implementações conferem
+  it.each([
+    ["limpar", limpo],
+    ["chave_busca", chaveBusca],
+    ["telefone", telefoneInteiro],
+    ["cep", cepInteiro],
+  ] as const)("%s responde como o contrato", (regra, aqui) => {
     const contrato = new URL("../../contrato/regras.json", import.meta.url);
-    const { limpar } = JSON.parse(readFileSync(contrato, "utf8")) as { limpar: [string, string][] };
-    expect(limpar.length).toBeGreaterThan(5);
-    for (const [entrada, saida] of limpar) expect(limpo(entrada), JSON.stringify(entrada)).toBe(saida);
+    const casos = (JSON.parse(readFileSync(contrato, "utf8")) as Record<string, [string, unknown][]>)[regra] ?? [];
+    expect(casos.length).toBeGreaterThan(3);
+    // o telefone e o CEP vazios valem no programa; na tela, vazio é "ainda não há um inteiro", como a recusa
+    const inteiro = regra === "telefone" || regra === "cep";
+    for (const [entrada, saida] of casos) {
+      const certo = inteiro && (typeof saida !== "string" || saida === "") ? null : saida;
+      expect(aqui(entrada), JSON.stringify(entrada)).toBe(certo);
+    }
+  });
+
+  it("limpa o que vem na colagem", () => {
     expect(limpo("Ana\ufeffMaria")).toBe("AnaMaria");
     expect(limpo("Ande\u0301")).toBe("And\u00e9");
   });

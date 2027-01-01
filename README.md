@@ -27,7 +27,7 @@ mesmo". Junto com a tela do `mockcf.exe` abre um console, que se fecha com ela.
 
 ## Compilar
 
-Precisa do Rust 1.94 ou mais novo, do Node 22 ou mais novo e do pnpm.
+Precisa do Rust 1.94 ou mais novo, do Node 22.12 ou mais novo e do pnpm.
 
 ```
 cd web

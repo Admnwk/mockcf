@@ -32,6 +32,19 @@ O executor confere em cada passo, sem o cenário pedir:
   `x-content-type-options`, `x-frame-options`, `referrer-policy`, `cross-origin-opener-policy`,
   `cross-origin-resource-policy`, `cache-control: no-store` e `x-request-id`, com um número diferente a cada pedido.
 
+O `openapi.json` traz também o que o pedido pode ter (tamanhos, páginas, campos obrigatórios) e a lista dos códigos de
+erro. O tamanho conta o texto já limpo: espaço nas pontas não entra. Código fora da lista reprova.
+
+## Nomes que se parecem
+
+| nome | onde | o que é |
+|---|---|---|
+| `chave` | criar contato ou categoria | o identificador sorteado do pedido, para repetir sem gravar duas vezes |
+| `chave` | parâmetros | o nome do parâmetro, como `por_pagina` |
+| `grupo` | dicionário | o bloco da ficha em que o campo aparece |
+| `guia` | parâmetros | a aba em que o parâmetro aparece |
+| `so_ativos` | as duas listas | só os ligados, mesmo onde o campo se chama `ativa` |
+
 ## Repetir um pedido
 
 A resposta pode se perder no caminho, e quem pediu tenta de novo. Repetir não pode dar errado nem gravar duas vezes:

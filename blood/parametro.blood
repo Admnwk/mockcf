@@ -5,8 +5,6 @@
 /// Parametros do sistema. O catalogo (o que existe, o padrao, a explicacao) mora no codigo; o banco guarda so' o valor.
 namespace mockcf
 
-priv const EMPRESA_MAXIMO: u64 = 60
-
 @derive(std.Json)
 pub struct Opcao { pub valor: str, pub rotulo: str }
 
@@ -18,6 +16,8 @@ pub struct Parametro {
     pub explicacao: str,
     /// `texto`, `opcao` (um dos valores de `opcoes`) ou `liga` (`sim` ou `nao`).
     pub tipo: str,
+    /// O tamanho maximo, quando o valor e' texto livre.
+    pub maximo: Option<u64> = .None,
     pub opcoes: Vec<Opcao>,
     pub padrao: str,
     pub valor: str,
@@ -37,7 +37,7 @@ pub fn catalogo() -> Vec<Parametro> {
         Parametro {
             chave: "empresa_nome", guia: "Empresa", titulo: "Nome da empresa",
             explicacao: "Aparece no menu e no título da janela. Em branco, volta para o nome de fábrica.",
-            tipo: "texto", opcoes: [], padrao: "Mock CF", valor: "Mock CF", rev: 1,
+            tipo: "texto", maximo: .Some(60), opcoes: [], padrao: "Mock CF", valor: "Mock CF", rev: 1,
         },
         Parametro {
             chave: "por_pagina", guia: "Cadastro", titulo: "Registros por página",
@@ -78,7 +78,7 @@ pub fn valor_do_parametro(p: Parametro, valor: str) -> str fails { Erro } {
     let limpo = limpar(valor)
     if p.tipo == "texto" && limpo.is_empty() { return p.padrao.clone() }
     let serve = if p.tipo == "texto" {
-        std.text.char_count(limpo) <= EMPRESA_MAXIMO
+        if p.maximo is .Some(m) { std.text.char_count(limpo) <= m } else { true }
     } else if p.tipo == "liga" {
         limpo == "sim" || limpo == "nao"
     } else {

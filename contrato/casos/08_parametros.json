@@ -7,7 +7,14 @@
       "status": 200,
       "confere": {
         "/0/chave": "empresa_nome",
+        "/0/maximo": 60,
         "/1/chave": "por_pagina",
+        "/1/maximo": null,
+        "/1/opcoes": [
+          {"valor": "10", "rotulo": "10"},
+          {"valor": "20", "rotulo": "20"},
+          {"valor": "50", "rotulo": "50"}
+        ],
         "/3/chave": "tema_padrao",
         "/4/chave": "copia_diaria",
         "/4/valor": "sim",

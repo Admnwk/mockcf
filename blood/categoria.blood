@@ -8,9 +8,17 @@ namespace mockcf
 pub const CATEGORIA_NOME_MAXIMO: u64 = 60
 
 /// A cor da etiqueta. E' um papel, nao um valor: quem decide o tom e' o tema da tela.
-priv const CORES: str = "acento marca ok alerta ruim"
+pub fn cores() -> Vec<Opcao> {
+    [
+        Opcao { valor: "acento", rotulo: "Azul" },
+        Opcao { valor: "marca", rotulo: "Laranja" },
+        Opcao { valor: "ok", rotulo: "Verde" },
+        Opcao { valor: "alerta", rotulo: "Amarelo" },
+        Opcao { valor: "ruim", rotulo: "Vermelho" },
+    ]
+}
 
-pub fn cor_existe(cor: str) -> bool { std.text.split(CORES, " ").contains(cor) }
+pub fn cor_existe(cor: str) -> bool { cores().any({ o => o.valor == cor }) }
 
 @derive(std.Json, sql.Row)
 pub struct Categoria {
@@ -36,13 +44,13 @@ pub struct CategoriaEntrada {
     pub rev: Option<i64>,
 }
 
-pub struct CategoriaFiltro { pub q: str, pub so_ativas: bool }
+pub struct CategoriaFiltro { pub q: str, pub so_ativos: bool }
 
 priv const CATEGORIA_COLUNAS: str = "SELECT g.id, g.nome, g.cor, g.ativa, g.rev, (SELECT COUNT(*) FROM contatos c WHERE c.categoria_id = g.id) AS uso FROM categorias g"
 
 priv fn onde_categoria(f: CategoriaFiltro) -> sql.Query {
     let onde = sql"WHERE 1 = 1"
-    if f.so_ativas { onde = sql"$onde AND g.ativa = 1" }
+    if f.so_ativos { onde = sql"$onde AND g.ativa = 1" }
     let q = chave_busca(f.q)
     if q.is_empty() { onde } else { sql"$onde AND instr(g.nome_busca, $q) > 0" }
 }

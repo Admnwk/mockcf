@@ -17,7 +17,6 @@ const COPIA: &str = "copia_diaria";
 const COPIAS: &str = "copias_guardadas";
 const SIM: &str = "sim";
 const NAO: &str = "nao";
-const EMPRESA_MAXIMO: usize = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -36,6 +35,8 @@ struct Verbete {
     titulo: &'static str,
     explicacao: &'static str,
     tipo: Tipo,
+    /// O tamanho maximo do texto livre.
+    maximo: Option<usize>,
     opcoes: &'static [(&'static str, &'static str)],
     padrao: &'static str,
 }
@@ -47,6 +48,7 @@ const CATALOGO: &[Verbete] = &[
         titulo: "Nome da empresa",
         explicacao: "Aparece no menu e no título da janela. Em branco, volta para o nome de fábrica.",
         tipo: Tipo::Texto,
+        maximo: Some(60),
         opcoes: &[],
         padrao: "Mock CF",
     },
@@ -56,6 +58,7 @@ const CATALOGO: &[Verbete] = &[
         titulo: "Registros por página",
         explicacao: "Quantas linhas a lista mostra de uma vez.",
         tipo: Tipo::Opcao,
+        maximo: None,
         opcoes: &[("10", "10"), ("20", "20"), ("50", "50")],
         padrao: "20",
     },
@@ -65,6 +68,7 @@ const CATALOGO: &[Verbete] = &[
         titulo: "Máscara de telefone",
         explicacao: "Mostra (11) 90000-0001 em vez de 11900000001. É só apresentação: o banco guarda os dígitos.",
         tipo: Tipo::Liga,
+        maximo: None,
         opcoes: &[],
         padrao: SIM,
     },
@@ -74,6 +78,7 @@ const CATALOGO: &[Verbete] = &[
         titulo: "Tema padrão",
         explicacao: "O tema de quem abre pela primeira vez. Quem já trocou pelo botão do menu fica com a própria escolha.",
         tipo: Tipo::Opcao,
+        maximo: None,
         opcoes: &[("escuro", "Escuro"), ("claro", "Claro")],
         padrao: "escuro",
     },
@@ -83,6 +88,7 @@ const CATALOGO: &[Verbete] = &[
         titulo: "Cópia diária",
         explicacao: "Uma vez por dia de uso, guarda uma cópia do banco na pasta \"copias\", ao lado dele.",
         tipo: Tipo::Liga,
+        maximo: None,
         opcoes: &[],
         padrao: SIM,
     },
@@ -92,6 +98,7 @@ const CATALOGO: &[Verbete] = &[
         titulo: "Cópias guardadas",
         explicacao: "De quantos dias ficam as cópias. Quando entra uma nova, a mais velha que passa da conta é apagada.",
         tipo: Tipo::Opcao,
+        maximo: None,
         opcoes: &[("3", "3"), ("7", "7"), ("15", "15"), ("30", "30")],
         padrao: "7",
     },
@@ -104,6 +111,15 @@ pub struct Opcao {
     pub rotulo: String,
 }
 
+impl Opcao {
+    pub(crate) fn nova(valor: &str, rotulo: &str) -> Self {
+        Self {
+            valor: valor.to_owned(),
+            rotulo: rotulo.to_owned(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct Parametro {
@@ -112,6 +128,8 @@ pub struct Parametro {
     pub titulo: String,
     pub explicacao: String,
     pub tipo: Tipo,
+    /// O tamanho maximo, quando o valor e' texto livre.
+    pub maximo: Option<usize>,
     pub opcoes: Vec<Opcao>,
     pub padrao: String,
     pub valor: String,
@@ -133,7 +151,7 @@ impl Verbete {
         let valor = texto::limpar(valor);
         let serve = match self.tipo {
             Tipo::Texto if valor.is_empty() => return Ok(self.padrao.to_owned()),
-            Tipo::Texto => valor.chars().count() <= EMPRESA_MAXIMO,
+            Tipo::Texto => self.maximo.is_none_or(|m| valor.chars().count() <= m),
             Tipo::Opcao => self.opcoes.iter().any(|(v, _)| *v == valor),
             Tipo::Liga => valor == SIM || valor == NAO,
         };
@@ -205,13 +223,11 @@ async fn ler(con: &mut SqliteConnection, v: &Verbete) -> Resultado<Parametro> {
         titulo: v.titulo.to_owned(),
         explicacao: v.explicacao.to_owned(),
         tipo: v.tipo,
+        maximo: v.maximo,
         opcoes: v
             .opcoes
             .iter()
-            .map(|(valor, rotulo)| Opcao {
-                valor: (*valor).to_owned(),
-                rotulo: (*rotulo).to_owned(),
-            })
+            .map(|(valor, rotulo)| Opcao::nova(valor, rotulo))
             .collect(),
         padrao: v.padrao.to_owned(),
         valor: v.conhecido(&valor),
@@ -310,6 +326,28 @@ mod testes {
                     "{chave}: {valor}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn as_linhas_por_pagina_sao_as_que_a_lista_aceita() {
+        let opcoes: Vec<i64> = verbete(POR_PAGINA)
+            .unwrap()
+            .opcoes
+            .iter()
+            .map(|(valor, _)| valor.parse().unwrap())
+            .collect();
+        assert_eq!(opcoes, pagina::TAMANHOS);
+        let recado = pagina::por_pagina(0).unwrap_err().to_string();
+        for n in opcoes {
+            assert!(recado.contains(&n.to_string()), "{recado}");
+        }
+    }
+
+    #[test]
+    fn so_o_texto_livre_tem_tamanho_maximo() {
+        for v in CATALOGO {
+            assert_eq!(v.maximo.is_some(), v.tipo == Tipo::Texto, "{}", v.chave);
         }
     }
 }

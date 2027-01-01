@@ -30,7 +30,7 @@ jobs:
         shell: bash
         working-directory: rattle
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Baixar o Rattle
         run: |
           fontes="$RUNNER_TEMP/rattle"
@@ -55,7 +55,7 @@ jobs:
           sudo mkswap /troca
           sudo swapon /troca
       # Essa prova leva uns 10 minutos e so' muda com o commit da linguagem
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: guardada
         with:
           path: ~/.cache/rattle-bazel
@@ -65,7 +65,7 @@ jobs:
         run: |
           bazel build @rattle//library/std
           du -sh ~/.cache/rattle-bazel
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.guardada.outputs.cache-hit != 'true'
         with:
           path: ~/.cache/rattle-bazel

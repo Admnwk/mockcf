@@ -78,6 +78,25 @@ fn o_openapi_do_repositorio_e_o_do_codigo() {
     );
 }
 
+/// O limite escrito no OpenAPI e o do dicionario, que e' o que o nucleo confere, sao o mesmo.
+#[test]
+fn o_tamanho_de_cada_texto_e_o_do_dicionario() {
+    let doc = serde_json::to_value(api::documento()).unwrap();
+    let mut conferidos = 0;
+    for (cadastro, entrada) in mockcf_core::dicionario::cadastros()
+        .iter()
+        .zip(["ContatoEntrada", "CategoriaEntrada"])
+    {
+        let campos = &doc["components"]["schemas"][entrada]["properties"];
+        for c in cadastro.campos.iter().filter(|c| c.maximo.is_some()) {
+            let escrito = campos[c.nome]["maxLength"].as_u64();
+            assert_eq!(escrito, c.maximo.map(|m| m as u64), "{entrada}.{}", c.nome);
+            conferidos += 1;
+        }
+    }
+    assert!(conferidos >= 6, "so' {conferidos} campos com limite");
+}
+
 /// Dois tipos com o mesmo nome viram um so' no OpenAPI, calado: um cadastro ficaria descrito com os campos do outro.
 #[test]
 fn cada_entrada_tem_a_propria_descricao() {

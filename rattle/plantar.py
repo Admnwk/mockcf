@@ -73,9 +73,10 @@ def main():
         for crate, funcao, certo, errado in planta:
             falhou = f"//{crate}:{crate} failed" in r.stderr
             na_meta = f"error: `{funcao}` has goals" in r.stderr
-            bom = (falhou and na_meta) if funcao else not falhou
+            # o controle so' vale se a rodada inteira compilou: sem o `bazel`, nada "falhou"
+            bom = (falhou and na_meta) if funcao else r.returncode == 0
             ruins += not bom
-            veredito = ("recusado" if na_meta else "FALHOU POR OUTRO MOTIVO") if falhou else "passou"
+            veredito = ("recusado" if na_meta else "FALHOU POR OUTRO MOTIVO") if falhou else f"passou (bazel saiu com {r.returncode})"
             print(f"{'ok  ' if bom else 'RUIM'} {crate}.{funcao or 'controle'}: {veredito}: {errado.strip()!r}", flush=True)
             if not bom:
                 print(r.stderr[-6000:])

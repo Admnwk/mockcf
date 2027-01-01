@@ -174,7 +174,7 @@ impl Filtro {
     fn categorias(&self) -> categoria::Filtro {
         categoria::Filtro {
             q: self.q.clone(),
-            so_ativas: self.so_ativos,
+            so_ativos: self.so_ativos,
         }
     }
 }
@@ -391,11 +391,11 @@ impl Servicos {
     pub fn categorias(
         &self,
         q: String,
-        so_ativas: bool,
+        so_ativos: bool,
     ) -> impl Future<Output = Result<(Vec<Opcao>, i64), Falha>> + use<> {
         let banco = self.banco.clone();
         self.rodar(async move {
-            let f = categoria::Filtro { q, so_ativas };
+            let f = categoria::Filtro { q, so_ativos };
             let l = categoria::listar(&banco, &f, 50, 1).await?;
             Ok((l.itens.into_iter().map(Opcao::from).collect(), l.total))
         })

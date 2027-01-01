@@ -64,6 +64,11 @@ test "a estrutura do banco e' a mesma do programa em Rust" {
     assert ESTRUTURA_2.trim() == deles_2.trim()
 }
 
+test "a versao e' a do programa em Rust" {
+    let lido = provide { std.sys.SystemFs } { ler_arquivo("../Cargo.toml") }
+    assert lido.contains("\nversion = \"$VERSAO\"")
+}
+
 test "acento em qualquer ordem da' a mesma letra" {
     // e + circunflexo + ponto embaixo, nas duas ordens
     assert limpar("e\u{302}\u{323}") == "\u{1ec7}"

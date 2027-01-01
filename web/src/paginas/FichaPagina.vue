@@ -38,7 +38,7 @@
               map-options
               option-value="valor"
               option-label="rotulo"
-              :options="CORES"
+              :options="c.opcoes"
               :label="c.rotulo"
               :error="!!erros[c.nome]"
               :error-message="erros[c.nome]"
@@ -105,7 +105,7 @@ import {
 import Aviso from "@/componentes/Aviso.vue";
 import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import { aindaSalvando, algoPorCima, confirmar, haDialogo } from "@/componentes/confirmar";
-import { CORES, emTexto } from "@/componentes/valores";
+import { emTexto } from "@/componentes/valores";
 import { cadastro, porPagina } from "@/estado";
 import { cepInteiro, encaixarEndereco, filtroNaConsulta, lerFiltro, limpo, passou, telefoneInteiro, type Acerto, type Endereco } from "@/regras";
 
@@ -161,7 +161,7 @@ let excluindo = false;
 let aqui = true;
 
 function vazio(c: Campo): unknown {
-  return c.tipo === "liga" ? true : c.tipo === "cor" ? "acento" : c.tipo === "relacao" ? null : "";
+  return c.tipo === "liga" ? true : c.tipo === "cor" ? c.opcoes[0]?.valor : c.tipo === "relacao" ? null : "";
 }
 
 function encher(r: Registro | null): void {
