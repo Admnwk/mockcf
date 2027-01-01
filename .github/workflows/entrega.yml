@@ -1,6 +1,6 @@
 name: entrega
 
-# Os executaveis de uma versao: o servidor com a tela web, para Windows e Linux, e a janela em GPUI, para Windows. Com uma tag `v*`, abre a versao como RASCUNHO, com o arquivo e o SHA-256: quem publica e' uma
+# Os executaveis de uma versao, para Windows e Linux: o servidor com a tela web, e a janela em GPUI. Com uma tag `v*`, abre a versao como RASCUNHO, com o arquivo e o SHA-256: quem publica e' uma
 # pessoa, depois de conferir. Disparado a mao, ou quando a proposta mexe nele, so' monta e guarda o pacote: e' o ensaio.
 # O que sai daqui vai para o computador de alguem: cada action esta' presa pelo commit e nada vem de cache.
 
@@ -218,7 +218,7 @@ jobs:
     needs: tela
     # a mais velha que o GitHub oferece: o programa roda nela e nas que vieram depois
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -227,8 +227,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
+      - name: O que a janela pede ao Linux, e uma tela de mentira
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends \
+            libxkbcommon-x11-dev libfontconfig-dev libxcb1-dev mesa-vulkan-drivers xvfb openbox wmctrl x11-utils
+          echo DISPLAY=:99 >> "$GITHUB_ENV"
+          nohup Xvfb :99 -screen 0 1280x900x24 > /dev/null 2>&1 & sleep 2
+          DISPLAY=:99 nohup openbox > /dev/null 2>&1 & sleep 1
       - name: Compilar
         run: cargo build --release --locked -p mockcf -p mockcf-contrato
+      - name: Compilar a janela
+        working-directory: gpui
+        run: cargo build --release --locked
       - name: Conferir a versao e as bibliotecas exigidas
         run: |
           versao=$(./target/release/mockcf --version | sed 's/^mockcf //')
@@ -236,19 +246,25 @@ jobs:
             echo "a tag $GITHUB_REF_NAME nao e' a versao do programa ($versao)"; exit 1
           fi
           echo "NOME=mockcf-v$versao-linux-x64" >> "$GITHUB_ENV"
-          exige=$(objdump -p target/release/mockcf | awk '/NEEDED/ { print $2 }')
-          [ -n "$exige" ] || { echo 'o objdump nao listou nada'; exit 1; }
-          echo "exige:" $exige
-          if grep -vE '^(libc|libm|libdl|libpthread|librt|libgcc_s|ld-linux-x86-64)\.so\.[0-9]+$' <<< "$exige"; then
-            echo 'nao vem com todo Linux'; exit 1
-          fi
-          maior=$(objdump -T target/release/mockcf | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
-          echo "pede a biblioteca C $maior"
-          [ "$(printf '%s\nGLIBC_2.35\n' "$maior" | sort -V | tail -1)" = GLIBC_2.35 ]
+          janela=$(sed -n 's/^version = "\(.*\)"/\1/p' gpui/Cargo.toml | head -1)
+          [ "$janela" = "$versao" ] || { echo "a janela e' $janela, e o programa, $versao"; exit 1; }
+          conferir() {
+            exige=$(objdump -p "$1" | awk '/NEEDED/ { print $2 }')
+            [ -n "$exige" ] || { echo "o objdump nao listou nada de $1"; exit 1; }
+            echo "$1 exige:" $exige
+            if grep -vE "^($2)\.so\.[0-9]+$" <<< "$exige"; then echo 'nao vem com todo Linux'; exit 1; fi
+            maior=$(objdump -T "$1" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
+            echo "$1 pede a biblioteca C $maior"
+            [ "$(printf '%s\nGLIBC_2.35\n' "$maior" | sort -V | tail -1)" = GLIBC_2.35 ]
+          }
+          de_todos='libc|libm|libdl|libpthread|librt|libgcc_s|ld-linux-x86-64'
+          conferir target/release/mockcf "$de_todos"
+          # todo Linux com area de trabalho tem estas
+          conferir gpui/target/release/mockcf-gpui "$de_todos|libxkbcommon|libxkbcommon-x11|libxcb|libxcb-xkb|libfontconfig"
       - name: Empacotar
         run: |
           mkdir "$NOME"
-          cp target/release/mockcf LICENSE NOTICE TERCEIROS.txt CHANGELOG.md "$NOME"
+          cp target/release/mockcf gpui/target/release/mockcf-gpui LICENSE NOTICE TERCEIROS.txt TERCEIROS-JANELA.txt CHANGELOG.md "$NOME"
           tar --owner=0 --group=0 -czf "$NOME.tar.gz" "$NOME"
       - name: Abrir o que esta' no pacote e passar o contrato
         run: |
@@ -261,12 +277,28 @@ jobs:
           ./target/release/mockcf-contrato http://127.0.0.1:8641
           kill -INT "$programa"
           wait "$programa"
+      - name: Abrir a janela em GPUI, e fechar
+        # sem placa de video, o Vulkan desenha pelo processador
+        run: |
+          "prova/$NOME/mockcf-gpui" --dados dados-gpui & programa=$!
+          # o `wmctrl -l` cai ao listar esta janela
+          for _ in $(seq 120); do
+            janela=$(xwininfo -root -tree | awk '/"mockcf":/ { print $1; exit }')
+            if [ -n "$janela" ]; then break; fi
+            sleep 0.5
+          done
+          sleep 5
+          cat dados-gpui/janela.log
+          [ -n "$janela" ] || { echo 'a janela nao apareceu'; exit 1; }
+          [ -f dados-gpui/mockcf.db ] || { echo 'o banco nao nasceu'; exit 1; }
+          wmctrl -i -c "$janela"
+          for _ in $(seq 40); do
+            if ! kill -0 "$programa" 2> /dev/null; then wait "$programa"; exit; fi
+            sleep 0.5
+          done
+          echo 'fechar a janela nao encerrou o programa'; exit 1
       - name: Abrir a janela no Chrome e no Edge, e fechar
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xvfb openbox wmctrl
-          export DISPLAY=:99
-          Xvfb :99 -screen 0 1280x900x24 & sleep 2
-          openbox & sleep 1
           exe="$PWD/prova/$NOME/mockcf"
           # a tela so' troca o titulo depois de ler os parametros pela API
           aparecer() {

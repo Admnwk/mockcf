@@ -30,8 +30,8 @@ arquivo numa pasta sua e abra o `mockcf.exe`. Não instala nada, e o banco fica 
 Os executáveis não são assinados, e o Windows pode avisar que não conhece o programa: "Mais informações" e "Executar assim
 mesmo". Junto com a tela do `mockcf.exe` abre um console, que se fecha com ela.
 
-Para Linux de 64 bits há pacote a partir da versão 0.5.0, só com o servidor e a tela web. Serve do Ubuntu 22.04 e do Debian 12 em diante
-(glibc 2.35 ou mais nova):
+Para Linux de 64 bits há pacote a partir da versão 0.5.0, com os mesmos dois programas. Serve do Ubuntu 22.04 e do Debian 12 em diante
+(glibc 2.35 ou mais nova); a janela nativa precisa de uma placa de vídeo com driver Vulkan ou OpenGL:
 
 ```
 tar -xzf mockcf-v0.5.0-linux-x64.tar.gz
@@ -87,7 +87,7 @@ nenhum dado do cadastro. O da janela em GPUI é o `dados/janela.log`; o cheio fi
 
 ### A janela em GPUI
 
-Só para Windows. É um programa à parte, que usa as mesmas regras sem passar por HTTP:
+Para Windows e Linux. É um programa à parte, que usa as mesmas regras sem passar por HTTP:
 
 ```
 cd gpui
@@ -100,7 +100,10 @@ banco. Compilados, cada um fica na sua: para usarem o mesmo, diga a pasta aos do
 
 Tem o menu, a lista e a ficha; parâmetros e resumo, por enquanto, só na tela web e no celular. Pode ficar aberta
 junto com o servidor na mesma pasta: quem salva por cima de uma versão antiga é avisado, nas duas telas. A primeira
-compilação demora, porque o GPUI traz centenas de bibliotecas.
+compilação demora, porque o GPUI traz centenas de bibliotecas. No Linux, ela pede `libxkbcommon-x11-dev`, `libfontconfig-dev` e
+`libxcb1-dev` (os nomes no Ubuntu).
+
+No Linux, sair da sessão ou desligar não espera: o que estiver na ficha sem salvar se perde. No Windows, a janela segura e avisa.
 
 ![A lista na janela em GPUI](docs/fotos/gpui.png)
 

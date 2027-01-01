@@ -8,7 +8,7 @@ cada um foi medido está no fim. A velocidade dos dois servidores, Rust e Blood,
 | | Rust com tela web | Janela em GPUI | Blood | Celular em Flutter | Rattle |
 |---|---|---|---|---|---|
 | O que é | servidor, com a tela dentro | programa com janela nativa | servidor, com a tela numa pasta ao lado | aplicativo | só as regras puras, com prova |
-| Onde roda | Windows e Linux | Windows | Windows e Linux | Android 7 ou mais novo, 64 bits | Linux de 64 bits |
+| Onde roda | Windows e Linux | Windows e Linux | Windows e Linux | Android 7 ou mais novo, 64 bits | Linux de 64 bits |
 | Contatos e categorias | sim | sim | sim | sim | não |
 | Parâmetros e resumo | sim | não | sim | sim | não |
 | Relatório em PDF (**) | sim | não | sim | não | não |
