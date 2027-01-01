@@ -135,7 +135,8 @@ Com 1 mil e com 50 mil contatos no banco, mede-se:
 4. **Memória:** a privada em uso, no mesmo instante, também somando o navegador.
 
 Cada programa abre uma vez antes, sem contar: a primeira abertura cria o perfil do navegador, e a pessoa só passa por ela uma vez. Essa
-abertura também dá a foto de referência, que alguém olha antes de publicar. A rodada cuja última foto não for igual a ela sai como "anulada".
+abertura também dá a foto de referência, depois de 6 segundos sem mudar, e alguém a olha antes de publicar. A rodada cuja última foto não
+for igual a ela sai como "anulada".
 
 **O que não é igual:** o tamanho da janela, que é o de cada uma, e o navegador, que é o do computador e vai anotado.
 
@@ -150,13 +151,17 @@ linhas à vista.
 2. **Parada:** processador e memória durante 5 segundos, com a lista aberta e ninguém mexendo.
 3. **Rolando:** a lista desce 3.000 pontos por segundo, umas 70 linhas. A posição sai do relógio, e não da conta de quadros: quem atrasa
    dá um salto maior, e não anda menos. Depois de 1 segundo de aquecimento, 7 segundos de quadros: quantos por segundo, o tempo entre um e outro
-   (p50, p95 e p99) e quantos em cada cem demoraram mais de uma vez e meia o intervalo da tela. Processador e memória, em 5 desses segundos.
+   (p50, p95 e p99) e quantos em cada cem vieram no ritmo da tela, isto é, em até uma vez e meia o intervalo dela. Processador e memória,
+   em 5 desses segundos.
 
-Os quadros são contados por dentro, cada programa pelo seu relógio, e por isso passam por três provas:
+Os quadros são contados por dentro, cada programa pelo seu relógio, e por isso há três provas, mais uma da placa de vídeo:
 
 * com um atraso plantado de 50 ms em cada quadro, os dois têm de dizer pelo menos 50 ms entre um quadro e outro;
 * no fim, cada um diz quanto desceu, e a conta tem de bater com o relógio, com folga de 2%;
-* o medidor fotografa a janela enquanto ela rola, numa execução à parte, e as fotos têm de mudar.
+* o medidor fotografa a janela enquanto ela rola, numa execução à parte, e as fotos têm de mudar;
+* na mesma execução, ele pergunta ao Windows em que placa cada programa desenha. Num notebook com duas, o GPUI usa a da tela, e o Blood, a que
+  gasta menos: se não for a mesma, a medida não começa, porque compararia placas. Quem quiser medir assim mesmo pede, e o resultado sai à
+  parte, com isso escrito.
 
 **O que não é igual:** o GPUI desenha com Direct3D 11, e o Blood, com Direct3D 12. O `ui` do Blood para Windows é experimental, segundo os
 próprios autores. A memória da placa de vídeo não é medida.

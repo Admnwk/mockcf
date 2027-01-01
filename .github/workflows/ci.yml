@@ -60,9 +60,9 @@ jobs:
       - name: Formatação
         run: cargo fmt --check
       - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets --features medida -- -D warnings
       - name: Testes (a janela, com clique e teclado)
-        run: cargo test --locked
+        run: cargo test --locked --features medida
 
   versao-minima:
     # o `rust-version` do Cargo.toml

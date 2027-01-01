@@ -11,6 +11,20 @@ license = "MPL-2.0"
 authors = ["Os autores do mockcf"]
 repository = "https://github.com/Admnwk/mockcf"
 publish = false
+default-run = "mockcf-gpui"
+
+[features]
+# a lista que so' serve ao benchmark nao entra no que se entrega
+medida = []
+
+[[bin]]
+name = "mockcf-gpui"
+path = "src/main.rs"
+
+[[bin]]
+name = "mockcf-lista"
+path = "src/bin/lista.rs"
+required-features = ["medida"]
 
 [dependencies]
 mockcf-core = { path = "../crates/core" }

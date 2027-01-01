@@ -1,0 +1,93 @@
+name: janelas
+
+# Os programas que `docs/METODOLOGIA.md` mede num computador de verdade: as duas janelas do cadastro e a mesma lista no GPUI e no Blood. A
+# maquina do GitHub nao tem placa de video: aqui eles so' se montam, e se ve que abrem e rolam.
+
+on:
+  push:
+    branches-ignore: ["dependabot/**"]
+    paths: ["gpui/**", "blood/lista/**", "medida/**", ".github/workflows/janelas.yml"]
+  pull_request:
+    paths: ["gpui/**", "blood/lista/**", "medida/**", ".github/workflows/janelas.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  BLOOD: 0.0.30
+  BLOOD_TOOLCHAIN: local
+  # o mesmo processador-alvo nos dois, como em `medida.yml`
+  BLOOD_CPU: x86-64-v3
+  RUSTFLAGS: -C target-cpu=x86-64-v3 -C target-feature=+crt-static
+
+jobs:
+  montar:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Montar a tela
+        working-directory: web
+        run: pnpm install --frozen-lockfile && pnpm build
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            gpui
+            medida
+      - name: Em Rust
+        run: |
+          cargo build --release --locked -p mockcf
+          cargo build --release --locked --manifest-path medida/Cargo.toml
+          cargo build --release --locked --features medida --manifest-path gpui/Cargo.toml
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      - name: Baixar o Blood
+        run: |
+          arquivo="blood-${BLOOD}-windows-x86_64.zip"
+          curl -sSfL -o "$arquivo" "https://github.com/anomalyco/blood/releases/download/v${BLOOD}/$arquivo"
+          echo "cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec  $arquivo" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/blood"
+          7z x -y -o"$RUNNER_TEMP/blood" "$arquivo" > /dev/null
+          programa="$(find "$RUNNER_TEMP/blood" -type f -name blood.exe | head -1)"
+          test -n "$programa"
+          dirname "$programa" >> "$GITHUB_PATH"
+      - name: Em Blood
+        working-directory: blood/lista
+        run: |
+          blood test
+          blood lint
+          blood build lista.main --release --opt 3 --lto thin -o ../../lista-blood.exe
+      - name: Juntar
+        run: |
+          mkdir pronto
+          cp target/release/mockcf.exe medida/target/release/mockcf-medida.exe gpui/target/release/mockcf-gpui.exe \
+            gpui/target/release/mockcf-lista.exe lista-blood.exe pronto/
+          cd pronto
+          { rustc --version; blood --version; echo "RUSTFLAGS: $RUSTFLAGS"; echo "commit: $GITHUB_SHA"; sha256sum ./*.exe; } | tee versoes.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: janelas
+          path: pronto
+          if-no-files-found: error
+      - name: As duas listas abrem e rolam
+        run: |
+          printf 'Íris Ipê\t(11) 90000-0000\tCliente\t4ade80\tBelém\tPA\n%.0s' {1..5000} > contatos.txt
+          for lista in mockcf-lista lista-blood; do
+            timeout 60 "pronto/$lista.exe" --contatos contatos.txt --rolar 3 --saida "$lista.txt"
+            head -1 "$lista.txt"
+            test "$(wc -l < "$lista.txt")" -gt 20
+          done

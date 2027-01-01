@@ -184,7 +184,7 @@ impl<'a> Medidor<'a> {
     }
 
     /// Quem vai primeiro se alterna a cada rodada.
-    fn ordem(&self, rodada: u32) -> Vec<&'a Programa> {
+    pub(crate) fn ordem(&self, rodada: u32) -> Vec<&'a Programa> {
         let mut ordem: Vec<&Programa> = self.programas.iter().collect();
         if rodada.is_multiple_of(2) {
             ordem.reverse();
@@ -267,6 +267,34 @@ impl<'a> Medidor<'a> {
         Ok(self.abrir(p, contatos, false)?.0)
     }
 
+    #[cfg(windows)]
+    pub(crate) fn medidas(&self) -> Medidas {
+        self.medidas
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn pasta(&self) -> &Path {
+        &self.pasta
+    }
+
+    /// Uma pasta de dados so' com o banco, para um programa que nao se abre como servidor.
+    #[cfg(windows)]
+    pub(crate) fn copia_do_banco(
+        &self,
+        servidor: &Programa,
+        contatos: u32,
+        pasta: &str,
+    ) -> Result<PathBuf, Falha> {
+        self.preparar(servidor, contatos)?;
+        let pasta = self.pasta.join(pasta);
+        std::fs::create_dir_all(&pasta)?;
+        std::fs::write(
+            pasta.join(&servidor.banco),
+            std::fs::read(self.modelo(servidor, contatos))?,
+        )?;
+        Ok(pasta)
+    }
+
     fn modelo(&self, p: &Programa, contatos: u32) -> PathBuf {
         self.pasta
             .join(format!("modelo-{}-{contatos}", p.nome))
@@ -341,7 +369,7 @@ impl<'a> Medidor<'a> {
         Ok(boas)
     }
 
-    fn anular(&mut self, teste: &str, motivo: &str) {
+    pub(crate) fn anular(&mut self, teste: &str, motivo: &str) {
         eprintln!("ANULADO {teste}: {motivo}");
         if !self.anulados.iter().any(|a| a.teste == teste) {
             self.anulados.push(Anulado {
@@ -351,7 +379,7 @@ impl<'a> Medidor<'a> {
         }
     }
 
-    fn anotar(
+    pub(crate) fn anotar(
         &mut self,
         teste: &str,
         medida: &str,

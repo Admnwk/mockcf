@@ -14,6 +14,8 @@ use clap::{Args, Parser, Subcommand};
 use mockcf_medida::regras::{Cronometro, cronometrar};
 use mockcf_medida::relatorio::{Ambiente, Execucao, Executavel, tabela};
 use mockcf_medida::servidor::Programa;
+#[cfg(windows)]
+use mockcf_medida::telas;
 use mockcf_medida::testes::{Grupo, Medidas, Medidor};
 use mockcf_medida::{Falha, conferencia, navegador};
 
@@ -39,8 +41,51 @@ enum Faz {
         casos: PathBuf,
         voltas: u32,
     },
+    /// Mede a abertura da janela nativa e da janela web. So' no Windows, com mais nada aberto
+    #[cfg(windows)]
+    Janelas {
+        /// O programa com a janela web, que tambem cria os bancos
+        #[arg(long)]
+        web: PathBuf,
+        /// A janela nativa, `mockcf-gpui.exe`
+        #[arg(long)]
+        gpui: PathBuf,
+        /// Quantos contatos no banco
+        #[arg(long, value_delimiter = ',', default_values_t = [1_000, 50_000], value_parser = clap::value_parser!(u32).range(100..))]
+        contatos: Vec<u32>,
+        #[command(flatten)]
+        como: Como,
+    },
+    /// Mede a mesma lista no GPUI e no Blood: abrir, parada e rolando. So' no Windows, com mais nada aberto
+    #[cfg(windows)]
+    Grafico {
+        /// `mockcf-lista.exe`
+        #[arg(long)]
+        gpui: PathBuf,
+        /// O programa de `blood/lista`
+        #[arg(long)]
+        blood: PathBuf,
+        /// Mede mesmo que cada um desenhe numa placa de video. O arquivo diz, e o resultado se publica a' parte
+        #[arg(long)]
+        placas_diferentes: bool,
+        #[command(flatten)]
+        como: Como,
+    },
     /// Mostra a tabela de um resultado guardado
     Tabela { arquivo: PathBuf },
+}
+
+#[cfg(windows)]
+#[derive(Debug, Args)]
+struct Como {
+    /// Onde guardar o dado bruto; as fotos de referencia vao para uma pasta ao lado
+    #[arg(long)]
+    saida: PathBuf,
+    #[arg(long, default_value_t = Medidas::default().rodadas, value_parser = clap::value_parser!(u32).range(1..))]
+    rodadas: u32,
+    /// Ensaio: tudo bem mais curto. Nao serve para publicar
+    #[arg(long)]
+    ensaio: bool,
 }
 
 #[derive(Debug, Args)]
@@ -106,6 +151,27 @@ fn main() -> ExitCode {
             casos,
             voltas,
         } => navegador::cronometrar(&navegador, &modulo, &casos, voltas),
+        #[cfg(windows)]
+        Faz::Janelas {
+            web,
+            gpui,
+            mut contatos,
+            como,
+        } => em_rust(&web).and_then(|servidor| {
+            sem_repetir(&mut contatos);
+            medir_janelas([("GPUI", &gpui), ("Web", &web)], &como, |m, fotos| {
+                telas::abertura(m, &servidor, &contatos, fotos)
+            })
+        }),
+        #[cfg(windows)]
+        Faz::Grafico {
+            gpui,
+            blood,
+            placas_diferentes,
+            como,
+        } => medir_janelas([("GPUI", &gpui), ("Blood", &blood)], &como, |m, fotos| {
+            telas::grafico(m, placas_diferentes, fotos)
+        }),
         Faz::Tabela { arquivo } => mostrar(&arquivo),
     };
     match feito {
@@ -279,12 +345,64 @@ fn medir(m: Medir) -> Result<(), Falha> {
         linhas: medidor.linhas,
         anulados: medidor.anulados,
         falha: feito.as_ref().err().map(ToString::to_string),
+        tela: None,
     };
     // o erro do arquivo so' volta depois da tabela: se o disco o recusar, a medida ainda fica na tela
     let gravado = saida.write_all(serde_json::to_string_pretty(&execucao)?.as_bytes());
     println!("{}", tabela(&execucao));
     gravado?;
     feito
+}
+
+/// Os dois programas e a copia do primeiro, que e' a prova de ruido.
+#[cfg(windows)]
+fn medir_janelas(
+    dois: [(&str, &Path); 2],
+    como: &Como,
+    medir: impl FnOnce(&mut Medidor<'_>, &Path) -> Result<telas::Tela, Falha>,
+) -> Result<(), Falha> {
+    let [primeiro, segundo] = dois;
+    let copia = format!("{} de novo", primeiro.0);
+    let mut programas = Vec::new();
+    for (nome, exe) in [primeiro, segundo, (copia.as_str(), primeiro.1)] {
+        programas.push(Programa {
+            nome: nome.to_owned(),
+            exe: std::path::absolute(exe)?,
+            argumentos: Vec::new(),
+            banco: String::new(),
+        });
+    }
+    let medidas = Medidas {
+        rodadas: como.rodadas,
+        ensaio: como.ensaio,
+        ..Medidas::default()
+    };
+    let executaveis = programas
+        .iter()
+        .map(Executavel::de)
+        .collect::<Result<_, _>>()?;
+    let pasta = tempfile::tempdir()?;
+    let ambiente = Ambiente::daqui(pasta.path())?;
+    let mut saida = File::create_new(&como.saida).map_err(|e| {
+        Falha::Resposta(format!("nao da' para criar {}: {e}", como.saida.display()))
+    })?;
+    let fotos = como.saida.with_extension("fotos");
+    std::fs::create_dir_all(&fotos)?;
+    let mut medidor = Medidor::novo(&programas, medidas, pasta.path());
+    let feito = medir(&mut medidor, &fotos);
+    let execucao = Execucao {
+        ambiente,
+        executaveis,
+        medidas,
+        linhas: medidor.linhas,
+        anulados: medidor.anulados,
+        falha: feito.as_ref().err().map(ToString::to_string),
+        tela: feito.as_ref().ok().cloned(),
+    };
+    let gravado = saida.write_all(serde_json::to_string_pretty(&execucao)?.as_bytes());
+    println!("{}", tabela(&execucao));
+    gravado?;
+    feito.map(drop)
 }
 
 /// O mesmo grupo duas vezes juntaria duas medidas como se fossem uma.

@@ -1,0 +1,205 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// A lista de contatos do benchmark (`docs/METODOLOGIA.md`). O par dela em GPUI e' `gpui/src/bin/lista.rs`, com as mesmas medidas, cores e
+/// letra.
+///
+///     lista --contatos ARQUIVO [--rolar SEGUNDOS --saida ARQUIVO [--atraso MS]]
+namespace lista
+
+const LARGURA: f32 = 1180.0
+const ALTURA: f32 = 780.0
+const TITULOS: f32 = 34.0
+const LINHA: f32 = 42.0
+/// Pontos por segundo.
+const VELOCIDADE: f64 = 3000.0
+const AQUECER_NS: u64 = 1_000_000_000
+const SEGUNDO_NS: u64 = 1_000_000_000
+const NORMAL: u8 = ui.FACE_USER
+const SEMINEGRITO: u8 = ui.FACE_USER + 1
+
+@derive(Copy, Eq) enum Msg { Nada }
+
+pub struct Contato { nome: str, telefone: str, categoria: str, cor: u32, cidade: str, uf: str }
+
+struct Pedido {
+    contatos: str = ""
+    rolar_ns: u64 = 0
+    saida: str = ""
+    /// Parado a cada quadro, de proposito: e' a prova de que a conta dos quadros enxerga um atraso.
+    atraso_ns: u64 = 0
+}
+
+struct Lista {
+    contatos: Vec<Contato>
+    linhas: ui.VList
+}
+
+/// Um contato por linha: nome, telefone, categoria, cor em hexadecimal, cidade e UF, separados por tabulacao. `None`: linha incompleta ou
+/// arquivo vazio.
+pub fn ler(tudo: str) -> Option<Vec<Contato>> {
+    let contatos: Vec<Contato> = []
+    for linha in std.text.split(tudo, "\n") {
+        if linha.is_empty() { continue }
+        let c = std.text.split(linha, "\t")
+        if c.len() != 6 { return .None }
+        let cor = std.num.parse_u64_radix(c[3], 16) ?? return .None
+        contatos.push(Contato { nome: c[0].clone(), telefone: c[1].clone(), categoria: c[2].clone(), cor: cor.to_u32(), cidade: c[4].clone(), uf: c[5].clone() })
+    }
+    if contatos.is_empty() { .None } else { .Some(contatos) }
+}
+
+fn rgb(hexa: u32) -> ui.Color { ui.Color.from_rgb(hexa, 1.0) }
+
+fn letra(mut v: ui.View<Msg>, tamanho: f32, face: u8, cor: u32) -> ui.StyleId {
+    v.style(ui.Style { font: ui.Font.sized(tamanho, face), color: .Some(rgb(cor)) })
+}
+
+impl ui.App<Msg> for Lista {
+    fn draw(l: Lista, mut v: ui.View<Msg>) {
+        // as colunas repartem a largura pelos mesmos pesos: 3 - 1,7 - 1,7 - 1,7 - 0,8
+        let parte = v.vp().w / 8.9
+        let larguras: [f32; 5] = [parte * 3.0, parte * 1.7, parte * 1.7, parte * 1.7, parte * 0.8]
+        let fundo = v.style(ui.Style { bg: .Some(rgb(0x101012)) })
+        let risco = v.style(ui.Style { bg: .Some(rgb(0x28282a)) })
+        let margem = ui.Insets.xy(12.0, 0.0)
+        let titulo = letra(mut v, 12.0, NORMAL, 0xa3a3a7)
+        let nome = letra(mut v, 14.0, SEMINEGRITO, 0x66a9f5)
+        let texto = letra(mut v, 14.0, NORMAL, 0xf5f5f5)
+        let etiqueta = v.style(ui.Style { bg: .Some(rgb(0x1a1a1e)), radius: 6.0, pad: ui.Insets.xy(8.0, 2.0) })
+        v.col("janela", ui.Box { h: .Fill, style: fundo }) { mut v =>
+            v.row("titulos", ui.Box { h: .Fixed(TITULOS - 1.0), align: .Center }) { mut v =>
+                let nomes: [str; 5] = ["Nome", "Telefone", "Categoria", "Cidade", "UF"]
+                for i in 0..5u64 {
+                    v.row_ix(i, ui.Box { w: .Fixed(larguras[i]), pad: margem }) { mut v => v.text("t", nomes[i], titulo) }
+                }
+            }
+            v.rect("risco", ui.Box { h: .Fixed(1.0), style: risco })
+            let shown = l.linhas.shown()
+            let corta = v.style(ui.Style { clip_children: true })
+            v.list("linhas", ui.Box { h: .Fixed(v.vp().h - TITULOS), style: corta }, shown) { mut v =>
+                for i in shown.first..shown.end {
+                    let c = l.contatos.view_of()[i]
+                    v.col_ix(i, ui.Box { h: .Fixed(LINHA) }) { mut v =>
+                        v.row("linha", ui.Box { h: .Fixed(LINHA - 1.0), align: .Center }) { mut v =>
+                            v.row("0", ui.Box { w: .Fixed(larguras[0]), pad: margem }) { mut v => v.text("t", c.nome, nome) }
+                            v.row("1", ui.Box { w: .Fixed(larguras[1]), pad: margem }) { mut v => v.text("t", c.telefone, texto) }
+                            v.row("2", ui.Box { w: .Fixed(larguras[2]), pad: margem }) { mut v =>
+                                v.row("etiqueta", ui.Box { w: .Hug, style: etiqueta }) { mut v =>
+                                    let cor = letra(mut v, 14.0, NORMAL, c.cor)
+                                    v.text("t", c.categoria, cor)
+                                }
+                            }
+                            v.row("3", ui.Box { w: .Fixed(larguras[3]), pad: margem }) { mut v => v.text("t", c.cidade, texto) }
+                            v.row("4", ui.Box { w: .Fixed(larguras[4]), pad: margem }) { mut v => v.text("t", c.uf, texto) }
+                        }
+                        v.rect("risco", ui.Box { h: .Fixed(1.0), style: risco })
+                    }
+                }
+            }
+        }
+    }
+
+    fn on(mut _l: Lista, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+/// `None`: opcao desconhecida, sem valor ou incompleta.
+fn pedido(args: [str]) -> Option<Pedido> {
+    let p = Pedido {}
+    let i: u64 = 0
+    while i < args.len {
+        if i + 1 >= args.len { return .None }
+        let valor = args[i + 1]
+        let numero = std.num.parse_u64(valor) ?? 0
+        match args[i] {
+            "--contatos" => p.contatos = valor.clone()
+            "--rolar" => p.rolar_ns = numero * SEGUNDO_NS
+            "--saida" => p.saida = valor.clone()
+            "--atraso" => p.atraso_ns = numero * 1_000_000
+            _ => return .None
+        }
+        i += 2
+    }
+    if p.contatos.is_empty() || (p.rolar_ns > 0 && p.saida.is_empty()) { .None } else { .Some(p) }
+}
+
+/// Devolve o codigo de saida. 2: a janela nao abriu. 3: a medida nao se gravou.
+fn janela(mut l: Lista, p: Pedido) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio } {
+    let sh = ui.Window.open(LARGURA, ALTURA, "mockcf lista", .Dark, .Standard {})
+    if !sh.is_open() { return 2 }
+    defer sh.close()
+    // a letra do outro lado: pedir pelo nome e' o que garante a mesma
+    if !sh.font(NORMAL, "Segoe UI", 0) || !sh.font(SEMINEGRITO, "Segoe UI", 2) {
+        std.sys.Stdio.eprintln("lista: falta a letra Segoe UI")
+        return 2
+    }
+    let cena = ui.Scene.open<Msg>(2048, LARGURA, ALTURA)
+    let letras = ui.OutlineText {}
+    let eventos = std.buf.filled<ui.engine.HostEvent>(32, ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 })
+    let quadros = Vec.with_capacity<u64>(4096)
+    let rolando = p.rolar_ns > 0
+    let inicio: u64 = 0
+    let anterior: u64 = 0
+    loop {
+        let aberta = {
+            let onde: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut eventos, 0u64, 32u64)
+            // parada, dorme ate' alguem mexer; rolando, quem acorda e' a tela
+            sh.poll_inputs(if rolando { 16 } else { 1000 }, mut onde, mut cena, mut l, letras)
+        }
+        if !aberta { return 0 }
+        l.linhas.view = ui.engine.height_units(cena.slab.v.vh - TITULOS)
+        if rolando && inicio > 0 {
+            if p.atraso_ns > 0 { esperar(p.atraso_ns) }
+            let passou = std.perf.now_ns() - inicio
+            let _ = l.linhas.scroll_to((VELOCIDADE * 64.0 * passou.to_f64() * 1e-9).to_i64())
+            cena.invalidate()
+        }
+        let feito = cena.step_host_with(l, mut sh) { a, mut v => ui.App.draw(a, mut v) }
+        if feito is ui.engine.FrameKind.Idle { continue }
+        let _ = sh.present(mut cena, feito, rolando || cena.wants_frame())
+        if !rolando { continue }
+        let agora = std.perf.now_ns()
+        if inicio == 0 { inicio = agora }
+        let passou = agora - inicio
+        if passou >= AQUECER_NS {
+            if anterior > 0 { quadros.push((agora - anterior) / 1000) }
+            anterior = agora
+        }
+        if passou >= p.rolar_ns { return guardar(l, p.saida, passou, quadros) }
+    }
+}
+
+/// A primeira linha diz quanto desceu, em pontos, e em quantos milissegundos; as outras, o tempo de cada quadro em microssegundos.
+fn guardar(l: Lista, saida: str, passou: u64, quadros: Vec<u64>) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let s = "${l.linhas.offset() / 64} ${passou / 1_000_000}\n"
+    for q in quadros { s.push("$q\n") }
+    try { std.sys.Fs.write(saida, std.bytes.of_str(s))?; 0 } catch {
+        _ => { std.sys.Stdio.eprintln("lista: nao gravei $saida"); 3 }
+    }
+}
+
+/// Ocupado, e nao dormindo: o relogio do Windows acorda quem dorme com folga de ate' 15 ms.
+fn esperar(ns: u64) {
+    let ate = std.perf.now_ns() + ns
+    while std.perf.now_ns() < ate {}
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let .Some(p) = pedido(std.os.args().view_of()) else {
+        std.sys.Stdio.eprintln("uso: lista --contatos ARQUIVO [--rolar SEGUNDOS --saida ARQUIVO [--atraso MS]]")
+        return 2
+    }
+    provide { ui.WindowHost, std.sys.SystemFs } {
+        let lidos = ler(std.sys.Fs.read_text(p.contatos) ?? "")
+        let .Some(contatos) = lidos else {
+            std.sys.Stdio.eprintln("lista: ${p.contatos} nao tem contatos")
+            return 2
+        }
+        let quantos = contatos.len()
+        let alturas = std.Vec.filled<i64>(quantos, ui.engine.height_units(LINHA))
+        let linhas = ui.VList.from(quantos, 0, alturas, std.Vec.filled<bool>(quantos, false), ALTURA - TITULOS, LINHA)
+        let l = Lista { contatos, linhas }
+        janela(mut l, p)
+    }
+}
