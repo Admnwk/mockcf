@@ -112,7 +112,7 @@ priv fn abrir(copias: Copias, mut vaga: Option<http.BoundServer>, porta: u16, te
         }
         // o banco que nasceu agora so' tem o exemplo: nao ha' o que copiar. A falha nao impede o programa de abrir
         if antes > 0 {
-            try { try { copia_do_dia(copias)? } catch {
+            try { try { if copia_do_dia(copias)? is .Some(aviso) { recado(aviso) } } catch {
                 std.sys.IoError { kind, .. } => recado("a copia do dia nao saiu ($kind)"),
                 _ => ?,
             } } catch { e => recado("a copia do dia nao saiu ($e)") }

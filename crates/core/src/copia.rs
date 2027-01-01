@@ -139,6 +139,8 @@ impl Copias {
             .open(&parte)
             .and_then(|f| f.sync_all())
             .and_then(|()| fs::rename(&parte, &destino))
+            // e o nome tambem, antes de apagar uma velha por causa dela
+            .and_then(|()| sincronizar_pasta(&destino))
             .map_err(sqlx::Error::from)?;
         Ok(())
     }
@@ -428,8 +430,12 @@ pub(crate) async fn do_dia(banco: &Banco) -> Resultado<()> {
         tracing::warn!("copias_guardadas tem um valor desconhecido: nenhuma copia se apaga");
         return Ok(());
     };
+    // a que nao se deixa apagar nao segura as outras, e a de hoje ja' saiu: amanha se tenta de novo
     for velho in &dias[..dias.len().saturating_sub(quantas)] {
-        apagar(&copias.pasta.join(copias.do_dia(velho))).map_err(sqlx::Error::from)?;
+        let arquivo = copias.do_dia(velho);
+        if let Err(causa) = apagar(&copias.pasta.join(&arquivo)) {
+            tracing::warn!(%causa, arquivo, "a copia do dia saiu, mas esta velha nao se apagou");
+        }
     }
     Ok(())
 }

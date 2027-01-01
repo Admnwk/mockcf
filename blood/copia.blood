@@ -136,17 +136,41 @@ pub fn agora_local(formato: str) -> str needs { sql.Db, std.sys.Clock } fails { 
 
 priv fn hoje() -> str needs { sql.Db, std.sys.Clock } fails { sql.Error } { agora_local("%Y-%m-%d")? }
 
-/// A copia de hoje, se esta' ligada e ainda nao saiu; as mais velhas que passam da conta se apagam depois dela.
-pub fn copia_do_dia(c: Copias) needs { sql.Db, sql.sqlite.Sqlite, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, sql.Error } {
-    if valor_em_uso("copia_diaria")? != "sim" { return }
+/// Apaga a copia de cada dia. A que nao se deixa apagar nao segura as outras: devolve quantas ficaram.
+pub fn apagar_dias(c: Copias, dias: [str]) -> u64 needs { std.sys.Fs } {
+    let ficaram: u64 = 0
+    for d in dias {
+        try { std.sys.Fs.remove("${c.pasta}/${c.nome}-$d.db")? } catch { std.sys.IoError { .. } => { ficaram += 1 } }
+    }
+    ficaram
+}
+
+/// O banco inteiro esta' bom? Abrir ja' recusa quase todo estrago; isto acha o resto, como um indice que nao bate com a tabela.
+priv fn inteiro() -> bool needs { sql.sqlite.Sqlite } fails { sql.Error } {
+    // uma linha para cada estrago: com mais de um, a leitura de uma linha so' da' `Decode`
+    let achado = try { sql.sqlite.Sqlite.pragma_str("integrity_check")? } catch { sql.Error.Decode => "varios", _ => ? }
+    achado == "ok"
+}
+
+/// A copia de hoje, se esta' ligada e ainda nao saiu; as mais velhas que passam da conta se apagam depois dela. Devolve o que
+/// a pessoa precisa saber, se algo nao saiu como devia.
+pub fn copia_do_dia(c: Copias) -> Option<str> needs { sql.Db, sql.sqlite.Sqlite, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, sql.Error } {
+    if valor_em_uso("copia_diaria")? != "sim" { return .None }
     let dia = hoje()?
     let dias = dias_ate(c, dia)?
-    if dias.contains(dia) { return }
+    if dias.contains(dia) { return .None }
+    // a copia leva o arquivo como ele esta': a de um banco estragado tomaria a vez de uma boa
+    if !inteiro()? {
+        return .Some("o arquivo do banco esta' estragado. A copia de hoje nao saiu, e as de antes ficaram como estavam")
+    }
     copiar(c, "${c.nome}-$dia")?
     // hoje e' o maior dos que ficaram: a ordem se mantem
     dias.push(dia.clone())
     // sem saber quantas guardar, nenhuma se apaga
-    let .Some(quantas) = copias_guardadas()? else { return }
-    if dias.len() <= quantas { return }
-    for i in 0..dias.len() - quantas { std.sys.Fs.remove("${c.pasta}/${c.nome}-${dias[i]}.db")? }
+    let .Some(quantas) = copias_guardadas()? else {
+        return .Some("a copia de hoje saiu, mas nao sei quantas guardar: nenhuma das velhas se apagou. Escolha de novo nos parametros")
+    }
+    if dias.len() <= quantas { return .None }
+    let ficaram = apagar_dias(c, dias[0..dias.len() - quantas])
+    if ficaram == 0 { .None } else { .Some("a copia de hoje saiu, mas nao consegui apagar $ficaram das velhas") }
 }

@@ -292,6 +292,21 @@ async fn a_copia_do_dia_guarda_as_mais_novas() {
     abre(&copia).await;
 }
 
+/// Uma velha que nao se apaga (aqui, uma pasta com o nome dela) nao impede as outras de sair, nem hoje nem amanha.
+#[tokio::test]
+async fn copia_velha_presa_nao_segura_as_outras() {
+    let caso = Caso::novo().await;
+    let velhas: Vec<String> = (2..=9).map(|d| format!("t-2020-01-0{d}.db")).collect();
+    caso.por_copias(&velhas.iter().map(String::as_str).collect::<Vec<_>>());
+    let presa = caso.pasta.path().join("copias/t-2020-01-01.db");
+    fs::create_dir(&presa).unwrap();
+    let hoje = copiar_hoje(&caso).await;
+    let mut certo = vec!["t-2020-01-01.db".to_owned()];
+    certo.extend(velhas[2..].iter().cloned());
+    certo.push(hoje);
+    assert_eq!(caso.copias(), certo);
+}
+
 async fn abre(copia: &Path) {
     let volta = tempfile::tempdir().unwrap();
     let arquivo = volta.path().join("t.db");

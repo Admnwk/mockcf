@@ -175,3 +175,9 @@ jobs:
           command: check
           manifest-path: app/ponte/Cargo.toml
           arguments: --all-features --target aarch64-linux-android
+      - name: O medidor do benchmark, com as regras da raiz
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check
+          manifest-path: medida/Cargo.toml
+          arguments: --all-features --config deny.toml

@@ -326,10 +326,10 @@ test "copia do dia: guarda as mais novas e so' apaga o nome exato" {
         assert ultima_copia(c)? == Option.Some("2020-01-09")
         // desligada: nem sai nem apaga
         let _ = sql"UPDATE parametros SET valor = 'nao' WHERE chave = 'copia_diaria'".exec()?
-        copia_do_dia(c)?
+        assert copia_do_dia(c)?.is_none()
         assert ultima_copia(c)? == Option.Some("2020-01-09")
         let _ = sql"UPDATE parametros SET valor = 'sim' WHERE chave = 'copia_diaria'".exec()?
-        copia_do_dia(c)?
+        assert copia_do_dia(c)?.is_none()
         assert ultima_copia(c)? == Option.Some("2021-06-15")
         for d in 1..4 { assert !std.sys.Fs.exists("copias/t-2020-01-0$d.db")? }
         for d in 4..10 { assert std.sys.Fs.read_text("copias/t-2020-01-0$d.db")? == "velha" }
@@ -390,7 +390,7 @@ test "copia com data que ainda nao chegou nao conta e nao se apaga" {
         for d in 1..8 { por_copias(["t-2999-01-0$d.db"])? }
         let c = copias_de_teste()
         assert ultima_copia(c)?.is_none()
-        copia_do_dia(c)?
+        assert copia_do_dia(c)?.is_none()
         assert ultima_copia(c)? == Option.Some("2021-06-15")
         for d in 1..8 { assert existe("t-2999-01-0$d.db")? }
         assert existe("t-2021-06-15.db")?
@@ -406,7 +406,7 @@ test "quantas guardar que este programa nao conhece nao apaga nenhuma" {
         assert copias_guardadas()? == Option.Some(7)
         let _ = sql"UPDATE parametros SET valor = '60' WHERE chave = 'copias_guardadas'".exec()?
         assert copias_guardadas()?.is_none()
-        copia_do_dia(copias_de_teste())?
+        assert (copia_do_dia(copias_de_teste())? ?? "").contains("nao sei quantas guardar")
         for d in 10..30 { assert existe("t-2020-01-$d.db")? }
         assert existe("t-2021-06-15.db")?
     }
@@ -420,7 +420,7 @@ test "o pedaco de uma copia interrompida sai na proxima, e o de outro nome fica"
         let alheios = ["x-2020-01-01.parte", "t-outra.parte", "t-2020-01-01.parte.txt"]
         por_copias(alheios)?
         por_copias(["t-2020-01-01.parte", "t-antes-da-versao-2.parte", "t-antes-da-versao-2-copia-2.parte"])?
-        copia_do_dia(copias_de_teste())?
+        assert copia_do_dia(copias_de_teste())?.is_none()
         for a in alheios { assert existe(a)? }
         assert !existe("t-2020-01-01.parte")? && !existe("t-antes-da-versao-2.parte")? && !existe("t-antes-da-versao-2-copia-2.parte")?
     }
@@ -459,7 +459,7 @@ test "a copia leva o que esta' no banco, inclusive o que ainda esta' no -wal" {
             let _ = copiar_antes_da_versao(c, 2)?
             let _ = criar_contato(um_contato("Zz Depois", .None, .None))?
             let _ = copiar_antes_da_versao(c, 2)?
-            copia_do_dia(c)?
+            assert copia_do_dia(c)?.is_none()
             assert ultima_copia(c)?.is_some()
         }
         let copia = std.path.join(pasta, "volta.db")
@@ -468,6 +468,46 @@ test "a copia leva o que esta' no banco, inclusive o que ainda esta' no -wal" {
             preparar_banco()?
             assert sql"SELECT COUNT(*) FROM contatos".scalar<i64>()? == 46
         }
+        std.sys.Fs.remove_tree(pasta)?
+    }
+}
+
+test "a copia velha que nao se apaga nao segura as outras" {
+    provide { std.sys.MemFs } {
+        por_copias(["t-2020-01-02.db", "t-2020-01-03.db"])?
+        // a primeira nao esta' la': apagar falha
+        assert apagar_dias(copias_de_teste(), ["2020-01-01", "2020-01-02", "2020-01-03"]) == 1
+        assert !existe("t-2020-01-02.db")? && !existe("t-2020-01-03.db")?
+    }
+}
+
+/// O nome muda so' na tabela, e o indice fica com o antigo: o arquivo abre, e so' a conferencia percebe.
+test "banco estragado nao vira copia nem apaga as boas" {
+    provide { std.sys.Host } {
+        let pasta = std.r#test.TempDir.with_prefix("mockcf")?.keep()
+        let c = Copias { banco: std.path.join(pasta, "t.db"), pasta: std.path.join(pasta, "copias"), nome: "t" }
+        provide { sql.sqlite.Open(c.banco, .{}) } {
+            preparar_banco()?
+            let _ = criar_contato(um_contato("Zz Unico", .None, .None))?
+            let _ = sql.sqlite.Sqlite.wal_checkpoint_mode(.Truncate)?
+        }
+        let bytes = std.sys.Fs.read(c.banco)?
+        // na linha da tabela, o nome da busca vem logo depois do nome; no indice, sozinho
+        let linha = "Zz Unicozz unico"
+        let achados: u64 = 0
+        for i in 0..bytes.len() - linha.len() {
+            let n: u64 = 0
+            while n < linha.len() && bytes[i + n] == linha.byte(n) { n += 1 }
+            if n == linha.len() { bytes[i + n - 1] = 'x'; achados += 1 }
+        }
+        assert achados == 1
+        std.sys.Fs.write(c.banco, bytes)?
+        std.sys.Fs.make_dir_all(c.pasta)?
+        for d in 1..10 { std.sys.write_text(std.path.join(c.pasta, "t-2020-01-0$d.db"), "boa")? }
+        provide { sql.sqlite.Open(c.banco, .{}) } {
+            assert (copia_do_dia(c)? ?? "").starts_with("o arquivo do banco esta' estragado")
+        }
+        assert std.sys.Fs.list(c.pasta)?.len() == 9
         std.sys.Fs.remove_tree(pasta)?
     }
 }
