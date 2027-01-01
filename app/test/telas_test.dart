@@ -399,7 +399,7 @@ void main() {
     expect(pasta.listSync(), hasLength(1));
   });
 
-  test('toda cor do núcleo tem nome na tela', () {
+  test('toda cor do núcleo tem um tom próprio no tema', () {
     final descricao = jsonDecode(
       File('../contrato/openapi.json').readAsStringSync(),
     );
@@ -407,6 +407,12 @@ void main() {
         // ignore: avoid_dynamic_calls
         descricao['components']['schemas']['Cor']['enum'] as List<Object?>;
     expect(cores.keys, unorderedEquals(doNucleo));
+    for (final tema in [claro, escuro]) {
+      // a cor que o tema não conhece sairia com o tom da primeira
+      expect({
+        for (final cor in cores.keys) tema.etiqueta(cor),
+      }, hasLength(cores.length));
+    }
   });
 
   test('nada do aplicativo sai do aparelho', () {
@@ -518,26 +524,12 @@ class _Abertura {
   _Abertura._(this.t, this.pasta);
 
   static Future<_Abertura> nova(WidgetTester t) async {
-    late _Abertura a;
+    final a = _Abertura._(t, await pastaDoTeste(t));
     await t.runAsync(() async {
-      a = _Abertura._(t, await Directory.systemTemp.createTemp('mockcf'));
       await (await Nucleo.abrir(pasta: a.pasta.path)).fechar();
       Directory('${a.pasta.path}/copias').createSync();
     });
-    addTearDown(() async {
-      await t.pumpWidget(const SizedBox());
-      await t.runAsync(() async {
-        // o banco ainda se fecha por trás
-        for (var i = 0; a.pasta.existsSync(); i++) {
-          try {
-            a.pasta.deleteSync(recursive: true);
-          } on FileSystemException {
-            if (i == 100) rethrow;
-            await Future<void>.delayed(const Duration(milliseconds: 50));
-          }
-        }
-      });
-    });
+    addTearDown(() => t.pumpWidget(const SizedBox()));
     return a;
   }
 

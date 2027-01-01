@@ -13,14 +13,36 @@ import 'package:mockcf/registro.dart';
 
 Finder chave(String id) => find.byKey(ValueKey(id));
 
+/// Uma pasta nova, que some no fim mesmo que o teste caia no meio. O banco pode ainda estar se fechando por trás, e o Windows
+/// não apaga arquivo aberto: tenta por uns segundos.
+Future<Directory> pastaDoTeste(WidgetTester t) async {
+  final pasta = (await t.runAsync(
+    () => Directory.systemTemp.createTemp('mockcf_'),
+  ))!;
+  addTearDown(
+    () => t.runAsync(() async {
+      for (var i = 0; pasta.existsSync(); i++) {
+        try {
+          pasta.deleteSync(recursive: true);
+        } on FileSystemException {
+          if (i == 100) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      }
+    }),
+  );
+  return pasta;
+}
+
 /// O aplicativo aberto num banco novo, tocado como uma pessoa tocaria.
 class Prova {
   Prova._(this.t, this.pasta, this.banco);
 
   static Future<Prova> nova(WidgetTester t) async {
     late Prova p;
+    // registrada antes: o que se registra depois, como fechar o banco, roda primeiro
+    final pasta = await pastaDoTeste(t);
     await t.runAsync(() async {
-      final pasta = await Directory.systemTemp.createTemp('mockcf');
       final banco = await Nucleo.abrir(pasta: pasta.path);
       p = Prova._(t, pasta, banco);
     });
@@ -33,7 +55,6 @@ class Prova {
         for (final n in p._abertos) {
           await n.fechar();
         }
-        await p.pasta.delete(recursive: true);
       });
     });
     await p.abrirAplicativo();

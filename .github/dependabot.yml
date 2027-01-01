@@ -37,6 +37,14 @@ updates:
         update-types: [minor, patch]
     ignore:
       - dependency-name: flutter_rust_bridge
+  - package-ecosystem: gradle
+    directory: /app/android
+    schedule:
+      interval: monthly
+    groups:
+      android:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /web
     schedule:

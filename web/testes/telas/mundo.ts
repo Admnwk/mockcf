@@ -25,6 +25,10 @@ export const VAZIO = {
   ativo: true,
 };
 
+function apagar(pasta: string): void {
+  rmSync(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+}
+
 /** Um servidor de verdade, com banco novo. A API dele serve de "outra pessoa" e de prova do que ficou gravado. */
 export class Programa {
   private constructor(
@@ -48,6 +52,10 @@ export class Programa {
       processo.stderr.on("data", ler);
       processo.once("error", falhou);
       processo.once("exit", (codigo) => falhou(new Error(`o servidor saiu com ${codigo}: ${dito}`)));
+    }).catch((e: unknown) => {
+      processo.kill();
+      apagar(pasta);
+      throw e;
     });
     return new Programa(endereco, processo, pasta);
   }
@@ -56,7 +64,7 @@ export class Programa {
     const saiu = new Promise((pronto) => this.processo.once("exit", pronto));
     this.processo.kill();
     await saiu;
-    rmSync(this.pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    apagar(this.pasta);
   }
 
   /** O pedido cru: devolve o status e o corpo. */
