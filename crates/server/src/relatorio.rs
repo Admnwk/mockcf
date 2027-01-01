@@ -91,7 +91,8 @@ impl Letra {
                 espaco = Some(i);
             }
             let desta = self.da(c).1;
-            if ate + desta > cabe && i > inicio {
+            // while: o que sobra da palavra, mais esta letra, ainda pode nao caber na linha nova
+            while ate + desta > cabe && i > inicio {
                 let (fim, volta) = match espaco.filter(|e| *e > inicio) {
                     Some(e) => (e, e + 1),
                     None => (i, i),
@@ -450,11 +451,13 @@ mod testes {
             "Ana".to_owned(),
             "Comprido ".repeat(13) + "fim",
             "W".repeat(120),
+            format!("i {}", "W".repeat(120)),
+            format!(". {}", "m".repeat(120)),
             format!("{} {}", "a".repeat(60), "b".repeat(60)),
             format!("Zz {} c", "é".repeat(117)),
             "漢字 emoji 😀 ".repeat(8) + "fim",
         ] {
-            for largura in [40.0, 90.0, 247.0] {
+            for largura in (20_u8..=250).map(f32::from) {
                 let linhas = normal.quebrar(&texto, TEXTO, largura);
                 for l in &linhas {
                     assert!(
