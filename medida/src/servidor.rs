@@ -15,13 +15,14 @@ use std::time::{Duration, Instant};
 
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
-use crate::Falha;
 use crate::pedido::Cliente;
+use crate::{Falha, prazo};
 
 const ESPERA_ABRIR: Duration = Duration::from_secs(120);
 /// No Windows, conectar numa porta que ainda nao abriu so' tenta de novo meio segundo depois. Desistir logo e tentar outra vez e'
 /// o que mostra o instante em que ela abre.
 const TENTATIVA: Duration = Duration::from_millis(5);
+const PRAZO_PRENDER: Duration = Duration::from_secs(60);
 const ENTRE_OLHADAS: Duration = Duration::from_millis(50);
 
 /// Uma implementacao a medir.
@@ -117,7 +118,7 @@ fn prender(pid: u32) -> Result<(), Falha> {
         c.args(["-a", "-c", "-p", "0", &pid.to_string()]);
         c
     };
-    let saida = comando.output()?;
+    let saida = prazo::rodar(&mut comando, PRAZO_PRENDER)?;
     if saida.status.success() {
         Ok(())
     } else {

@@ -224,9 +224,10 @@ fn medir(m: Medir) -> Result<(), Falha> {
         anulados: medidor.anulados,
         falha: feito.as_ref().err().map(ToString::to_string),
     };
-    // a tabela antes: se o disco recusar o arquivo, horas de medida ainda ficam na tela, com o motivo da falha nela
+    // o erro do arquivo so' volta depois da tabela: se o disco o recusar, a medida ainda fica na tela
+    let gravado = saida.write_all(serde_json::to_string_pretty(&execucao)?.as_bytes());
     println!("{}", tabela(&execucao));
-    saida.write_all(serde_json::to_string_pretty(&execucao)?.as_bytes())?;
+    gravado?;
     feito
 }
 
