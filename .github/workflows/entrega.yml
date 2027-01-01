@@ -1,6 +1,6 @@
 name: entrega
 
-# Os executaveis de uma versao: o servidor com a tela web, e a janela em GPUI. Com uma tag `v*`, abre a versao como RASCUNHO, com o arquivo e o SHA-256: quem publica e' uma
+# Os executaveis de uma versao: o servidor com a tela web, para Windows e Linux, e a janela em GPUI, para Windows. Com uma tag `v*`, abre a versao como RASCUNHO, com o arquivo e o SHA-256: quem publica e' uma
 # pessoa, depois de conferir. Disparado a mao, ou quando a proposta mexe nele, so' monta e guarda o pacote: e' o ensaio.
 # O que sai daqui vai para o computador de alguem: cada action esta' presa pelo commit e nada vem de cache.
 
@@ -214,9 +214,110 @@ jobs:
           path: mockcf-*-windows-x64.zip
           if-no-files-found: error
 
+  linux:
+    needs: tela
+    # a mais velha que o GitHub oferece: o programa roda nela e nas que vieram depois
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tela
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Compilar
+        run: cargo build --release --locked -p mockcf -p mockcf-contrato
+      - name: Conferir a versao e as bibliotecas exigidas
+        run: |
+          versao=$(./target/release/mockcf --version | sed 's/^mockcf //')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$versao" != "$GITHUB_REF_NAME" ]; then
+            echo "a tag $GITHUB_REF_NAME nao e' a versao do programa ($versao)"; exit 1
+          fi
+          echo "NOME=mockcf-v$versao-linux-x64" >> "$GITHUB_ENV"
+          exige=$(objdump -p target/release/mockcf | awk '/NEEDED/ { print $2 }')
+          [ -n "$exige" ] || { echo 'o objdump nao listou nada'; exit 1; }
+          echo "exige:" $exige
+          if grep -vE '^(libc|libm|libdl|libpthread|librt|libgcc_s|ld-linux-x86-64)\.so\.[0-9]+$' <<< "$exige"; then
+            echo 'nao vem com todo Linux'; exit 1
+          fi
+          maior=$(objdump -T target/release/mockcf | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
+          echo "pede a biblioteca C $maior"
+          [ "$(printf '%s\nGLIBC_2.35\n' "$maior" | sort -V | tail -1)" = GLIBC_2.35 ]
+      - name: Empacotar
+        run: |
+          mkdir "$NOME"
+          cp target/release/mockcf LICENSE NOTICE TERCEIROS.txt CHANGELOG.md "$NOME"
+          tar --owner=0 --group=0 -czf "$NOME.tar.gz" "$NOME"
+      - name: Abrir o que esta' no pacote e passar o contrato
+        run: |
+          mkdir prova && tar -xzf "$NOME.tar.gz" -C prova
+          "prova/$NOME/mockcf" --sem-janela & programa=$!
+          tela=$(curl -sSf --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8641/app/)
+          parte=$(grep -oE '/app/assets/[^"]+\.js' <<< "$tela" | head -1)
+          [ -n "$parte" ] || { echo 'a tela nao foi embutida'; exit 1; }
+          curl -sSf -o /dev/null "http://127.0.0.1:8641$parte"
+          ./target/release/mockcf-contrato http://127.0.0.1:8641
+          kill -INT "$programa"
+          wait "$programa"
+      - name: Abrir a janela no Chrome e no Edge, e fechar
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xvfb openbox wmctrl
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x900x24 & sleep 2
+          openbox & sleep 1
+          exe="$PWD/prova/$NOME/mockcf"
+          # a tela so' troca o titulo depois de ler os parametros pela API
+          aparecer() {
+            for _ in $(seq 60); do
+              if wmctrl -l | grep -q 'Mock CF$'; then return; fi
+              sleep 0.5
+            done
+            echo "a tela nao apareceu: $1"; wmctrl -l; exit 1
+          }
+          fechar() {
+            # janela que dura menos de 2 s conta como navegador que nao abriu
+            sleep 3
+            wmctrl -c 'Mock CF'
+            for _ in $(seq 40); do
+              if ! kill -0 "$1" 2> /dev/null; then wait "$1"; return; fi
+              sleep 0.5
+            done
+            echo 'fechar a janela nao encerrou o programa'; exit 1
+          }
+          "$exe" --dados dados-chrome & programa=$!
+          aparecer Chrome
+          pgrep -f -- "--user-data-dir=$PWD/dados-chrome/janela " > /dev/null
+          fechar "$programa"; echo 'Chrome ok'
+          # o programa morre e a janela fica: a proxima abertura nao pode cair no perfil que o navegador ainda segura
+          "$exe" --dados dados-chrome & programa=$!
+          aparecer 'antes da queda'
+          sleep 3; kill -KILL "$programa"; wait "$programa" || true
+          [ -L dados-chrome/janela/SingletonLock ]
+          "$exe" --dados dados-chrome & programa=$!
+          for _ in $(seq 60); do [ "$(wmctrl -l | grep -c 'Mock CF$')" = 2 ] && break; sleep 0.5; done
+          pgrep -f -- "--user-data-dir=$PWD/dados-chrome/janela-2 " > /dev/null
+          kill -0 "$programa"; echo 'a janela esquecida nao atrapalha'
+          sleep 3
+          pkill -f -- "--user-data-dir=$PWD/dados-chrome/janela" || true
+          wait "$programa"
+          # sem o Chrome no PATH, entra o Edge
+          mkdir sem-chrome
+          for p in /usr/bin/*; do case $p in */google-chrome*) ;; *) ln -s "$p" sem-chrome/ ;; esac; done
+          PATH="$PWD/sem-chrome" "$exe" --dados dados-edge & programa=$!
+          aparecer Edge
+          pgrep -f -- "msedge.*--user-data-dir=$PWD/dados-edge/janela " > /dev/null
+          fechar "$programa"; echo 'Edge ok'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: mockcf-*-linux-x64.tar.gz
+          if-no-files-found: error
+
   rascunho:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, conferido]
+    needs: [windows, linux, conferido]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -228,6 +329,9 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux
       - run: sha256sum mockcf-* > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
