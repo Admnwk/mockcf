@@ -6,8 +6,6 @@
 
 /// Diferenca entre as medianas que ainda e' empate.
 pub const EMPATE: f64 = 0.10;
-/// Com menos pedidos que isto, o "pior de cada cem" seria so' o pior.
-pub const MINIMO_P99: usize = 100;
 
 /// O valor que `p` por cento nao passou: o da posicao, sem media entre dois. `None`: nada medido.
 #[must_use]

@@ -68,9 +68,9 @@ struct Medir {
     #[arg(long, value_enum, value_delimiter = ',')]
     grupos: Vec<Grupo>,
     /// Quantos contatos no banco; `http`, `entrada` e `pessoas` usam so' o maior
-    #[arg(long, value_delimiter = ',', default_values_t = [1_000, 50_000])]
+    #[arg(long, value_delimiter = ',', default_values_t = [1_000, 50_000], value_parser = clap::value_parser!(u32).range(100..))]
     contatos: Vec<u32>,
-    #[arg(long, default_value_t = Medidas::default().rodadas)]
+    #[arg(long, default_value_t = Medidas::default().rodadas, value_parser = clap::value_parser!(u32).range(1..))]
     rodadas: u32,
     /// Ensaio: tudo bem mais curto. Nao serve para publicar
     #[arg(long)]
@@ -175,6 +175,7 @@ fn medir(m: Medir) -> Result<(), Falha> {
     };
     if m.ensaio {
         medidas = Medidas {
+            ensaio: true,
             pedidos: 50,
             limite: Duration::from_secs(1),
             juntos: Duration::from_secs(1),
@@ -199,11 +200,27 @@ fn medir(m: Medir) -> Result<(), Falha> {
             Grupo::Pessoas,
         ]
     } else {
-        m.grupos
+        m.grupos.clone()
     };
-    let maior = m.contatos.iter().copied().max().unwrap_or(50_000);
     let mut medidor = Medidor::novo(&programas, medidas, pasta.path());
-    for grupo in grupos {
+    let feito = rodar_grupos(&mut medidor, &m, &grupos);
+    // com falha no meio, o que ja' foi medido se guarda do mesmo jeito, e o arquivo diz o que houve
+    let execucao = Execucao {
+        ambiente: Ambiente::daqui(pasta.path())?,
+        executaveis,
+        medidas,
+        linhas: medidor.linhas,
+        anulados: medidor.anulados,
+        falha: feito.as_ref().err().map(ToString::to_string),
+    };
+    std::fs::write(&m.saida, serde_json::to_string_pretty(&execucao)?)?;
+    println!("{}", tabela(&execucao));
+    feito
+}
+
+fn rodar_grupos(medidor: &mut Medidor<'_>, m: &Medir, grupos: &[Grupo]) -> Result<(), Falha> {
+    let maior = m.contatos.iter().copied().max().unwrap_or(50_000);
+    for grupo in grupos.iter().copied() {
         match grupo {
             Grupo::Regras => {
                 let (Some(blood), Some(casos)) = (&m.regras_blood, &m.casos) else {
@@ -221,14 +238,5 @@ fn medir(m: Medir) -> Result<(), Falha> {
             _ => medidor.rodar(grupo, maior)?,
         }
     }
-    let execucao = Execucao {
-        ambiente: Ambiente::daqui(pasta.path())?,
-        executaveis,
-        medidas,
-        linhas: medidor.linhas,
-        anulados: medidor.anulados,
-    };
-    std::fs::write(&m.saida, serde_json::to_string_pretty(&execucao)?)?;
-    println!("{}", tabela(&execucao));
     Ok(())
 }

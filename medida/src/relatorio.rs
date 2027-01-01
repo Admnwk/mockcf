@@ -77,6 +77,23 @@ pub struct Execucao {
     pub medidas: Medidas,
     pub linhas: Vec<Linha>,
     pub anulados: Vec<Anulado>,
+    /// O que interrompeu a execucao, se algo interrompeu. O que ja' estava medido fica.
+    #[serde(default)]
+    pub falha: Option<String>,
+}
+
+impl Execucao {
+    /// Por que esta execucao nao serve para publicar. `None`: serve.
+    fn ressalva(&self) -> Option<String> {
+        let (fez, pede) = (self.medidas.rodadas, Medidas::default().rodadas);
+        if let Some(f) = &self.falha {
+            return Some(format!("execução interrompida: {}", f.replace('|', "/")));
+        }
+        if self.medidas.ensaio {
+            return Some(format!("ensaio curto, com {fez} rodadas"));
+        }
+        (fez < pede).then(|| format!("{fez} rodadas, e a metodologia pede {pede}"))
+    }
 }
 
 /// O maior e' melhor so' nesta; nas outras (tempo, memoria, disco), o menor.
@@ -97,17 +114,26 @@ pub fn tabela(e: &Execucao) -> String {
         .map(|l| (l.teste.as_str(), l.medida.as_str()))
         .filter(|t| vistos.insert(*t))
         .collect();
-    let mut s = format!("| teste | medida | {a} | {b} | resultado |\n|---|---|---:|---:|---|\n");
+    let mut s = e.ressalva().map_or_else(String::new, |r| {
+        format!("**Não serve para publicar:** {r}.\n\n")
+    });
+    s += &format!("| teste | medida | {a} | {b} | resultado |\n|---|---|---:|---:|---|\n");
     for (teste, medida) in ordem {
-        let faixa = |programa: &str| {
-            let v: Vec<f64> = e
-                .linhas
+        let valores = |programa: &str| -> Vec<f64> {
+            e.linhas
                 .iter()
                 .filter(|l| l.teste == teste && l.medida == medida && l.programa == programa)
                 .map(|l| l.valor)
-                .collect();
-            Faixa::de(&v)
+                .collect()
         };
+        let faixa = |programa: &str| Faixa::de(&valores(programa));
+        // com rodada faltando, a mediana seria so' das que deram certo
+        let faltou: Vec<String> = nomes
+            .iter()
+            .map(|n| (*n, valores(n).len()))
+            .filter(|(_, tem)| *tem < e.medidas.rodadas as usize)
+            .map(|(n, tem)| format!("{n} {tem}"))
+            .collect();
         let menor = medida != MAIOR_GANHA;
         let (fa, fb) = (faixa(a), faixa(b));
         let anulado = e.anulados.iter().find(|x| x.teste == teste);
@@ -118,6 +144,11 @@ pub fn tabela(e: &Execucao) -> String {
             .map(|(c, a)| comparar(a, c, menor));
         let resultado = match (anulado, fa.zip(fb), ruido) {
             (Some(x), _, _) => format!("anulado: {}", x.motivo.replace('|', "/")),
+            _ if !faltou.is_empty() => format!(
+                "sem veredito, de {} rodadas: {}",
+                e.medidas.rodadas,
+                faltou.join(", ")
+            ),
             (_, None, _) => "faltou medida".to_owned(),
             (_, _, Some(Veredito::Primeiro(v) | Veredito::Segundo(v))) => {
                 format!("não vale: {a} contra ele mesmo deu {}x", numero(v))
@@ -214,7 +245,28 @@ mod testes {
             medidas: Medidas::default(),
             linhas,
             anulados,
+            falha: None,
         }
+    }
+
+    #[test]
+    fn a_tabela_diz_quando_nao_serve_para_publicar() {
+        let tres = [("Rust", 2.0), ("Blood", 1.0), ("Rust de novo", 2.0)];
+        let mut e = execucao(&tres, vec![]);
+        assert!(!tabela(&e).contains("Não serve"));
+        // o p99 de um programa so' saiu em 2 das 10 rodadas
+        e.linhas.retain(|l| l.programa != "Blood" || l.rodada <= 2);
+        let faltou = tabela(&e);
+        assert!(
+            faltou.contains("sem veredito, de 10 rodadas: Blood 2 |"),
+            "{faltou}"
+        );
+        e.medidas.rodadas = 2;
+        assert!(tabela(&e).contains("**Não serve para publicar:** 2 rodadas"));
+        e.medidas.ensaio = true;
+        assert!(tabela(&e).contains("ensaio curto"));
+        e.falha = Some("o servidor fechou".to_owned());
+        assert!(tabela(&e).contains("interrompida: o servidor fechou"));
     }
 
     #[test]

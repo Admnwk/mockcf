@@ -7,15 +7,17 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::Falha;
 use crate::conta::{EMPATE, Faixa, percentil};
 use crate::pedido::Cliente;
+use crate::{Falha, prazo};
 
 const PEDIDOS: usize = 300;
 const VOLTAS: usize = 5;
+const PRAZO: Duration = Duration::from_secs(60);
 /// Num pedido muito curto, o proprio programa que mede pesa: abaixo disto a diferenca nao diz nada.
 const FOLGA_MS: f64 = 0.1;
 
@@ -57,18 +59,18 @@ pub fn conferir(oha: &Path, base: &str, rota: &str) -> Result<Conferido, Falha> 
 }
 
 fn pelo_oha(oha: &Path, url: &str) -> Result<f64, Falha> {
-    let saida = Command::new(oha)
-        .args([
-            "-n",
-            &PEDIDOS.to_string(),
-            "-c",
-            "1",
-            "--no-tui",
-            "--output-format",
-            "json",
-            url,
-        ])
-        .output()?;
+    let mut comando = Command::new(oha);
+    comando.args([
+        "-n",
+        &PEDIDOS.to_string(),
+        "-c",
+        "1",
+        "--no-tui",
+        "--output-format",
+        "json",
+        url,
+    ]);
+    let saida = prazo::rodar(&mut comando, PRAZO)?;
     if !saida.status.success() {
         return Err(Falha::Resposta(format!(
             "o oha falhou: {}",

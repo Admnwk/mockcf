@@ -74,13 +74,15 @@ chegassem num ritmo fixo, sem esperar o servidor.
 ## Como se conta
 
 * **p50, p95 e p99:** o tempo que metade, 95% e 99% dos pedidos não passou. O valor é o do pedido nessa posição, sem média entre dois.
-  Rodada com menos de 100 pedidos não tem p99.
+  Rodada com menos de 20 pedidos não tem p95, e com menos de 100 não tem p99. Faltou numa rodada, o teste sai sem vencedor.
 * **Rodadas:** 10 de cada, intercaladas: Rust, Blood e a cópia do Rust; na rodada seguinte, a ordem inversa. O número publicado é a
   mediana das 10, com a menor e a maior ao lado.
 * **Todas as rodadas contam.** Nenhuma se descarta por ser lenta.
 * **Resposta errada anula.** Antes de cronometrar, o medidor pede cada leitura aos dois servidores e compara as respostas campo a campo.
-  Durante a medida, cada resposta tem de ser igual, byte a byte, à primeira do mesmo servidor; nos testes que gravam ou misturam
-  pedidos, confere o status. O que não bate sai como "anulado", com o motivo, e não como tempo.
+  Durante a medida, cada resposta tem de ser igual, byte a byte, à primeira do mesmo servidor; no uso
+  misturado, em que outros gravam ao mesmo tempo, confere o que não muda: a página cheia, a ficha pedida, a posição na lista. No fim,
+  relê do servidor o que ele disse que gravou. O que não bate sai como "anulado", com o motivo, e não como tempo, e leva junto a
+  memória medida naquela carga.
 
 ## Quando há vencedor
 

@@ -8,12 +8,14 @@
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use mockcf_core::{Resultado, pagina, texto};
 use serde_json::Value;
 
-use crate::Falha;
+use crate::{Falha, prazo};
+
+const PRAZO: Duration = Duration::from_secs(600);
 
 /// Um dos dois programas que cronometram as regras.
 #[derive(Debug, Clone)]
@@ -36,11 +38,12 @@ pub struct Cronometrada {
 
 impl Cronometro {
     pub fn rodar(&self, casos: &Path, voltas: u32) -> Result<Vec<Cronometrada>, Falha> {
-        let saida = Command::new(&self.exe)
+        let mut comando = Command::new(&self.exe);
+        comando
             .args(&self.argumentos)
             .arg(casos)
-            .arg(voltas.to_string())
-            .output()?;
+            .arg(voltas.to_string());
+        let saida = prazo::rodar(&mut comando, PRAZO)?;
         let texto = String::from_utf8_lossy(&saida.stdout);
         let lidas: Option<Vec<_>> = texto.lines().map(ler).collect();
         match lidas {
@@ -70,13 +73,13 @@ fn ler(linha: &str) -> Option<Cronometrada> {
 /// Uma linha por regra: nome, chamadas, nanossegundos e soma.
 pub fn cronometrar(casos: &Path, voltas: u32) -> Result<(), Falha> {
     let casos: Value = serde_json::from_str(&std::fs::read_to_string(casos)?)?;
-    uma(&casos, "limpar", voltas, |s| texto::limpar(s).len());
+    uma(&casos, "limpar", voltas, |s| texto::limpar(s).len())?;
     uma(&casos, "chave_busca", voltas, |s| {
         texto::chave_busca(s).len()
-    });
-    uma(&casos, "nome", voltas, |s| peso(texto::nome(s, 120)));
-    uma(&casos, "telefone", voltas, |s| peso(texto::telefone(s)));
-    uma(&casos, "cep", voltas, |s| peso(texto::cep(s)));
+    })?;
+    uma(&casos, "nome", voltas, |s| peso(texto::nome(s, 120)))?;
+    uma(&casos, "telefone", voltas, |s| peso(texto::telefone(s)))?;
+    uma(&casos, "cep", voltas, |s| peso(texto::cep(s)))?;
     let (contas, mut soma) = (1_000, 0);
     let inicio = Instant::now();
     for _ in 0..voltas {
@@ -89,13 +92,13 @@ pub fn cronometrar(casos: &Path, voltas: u32) -> Result<(), Falha> {
     Ok(())
 }
 
-fn uma(casos: &Value, regra: &str, voltas: u32, conta: impl Fn(&str) -> usize) {
-    let textos: Vec<&str> = casos[regra]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|caso| caso[0].as_str())
-        .collect();
+fn uma(
+    casos: &Value,
+    regra: &str,
+    voltas: u32,
+    conta: impl Fn(&str) -> usize,
+) -> Result<(), Falha> {
+    let textos = lidos(casos, regra)?;
     let mut soma = 0;
     let inicio = Instant::now();
     for _ in 0..voltas {
@@ -105,6 +108,16 @@ fn uma(casos: &Value, regra: &str, voltas: u32, conta: impl Fn(&str) -> usize) {
     }
     let gasto = inicio.elapsed().as_nanos();
     println!("{regra} {} {gasto} {soma}", voltas as usize * textos.len());
+    Ok(())
+}
+
+/// Sem nenhum caso, ou com um que nao e' texto, a regra pareceria medida sem ter sido.
+fn lidos<'c>(casos: &'c Value, regra: &str) -> Result<Vec<&'c str>, Falha> {
+    casos[regra]
+        .as_array()
+        .filter(|l| !l.is_empty())
+        .and_then(|l| l.iter().map(|caso| caso[0].as_str()).collect())
+        .ok_or_else(|| Falha::Resposta(format!("os casos de \"{regra}\" faltam ou nao sao texto")))
 }
 
 /// O tamanho do texto aceito, ou o do codigo da recusa.
@@ -115,6 +128,16 @@ fn peso(r: Resultado<String>) -> usize {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn regra_sem_caso_nao_passa_por_medida() {
+        let casos =
+            serde_json::json!({"cep": [["13015-000", "13015000"]], "uf": [], "nome": [[1, "x"]]});
+        assert!(lidos(&casos, "cep").is_ok_and(|l| l == ["13015-000"]));
+        for regra in ["uf", "nome", "limpar"] {
+            assert!(lidos(&casos, regra).is_err(), "{regra}");
+        }
+    }
 
     #[test]
     fn le_a_linha_dos_dois_programas() {

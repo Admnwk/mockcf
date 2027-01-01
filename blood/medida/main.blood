@@ -6,11 +6,14 @@
 /// conta, na mesma ordem, e a soma no fim tem de ser igual.
 namespace mockcf.medida
 
+/// Vazio quando algum caso falta ou nao e' texto: a regra pareceria medida sem ter sido.
 priv fn lidos(casos: std.json.Value, grupo: str) -> Vec<str> {
     let textos: Vec<str> = []
-    let .Some(lista) = casos.get_view(grupo) else { return textos }
+    let .Some(lista) = casos.get_view(grupo) else { return [] }
     for i in 0..lista.len() {
-        if lista.at_view(i) is .Some(caso) { textos.push((caso.at(0) ?? std.json.Value.Null).as_str() ?? "") }
+        let .Some(caso) = lista.at_view(i) else { return [] }
+        let .Some(texto) = (caso.at(0) ?? std.json.Value.Null).as_str() else { return [] }
+        textos.push(texto)
     }
     textos
 }
@@ -37,6 +40,12 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError
     let texto = provide { std.sys.SystemFs } { std.sys.Fs.read_text(args[args.len() - 2]) ?? "" }
     let voltas = std.num.parse_u64(args[args.len() - 1]) ?? 0
     let casos = std.json.Value.parse(texto) ?? std.json.Value.Null
+    for grupo in ["limpar", "chave_busca", "nome", "telefone", "cep"] {
+        if lidos(casos, grupo).is_empty() {
+            std.sys.Stdio.eprintln("os casos de $grupo faltam ou nao sao texto")
+            return 2
+        }
+    }
     cronometrar("limpar", lidos(casos, "limpar"), voltas) { s => mockcf.limpar(s).len() }?
     cronometrar("chave_busca", lidos(casos, "chave_busca"), voltas) { s => mockcf.chave_busca(s).len() }?
     cronometrar("nome", lidos(casos, "nome"), voltas) { s => peso(try mockcf.nome_valido(s, 120)) }?
