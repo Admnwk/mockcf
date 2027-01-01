@@ -168,10 +168,18 @@ fn processo_usa(numero: &str, perfil: &Path) -> bool {
     let Ok(este) = std::fs::canonicalize(perfil) else {
         return true;
     };
-    linha
-        .split(|b| *b == 0)
-        .filter_map(|a| a.strip_prefix(PERFIL.as_bytes()))
-        .any(|p| std::fs::canonicalize(std::ffi::OsStr::from_bytes(p)).is_ok_and(|p| p == este))
+    // o navegador pode regravar a propria linha com espaco no lugar do separador, e a pasta tambem pode ter espaco no nome: serve
+    // qualquer fim possivel que de' nesta pasta
+    linha.windows(PERFIL.len()).enumerate().any(|(i, parte)| {
+        let resto = linha.get(i + PERFIL.len()..).unwrap_or(&[]);
+        parte == PERFIL.as_bytes()
+            && (0..=resto.len())
+                .filter(|fim| matches!(resto.get(*fim), None | Some(0 | b' ')))
+                .filter_map(|fim| resto.get(..fim))
+                .any(|p| {
+                    std::fs::canonicalize(std::ffi::OsStr::from_bytes(p)).is_ok_and(|p| p == este)
+                })
+    })
 }
 
 /// A janela aberta, com o perfil reservado para ela.
@@ -257,7 +265,13 @@ mod testes {
     #[cfg(not(windows))]
     #[test]
     fn o_perfil_que_o_navegador_ainda_usa_fica_para_ele() {
-        let pasta = tempfile::tempdir().unwrap();
+        use std::os::unix::process::CommandExt as _;
+
+        // com espaco no caminho, como numa pasta de gente
+        let pasta = tempfile::Builder::new()
+            .prefix("meus dados ")
+            .tempdir()
+            .unwrap();
         let (um, dois) = (pasta.path().join("janela"), pasta.path().join("janela-2"));
         std::fs::create_dir(&um).unwrap();
         let trava = um.join("SingletonLock");
@@ -274,18 +288,27 @@ mod testes {
             assert_eq!(com(alvo.clone()), um, "{alvo}");
             assert!(!trava.is_symlink(), "{alvo}");
         }
-        // um processo aberto com este perfil, como o navegador; o `:` segura o `sh`, que senao viraria o `sleep`
-        let mut navegador = std::process::Command::new("sh")
-            .args(["-c", "sleep 30; :"])
-            .arg(format!("{PERFIL}{}", um.display()))
-            .spawn()
-            .unwrap();
-        let achou = com(format!("maquina-{}", navegador.id()));
-        navegador.kill().unwrap();
-        navegador.wait().unwrap();
-        assert_eq!(achou, dois);
-        assert!(trava.is_symlink());
+        // um processo aberto com este perfil, como o navegador, e outro com a linha de comando regravada numa cadeia so'; o `:`
+        // segura o `sh`, que senao viraria o `sleep`
+        let este = format!("{PERFIL}{}", um.display());
+        for (nome, mais) in [
+            ("sh".to_owned(), Some(&este)),
+            (format!("chrome --app=x {este} --no-first-run"), None),
+        ] {
+            let mut navegador = std::process::Command::new("sh")
+                .arg0(&nome)
+                .args(["-c", "sleep 30; :"])
+                .args(mais)
+                .spawn()
+                .unwrap();
+            let achou = com(format!("maquina-{}", navegador.id()));
+            navegador.kill().unwrap();
+            navegador.wait().unwrap();
+            assert_eq!(achou, dois, "{nome}");
+            std::fs::remove_file(&trava).unwrap();
+        }
         // ele fechou sem apagar a trava
+        std::os::unix::fs::symlink("maquina-99999999", &trava).unwrap();
         assert_eq!(reservar_perfil(pasta.path()).unwrap().0, um);
     }
 
