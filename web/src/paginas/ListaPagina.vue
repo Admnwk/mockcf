@@ -351,11 +351,13 @@ async function baixarRelatorio(): Promise<void> {
     const endereco = URL.createObjectURL(await baixar(`/relatorios/${meuCadastro}`, { consulta }));
     const link = document.createElement("a");
     link.href = endereco;
-    link.download = `${meuCadastro}.pdf`;
+    // com a hora, o de agora não se confunde com um que já esteja na pasta; "sv" escreve 2027-01-31 08:05:09
+    const nome = `${meuCadastro} ${new Date().toLocaleString("sv").replaceAll(":", "-")}.pdf`;
+    link.download = nome;
     link.click();
     // o navegador ainda lê o arquivo depois do clique
     window.setTimeout(() => URL.revokeObjectURL(endereco), 60_000);
-    Notify.create({ type: "positive", message: `Relatório pronto: ${meuCadastro}.pdf, na pasta de downloads.` });
+    Notify.create({ type: "positive", message: `Relatório gerado: ${nome}. Veja nos downloads do navegador.` });
   } catch (e) {
     Notify.create({ type: "negative", message: `O relatório não saiu. ${textoDoErro(e)}` });
   } finally {

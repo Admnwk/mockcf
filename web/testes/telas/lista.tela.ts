@@ -134,10 +134,11 @@ test.describe("relatório", () => {
     const consulta = new URL((await pedido).url()).searchParams;
     expect(Object.fromEntries(consulta)).toEqual({ q: "zeca", so_ativos: "true" });
     const baixado = await arquivo;
-    expect(baixado.suggestedFilename()).toBe("contatos.pdf");
+    const nome = baixado.suggestedFilename();
+    expect(nome).toMatch(/^contatos \d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.pdf$/);
     const inicio = readFileSync(await baixado.path()).subarray(0, 5).toString();
     expect(inicio).toBe("%PDF-");
-    await expect(tela.recado("Relatório pronto")).toBeVisible();
+    await expect(tela.recado(`Relatório gerado: ${nome}`)).toBeVisible();
   });
 
   test("o que falha se diz, e dá para tentar de novo", async ({ tela }) => {
