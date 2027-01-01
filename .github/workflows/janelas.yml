@@ -54,6 +54,8 @@ jobs:
           cargo build --release --locked -p mockcf
           cargo build --release --locked --manifest-path medida/Cargo.toml
           cargo build --release --locked --features medida --manifest-path gpui/Cargo.toml
+      - name: Testes do medidor no Windows
+        run: cargo test --release --locked --lib --manifest-path medida/Cargo.toml
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
       - name: Baixar o Blood
         run: |

@@ -111,12 +111,11 @@ fn pedido(args: [str]) -> Option<Pedido> {
     while i < args.len {
         if i + 1 >= args.len { return .None }
         let valor = args[i + 1]
-        let numero = std.num.parse_u64(valor) ?? 0
         match args[i] {
             "--contatos" => p.contatos = valor.clone()
-            "--rolar" => p.rolar_ns = numero * SEGUNDO_NS
+            "--rolar" => p.rolar_ns = (std.num.parse_u64(valor) ?? return .None) * SEGUNDO_NS
             "--saida" => p.saida = valor.clone()
-            "--atraso" => p.atraso_ns = numero * 1_000_000
+            "--atraso" => p.atraso_ns = (std.num.parse_u64(valor) ?? return .None) * 1_000_000
             _ => return .None
         }
         i += 2

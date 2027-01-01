@@ -7,6 +7,8 @@
 // fora dele ficam so' as contas, para os testes
 #![cfg_attr(not(windows), allow(dead_code))]
 
+use std::time::{Duration, Instant};
+
 use serde::{Deserialize, Serialize};
 
 use crate::Falha;
@@ -32,7 +34,8 @@ pub struct Tela {
     pub placa: String,
     /// Rodadas repetidas porque outra janela passou a' frente.
     pub repetidas: u32,
-    /// Milissegundos entre uma foto e a seguinte, na mediana: a folga do tempo ate' a lista aparecer.
+    /// Milissegundos entre uma foto e a seguinte, na mediana: a folga do tempo ate' a lista aparecer. Com mais de um tamanho de banco, a
+    /// maior.
     pub entre_fotos: u32,
     /// Se os programas comparados desenharam na mesma placa. So' na lista do GPUI e do Blood.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -155,6 +158,30 @@ impl Rolagem {
 pub const QUADROS: &str = "quadros por segundo";
 pub const NO_RITMO: &str = "quadros no ritmo da tela (%)";
 
+/// Ao trocar a janela da frente, o Windows fica um instante sem nenhuma.
+const TROCA: Duration = Duration::from_millis(300);
+
+/// Se a janela ficou na frente do comeco ao fim, olhada de instante em instante.
+#[derive(Debug, Default)]
+struct Frente {
+    vista: Option<Instant>,
+    perdeu: bool,
+}
+
+impl Frente {
+    fn olhar(&mut self, na_frente: bool, agora: Instant) {
+        if na_frente {
+            self.vista = Some(agora);
+        } else if self.vista.is_some_and(|v| agora - v > TROCA) {
+            self.perdeu = true;
+        }
+    }
+
+    fn valeu(&self) -> bool {
+        self.vista.is_some() && !self.perdeu
+    }
+}
+
 #[cfg(windows)]
 pub use no_windows::{abertura, grafico};
 
@@ -166,7 +193,7 @@ mod no_windows {
     use std::thread::sleep;
     use std::time::{Duration, Instant};
 
-    use super::{Foto, Rolagem, Tela, quando_ficou};
+    use super::{Foto, Frente, Rolagem, Tela, quando_ficou};
     use crate::conta::percentil;
     use crate::janela::{Grupo, Janela, em_pontos_de_verdade, quem_esta_na_frente};
     use crate::servidor::{Consumo, Programa};
@@ -180,8 +207,8 @@ mod no_windows {
     const CONTATOS_DA_LISTA: u32 = 50_000;
     /// Na abertura que da' a referencia. O navegador com perfil novo pode ficar segundos em branco antes da lista.
     const PARAR_NA_REFERENCIA: Duration = Duration::from_secs(6);
-    /// Ao trocar a janela da frente, o Windows fica um instante sem nenhuma.
-    const TROCA: Duration = Duration::from_millis(300);
+    /// De quanto em quanto se olha quem esta' na frente.
+    const OLHAR: Duration = Duration::from_millis(50);
     /// O atraso plantado em cada quadro, na prova.
     const PLANTADO_MS: u32 = 50;
 
@@ -231,6 +258,8 @@ mod no_windows {
         foto: Foto,
         tela: Tela,
         entre_fotos: Option<f64>,
+        /// `false`: nao saiu no prazo, e foi encerrada a' forca.
+        fechou: bool,
     }
 
     fn ms(d: Duration) -> f64 {
@@ -258,6 +287,19 @@ mod no_windows {
         }
     }
 
+    /// Espera, sem deixar de olhar quem esta' na frente.
+    fn vigiar(grupo: &Grupo, frente: &mut Frente, tempo: Duration) -> Result<(), Falha> {
+        let inicio = Instant::now();
+        loop {
+            frente.olhar(grupo.na_frente()?, Instant::now());
+            let falta = tempo.saturating_sub(inicio.elapsed());
+            if falta.is_zero() {
+                return Ok(());
+            }
+            sleep(falta.min(OLHAR));
+        }
+    }
+
     fn abrir(
         comando: &mut Command,
         tempos: Tempos,
@@ -270,14 +312,11 @@ mod no_windows {
         let mut entre = Vec::new();
         let mut antes = Instant::now();
         let mut mudou = Instant::now();
-        let mut esteve_na_frente = false;
-        let mut vista_na_frente = Instant::now();
+        let mut frente = Frente::default();
         loop {
             // quem passou a' frente pode estar por cima: a foto ja' nao e' desta janela
-            if grupo.na_frente()? {
-                esteve_na_frente = true;
-                vista_na_frente = Instant::now();
-            } else if esteve_na_frente && vista_na_frente.elapsed() > TROCA {
+            frente.olhar(grupo.na_frente()?, Instant::now());
+            if frente.perdeu {
                 return Ok(Rodada::Atras);
             }
             let foto = janela.fotografar()?;
@@ -294,29 +333,29 @@ mod no_windows {
                 break;
             }
             if grupo.inicio.elapsed() > ESPERA {
+                // coberta desde o comeco: o que muda na foto e' a outra janela
+                if !frente.valeu() {
+                    return Ok(Rodada::Atras);
+                }
                 return Err(Falha::Servidor("a janela nao para de mudar".to_owned()));
             }
         }
         let Some(lista_ms) = quando_ficou(&fotos) else {
             return Err(Falha::Servidor("nao fotografei a janela".to_owned()));
         };
-        sleep(
-            (Duration::from_secs_f64(lista_ms / 1_000.0) + tempos.assentar)
-                .saturating_sub(grupo.inicio.elapsed()),
-        );
+        let falta = (Duration::from_secs_f64(lista_ms / 1_000.0) + tempos.assentar)
+            .saturating_sub(grupo.inicio.elapsed());
+        vigiar(&grupo, &mut frente, falta)?;
         let gasto = grupo.consumo()?;
-        let mut na_frente = grupo.na_frente()?;
         let parada = if com_parada {
-            let p = entre_dois(&grupo, tempos.parada)?;
-            na_frente &= grupo.na_frente()?;
-            Some(p)
+            Some(entre_dois(&grupo, &mut frente, tempos.parada)?)
         } else {
             None
         };
         let tela = janela.tela()?;
         let foto = fotos.pop().map(|(_, f)| f).unwrap_or(janela.fotografar()?);
-        grupo.fechar(janela, ESPERA)?;
-        if !na_frente {
+        let fechou = grupo.fechar(janela, ESPERA)?;
+        if !frente.valeu() {
             return Ok(Rodada::Atras);
         }
         Ok(Rodada::Valeu(Abertura {
@@ -327,13 +366,14 @@ mod no_windows {
             foto,
             tela,
             entre_fotos: percentil(&entre, 50),
+            fechou,
         }))
     }
 
     /// O que se gastou em `tempo`: o processador so' dele, e a memoria no fim.
-    fn entre_dois(grupo: &Grupo, tempo: Duration) -> Result<Consumo, Falha> {
+    fn entre_dois(grupo: &Grupo, frente: &mut Frente, tempo: Duration) -> Result<Consumo, Falha> {
         let antes = grupo.consumo()?;
-        sleep(tempo);
+        vigiar(grupo, frente, tempo)?;
         let depois = grupo.consumo()?;
         Ok(Consumo {
             memoria: depois.memoria,
@@ -366,6 +406,8 @@ mod no_windows {
         )))
     }
 
+    const PARADA: &str = "lista parada";
+
     struct Aberturas<'a> {
         teste: &'a str,
         com_parada: bool,
@@ -394,9 +436,9 @@ mod no_windows {
                 .replace(['[', ']', ','], "")
                 .replace(' ', "-");
             std::fs::write(a.fotos.join(arquivo), r.foto.arquivo())?;
-            let repetidas = tela.repetidas;
             *tela = Tela {
-                repetidas,
+                repetidas: tela.repetidas,
+                entre_fotos: tela.entre_fotos,
                 ..r.tela
             };
             referencias.push((p.nome.clone(), r.foto));
@@ -411,11 +453,17 @@ mod no_windows {
                 let igual = referencias
                     .iter()
                     .any(|(n, f)| *n == p.nome && f.mesma(&r.foto));
-                if !igual {
-                    m.anular(
-                        a.teste,
-                        &format!("{}: a janela terminou diferente da referencia", p.nome),
-                    );
+                for (ruim, motivo) in [
+                    (!igual, "a janela terminou diferente da referencia"),
+                    (!r.fechou, "a janela nao fechou quando se pediu"),
+                ] {
+                    if ruim {
+                        let motivo = format!("{}: {motivo}", p.nome);
+                        m.anular(a.teste, &motivo);
+                        if a.com_parada {
+                            m.anular(PARADA, &motivo);
+                        }
+                    }
                 }
                 for (medida, valor) in [
                     ("janela na tela (ms)", r.janela_ms),
@@ -429,24 +477,23 @@ mod no_windows {
                     m.anotar(a.teste, medida, &p.nome, rodada, valor, 0);
                 }
                 if let Some(c) = r.parada {
-                    let teste = "lista parada";
                     let cada = por_segundo(c, tempos.parada);
                     m.anotar(
-                        teste,
+                        PARADA,
                         "processador (ms por segundo)",
                         &p.nome,
                         rodada,
                         cada,
                         0,
                     );
-                    m.anotar(teste, "memória (MB)", &p.nome, rodada, mb(c.memoria), 0);
+                    m.anotar(PARADA, "memória (MB)", &p.nome, rodada, mb(c.memoria), 0);
                 }
             }
             eprintln!("{}: rodada {rodada} de {}", a.teste, m.medidas().rodadas);
         }
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         if let Some(v) = percentil(&entre, 50) {
-            tela.entre_fotos = v.round() as u32;
+            tela.entre_fotos = tela.entre_fotos.max(v.round() as u32);
         }
         Ok(())
     }
@@ -511,24 +558,28 @@ mod no_windows {
         fn rolar<T>(
             &self,
             comando: &mut Command,
-            durante: impl FnOnce(&Grupo, Janela) -> Result<T, Falha>,
+            durante: impl FnOnce(&Grupo, &mut Frente, Janela) -> Result<T, Falha>,
         ) -> Result<Rodada<(Rolagem, T)>, Falha> {
             if self.saida.exists() {
                 std::fs::remove_file(&self.saida)?;
             }
             let mut grupo = Grupo::abrir(comando)?;
             let (janela, _) = esperar_janela(&mut grupo)?;
-            sleep(Duration::from_secs(1));
-            let na_frente = grupo.na_frente()?;
-            let visto = durante(&grupo, janela)?;
-            let na_frente = na_frente && grupo.na_frente()?;
+            let mut frente = Frente::default();
+            vigiar(&grupo, &mut frente, Duration::from_secs(1))?;
+            let visto = durante(&grupo, &mut frente, janela)?;
             while grupo.saiu()?.is_none() {
+                // a janela some um pouco antes de o programa sair, e ai' ja' nao ha' quadro
+                let na_frente = grupo.na_frente()?;
+                if janela.na_tela() {
+                    frente.olhar(na_frente, Instant::now());
+                }
                 if grupo.inicio.elapsed() > ESPERA {
                     return Err(Falha::Servidor("a lista nao parou de rolar".to_owned()));
                 }
                 sleep(Duration::from_millis(20));
             }
-            if !na_frente {
+            if !frente.valeu() {
                 return Ok(Rodada::Atras);
             }
             let rolagem = Rolagem::ler(&std::fs::read_to_string(&self.saida)?)?;
@@ -569,7 +620,10 @@ mod no_windows {
         let mut placas = Vec::new();
         for p in m.ordem(1) {
             let lento = valendo(repetidas, || {
-                lista.rolar(&mut lista.rolando(p, 3, Some(PLANTADO_MS)), |_, _| Ok(()))
+                lista.rolar(
+                    &mut lista.rolando(p, 3, Some(PLANTADO_MS)),
+                    |_, _, _| Ok(()),
+                )
             })?;
             let meio = percentil(&lento.0.quadros, 50).unwrap_or(0.0); // CALADO-OK: sem quadro, a linha seguinte recusa
             if meio < f64::from(PLANTADO_MS) {
@@ -579,10 +633,11 @@ mod no_windows {
                 )));
             }
             let (rolagem, (diferentes, qual)) = valendo(repetidas, || {
-                lista.rolar(&mut lista.rolando(p, 7, None), |grupo, janela| {
+                lista.rolar(&mut lista.rolando(p, 7, None), |grupo, frente, janela| {
                     let inicio = Instant::now();
                     let mut vistas: Vec<Foto> = Vec::new();
                     while inicio.elapsed() < Duration::from_secs(1) {
+                        frente.olhar(grupo.na_frente()?, Instant::now());
                         let f = janela.fotografar()?;
                         if vistas.last().is_none_or(|v| *v != f) {
                             vistas.push(f);
@@ -642,9 +697,10 @@ mod no_windows {
         for rodada in 1..=m.medidas().rodadas {
             for p in m.ordem(rodada) {
                 let (rolagem, gasto) = valendo(&mut tela.repetidas, || {
-                    lista.rolar(&mut lista.rolando(p, tempos.rolar, None), |grupo, _| {
-                        entre_dois(grupo, medido)
-                    })
+                    lista.rolar(
+                        &mut lista.rolando(p, tempos.rolar, None),
+                        |grupo, frente, _| entre_dois(grupo, frente, medido),
+                    )
                 })?;
                 for (medida, valor) in rolagem.medidas(tela.por_segundo) {
                     m.anotar(teste, medida, &p.nome, rodada, valor, rolagem.quadros.len());
@@ -712,6 +768,32 @@ mod testes {
         // apareceu, sumiu e voltou: vale a volta
         let pisca = [f(1.0, &cheia), f(2.0, &vazia), f(3.0, &cheia)];
         assert_eq!(quando_ficou(&pisca), Some(3.0));
+    }
+
+    #[test]
+    fn coberta_por_um_instante_vale_e_por_mais_repete() {
+        let t = Instant::now();
+        let depois = |ms: u64| t + Duration::from_millis(ms);
+        let olhada = |vezes: &[(bool, u64)]| {
+            let mut f = Frente::default();
+            vezes.iter().for_each(|(na, ms)| f.olhar(*na, depois(*ms)));
+            f.valeu()
+        };
+        assert!(olhada(&[
+            (false, 0),
+            (true, 900),
+            (false, 950),
+            (true, 1_000)
+        ]));
+        // passou a' frente no meio, e ja' tinha saido no fim
+        assert!(!olhada(&[
+            (true, 0),
+            (false, 50),
+            (false, 350),
+            (true, 400)
+        ]));
+        assert!(!olhada(&[(true, 0), (false, 400)]));
+        assert!(!olhada(&[(false, 0), (false, 50)]));
     }
 
     fn escrita(primeira: &str, quadros: &[u32]) -> String {

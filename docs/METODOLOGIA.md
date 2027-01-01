@@ -175,8 +175,8 @@ As máquinas do GitHub não têm placa de vídeo. Estes dois grupos são medidos
 ninguém mexendo. Vão no relatório o modelo do processador, o da placa de vídeo, a tela e quantas vezes por segundo ela se renova. Os
 programas saem do GitHub, do commit publicado, com o SHA-256 de cada um.
 
-A janela precisa ficar na frente, porque o GPUI desenha menos quando não está. A rodada em que outra janela passar à frente não vale, e se repete;
-quantas vezes isso aconteceu vai no dado bruto. É a única rodada que se repete: lenta não é motivo.
+A janela precisa ficar na frente, porque o GPUI desenha menos quando não está. A rodada em que outra janela passar à frente por mais de 0,3 segundo não
+vale, e se repete; quantas vezes isso aconteceu vai no dado bruto. É a única rodada que se repete: lenta não é motivo.
 
 O resto é como nos outros testes: 10 rodadas de cada, intercaladas, e o GPUI contra uma cópia dele mesmo como prova de ruído.
 
@@ -201,6 +201,7 @@ As duas condições juntas:
 2. a metade central das rodadas de um (do 25º ao 75º percentil) não encosta na do outro.
 
 Fora disso é **empate**, mesmo que um número seja menor.
+Quando um dos dois deu zero, não existe "tantas vezes": a tabela diz "zero contra algum".
 
 **Prova de ruído:** em cada execução, o servidor em Rust também é medido contra uma cópia dele mesmo. Se dali sair um vencedor, a
 máquina estava instável, e nenhum resultado daquele teste vale.

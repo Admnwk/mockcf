@@ -112,6 +112,8 @@ impl Grupo {
             filho,
             inicio,
         };
+        // um filho aberto antes desta linha ficaria de fora. So' a janela web abre outros processos, e a janela e' de um deles: fora do
+        // grupo, ela nao seria achada, e a medida pararia com erro
         // SAFETY: os dois estao abertos
         let entrou = unsafe { AssignProcessToJobObject(trabalho, g.filho.as_raw_handle()) };
         if limitou == 0 || entrou == 0 {
@@ -172,8 +174,22 @@ impl Grupo {
             return Err(sistema("nao li o processador do programa"));
         }
         let cem_ns = conta.TotalUserTime + conta.TotalKernelTime;
+        let mut soma = 0;
+        for pid in self.processos()? {
+            match memoria(pid) {
+                Ok(m) => soma += m,
+                // saiu entre a lista e a pergunta: ja' nao gasta
+                Err(_) if !self.processos()?.contains(&pid) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if soma == 0 {
+            return Err(Falha::Servidor(
+                "o programa saiu antes de se ver a memoria".to_owned(),
+            ));
+        }
         Ok(Consumo {
-            memoria: self.processos()?.into_iter().filter_map(memoria).sum(),
+            memoria: soma,
             processador_ms: u64::try_from(cem_ns).unwrap_or(0) / 10_000, // CALADO-OK: tempo gasto nao e' negativo
         })
     }
@@ -233,21 +249,25 @@ pub(crate) fn quem_esta_na_frente() -> String {
     ate_o_zero(&letras)
 }
 
-/// `None`: o processo saiu entre a lista e a pergunta.
-fn memoria(pid: u32) -> Option<u64> {
+fn memoria(pid: u32) -> Result<u64, Falha> {
     // SAFETY: devolve nulo se o processo nao existe mais
     let p = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if p.is_null() {
-        return None;
+        return Err(sistema("nao abri um processo do programa"));
     }
     // SAFETY: estrutura so' de numeros
     let mut m: PROCESS_MEMORY_COUNTERS_EX2 = unsafe { zeroed() };
     m.cb = tamanho::<PROCESS_MEMORY_COUNTERS_EX2>();
     // SAFETY: o processo esta' aberto, e `cb` diz qual das estruturas e'
     let leu = unsafe { K32GetProcessMemoryInfo(p, (&raw mut m).cast(), m.cb) };
+    let lida = if leu == 0 {
+        Err(sistema("nao li a memoria de um processo do programa"))
+    } else {
+        Ok(m.PrivateWorkingSetSize as u64)
+    };
     // SAFETY: aberto acima
     unsafe { CloseHandle(p) };
-    (leu != 0).then_some(m.PrivateWorkingSetSize as u64)
+    lida
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -292,7 +312,7 @@ impl Janela {
         self.atributo(DWMWA_EXTENDED_FRAME_BOUNDS, RECT::default())
     }
 
-    fn na_tela(self) -> bool {
+    pub(crate) fn na_tela(self) -> bool {
         let r = self.contorno();
         // SAFETY: so' pergunta
         let visivel = unsafe { IsWindowVisible(self.0) } != 0;
@@ -388,14 +408,45 @@ impl Janela {
                     break;
                 }
             }
+            let escala = GetDpiForWindow(self.0) * 100 / 96;
+            if nome.is_empty() || escala == 0 {
+                return Err(Falha::Servidor(format!(
+                    "nao sei a placa de video ou a escala da tela: \"{nome}\", {escala}%"
+                )));
+            }
             Ok(Tela {
                 largura: modo.dmPelsWidth,
                 altura: modo.dmPelsHeight,
                 por_segundo: modo.dmDisplayFrequency,
-                escala: GetDpiForWindow(self.0) * 100 / 96,
+                escala,
                 placa: nome,
                 ..Tela::default()
             })
         }
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn memoria_que_nao_se_le_e_erro_e_nao_zero() {
+        assert!(memoria(std::process::id()).unwrap() > 0);
+        // numero de processo no Windows e' multiplo de quatro: este nao existe
+        assert!(memoria(u32::MAX).is_err());
+        let mut g = Grupo::abrir(Command::new("cmd").args(["/c", "exit"])).unwrap();
+        while g.saiu().unwrap().is_none() || !g.processos().unwrap().is_empty() {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(g.consumo().is_err());
+    }
+
+    #[test]
+    fn quem_nao_fecha_no_prazo_e_dito() {
+        // nao tem janela que receba o pedido
+        let g = Grupo::abrir(Command::new("ping").args(["-n", "30", "127.0.0.1"])).unwrap();
+        let fechou = g.fechar(Janela(null_mut()), Duration::from_millis(200));
+        assert!(!fechou.unwrap());
     }
 }

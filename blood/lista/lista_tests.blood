@@ -17,6 +17,7 @@ test "rolar sem saida nao comeca" {
     assert pedido(["--contatos", "x", "--rolar", "3"]) is .None
     assert pedido(["--contatos", "x", "--xyz", "3"]) is .None
     assert pedido(["--contatos"]) is .None
+    assert pedido(["--contatos", "x", "--rolar", "dez", "--saida", "y"]) is .None
     let .Some(p) = pedido(["--contatos", "x", "--rolar", "3", "--saida", "y"]) else { assert false; return }
     assert p.rolar_ns == 3 * SEGUNDO_NS
 }

@@ -131,7 +131,8 @@ mod programa {
         inicio: Option<Instant>,
         anterior: Option<Instant>,
         quadros: Vec<Duration>,
-        desceu: f32,
+        /// A hora da posicao que o ultimo quadro desenhou.
+        posta: Duration,
         falha: Rc<RefCell<Option<String>>>,
     }
 
@@ -151,16 +152,17 @@ mod programa {
                 self.anterior = Some(agora);
             }
             if passou >= dura {
-                *self.falha.borrow_mut() = self.guardar(passou).err();
+                *self.falha.borrow_mut() = self.guardar().err();
                 cx.quit();
                 return;
             }
-            self.desceu = VELOCIDADE * passou.as_secs_f32();
+            let desceu = VELOCIDADE * passou.as_secs_f32();
+            self.posta = passou;
             self.rolagem
                 .0
                 .borrow()
                 .base_handle
-                .set_offset(point(px(0.), px(-self.desceu)));
+                .set_offset(point(px(0.), px(-desceu)));
             cx.notify();
             self.pedir(dura, window, cx);
         }
@@ -174,9 +176,9 @@ mod programa {
 
         /// A primeira linha diz quanto desceu, em pontos, e em quantos milissegundos; as outras, o tempo de cada quadro em
         /// microssegundos.
-        fn guardar(&self, passou: Duration) -> Result<(), String> {
+        fn guardar(&self) -> Result<(), String> {
             let real = -f32::from(self.rolagem.0.borrow().base_handle.offset().y);
-            let mut s = format!("{real:.0} {}\n", passou.as_millis());
+            let mut s = format!("{real:.0} {}\n", self.posta.as_millis());
             for q in &self.quadros {
                 writeln!(s, "{}", q.as_micros()).map_err(|e| e.to_string())?;
             }
@@ -292,7 +294,7 @@ mod programa {
                         inicio: None,
                         anterior: None,
                         quadros: Vec::with_capacity(4_096),
-                        desceu: 0.,
+                        posta: Duration::ZERO,
                         falha,
                     };
                     if let Some(dura) = l.pedido.rolar {

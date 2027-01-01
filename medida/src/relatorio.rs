@@ -121,6 +121,9 @@ pub fn tabela(e: &Execucao) -> String {
     let mut s = e.ressalva().map_or_else(String::new, |r| {
         format!("**Não serve para publicar:** {r}.\n\n")
     });
+    if e.tela.as_ref().and_then(|t| t.mesma_placa) == Some(false) {
+        s += "**Placas de vídeo diferentes:** cada programa desenhou numa, e a diferença entre eles é também a das placas.\n\n";
+    }
     s += &format!("| teste | medida | {a} | {b} | resultado |\n|---|---|---:|---:|---|\n");
     for (teste, medida) in ordem {
         let valores = |programa: &str| -> Vec<f64> {
@@ -325,6 +328,17 @@ mod testes {
             .iter_mut()
             .for_each(|l| l.valor = l.valor.floor());
         assert!(tabela(&zero).contains("**Rust**, zero contra algum |"));
+        let mut placas = execucao(&[("Rust", 2.0), ("Blood", 1.0)], vec![]);
+        for (mesma, avisa) in [(None, false), (Some(true), false), (Some(false), true)] {
+            placas.tela = Some(Tela {
+                mesma_placa: mesma,
+                ..Tela::default()
+            });
+            assert_eq!(
+                tabela(&placas).contains("**Placas de vídeo diferentes:**"),
+                avisa
+            );
+        }
         let sem = tabela(&execucao(&[("Rust", 2.0), ("Blood", 1.0)], vec![]));
         assert!(sem.contains("(sem prova de ruído)"), "{sem}");
         let fora = Anulado {
