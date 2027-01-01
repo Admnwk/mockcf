@@ -37,8 +37,8 @@ use windows_sys::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetForegroundWindow, GetWindowThreadProcessId, IsWindowVisible, PostMessageW,
-    WM_CLOSE,
+    EnumWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+    PostMessageW, WM_CLOSE,
 };
 use windows_sys::core::BOOL;
 
@@ -220,6 +220,19 @@ impl Drop for Grupo {
     }
 }
 
+fn ate_o_zero(letras: &[u16]) -> String {
+    let uteis: Vec<u16> = letras.iter().copied().take_while(|c| *c != 0).collect();
+    String::from_utf16_lossy(&uteis)
+}
+
+/// O titulo da janela da frente, para dizer a quem mede o que atrapalhou. Nao vai para o arquivo.
+pub(crate) fn quem_esta_na_frente() -> String {
+    let mut letras = [0_u16; 128];
+    // SAFETY: o tamanho passado e' o do vetor
+    unsafe { GetWindowTextW(GetForegroundWindow(), letras.as_mut_ptr(), 128) };
+    ate_o_zero(&letras)
+}
+
 /// `None`: o processo saiu entre a lista e a pergunta.
 fn memoria(pid: u32) -> Option<u64> {
     // SAFETY: devolve nulo se o processo nao existe mais
@@ -371,13 +384,7 @@ impl Janela {
                     break;
                 }
                 if placa.DeviceName == info.szDevice {
-                    let fim = placa.DeviceString.iter().position(|c| *c == 0);
-                    nome = String::from_utf16_lossy(
-                        placa
-                            .DeviceString
-                            .get(..fim.unwrap_or(0))
-                            .unwrap_or_default(),
-                    );
+                    nome = ate_o_zero(&placa.DeviceString);
                     break;
                 }
             }

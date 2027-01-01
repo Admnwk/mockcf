@@ -255,6 +255,7 @@ mod programa {
                         "linhas",
                         contatos.len(),
                         move |quais: Range<usize>, _, _| {
+                            // CALADO-OK: nada falta na tela; a lista so' pede linhas que existem
                             contatos
                                 .get(quais)
                                 .unwrap_or_default()

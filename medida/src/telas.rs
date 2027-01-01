@@ -168,7 +168,7 @@ mod no_windows {
 
     use super::{Foto, Rolagem, Tela, quando_ficou};
     use crate::conta::percentil;
-    use crate::janela::{Grupo, Janela, em_pontos_de_verdade};
+    use crate::janela::{Grupo, Janela, em_pontos_de_verdade, quem_esta_na_frente};
     use crate::servidor::{Consumo, Programa};
     use crate::testes::Medidor;
     use crate::{Falha, massa, prazo};
@@ -180,6 +180,8 @@ mod no_windows {
     const CONTATOS_DA_LISTA: u32 = 50_000;
     /// Na abertura que da' a referencia. O navegador com perfil novo pode ficar segundos em branco antes da lista.
     const PARAR_NA_REFERENCIA: Duration = Duration::from_secs(6);
+    /// Ao trocar a janela da frente, o Windows fica um instante sem nenhuma.
+    const TROCA: Duration = Duration::from_millis(300);
     /// O atraso plantado em cada quadro, na prova.
     const PLANTADO_MS: u32 = 50;
 
@@ -269,13 +271,15 @@ mod no_windows {
         let mut antes = Instant::now();
         let mut mudou = Instant::now();
         let mut esteve_na_frente = false;
+        let mut vista_na_frente = Instant::now();
         loop {
             // quem passou a' frente pode estar por cima: a foto ja' nao e' desta janela
-            let na_frente = grupo.na_frente()?;
-            if esteve_na_frente && !na_frente {
+            if grupo.na_frente()? {
+                esteve_na_frente = true;
+                vista_na_frente = Instant::now();
+            } else if esteve_na_frente && vista_na_frente.elapsed() > TROCA {
                 return Ok(Rodada::Atras);
             }
-            esteve_na_frente |= na_frente;
             let foto = janela.fotografar()?;
             let agora = Instant::now();
             entre.push(ms(agora - antes));
@@ -350,7 +354,10 @@ mod no_windows {
         for _ in 0..TENTATIVAS {
             match rodar()? {
                 Rodada::Valeu(v) => return Ok(v),
-                Rodada::Atras => *repetidas += 1,
+                Rodada::Atras => {
+                    eprintln!("repete: na frente esta' \"{}\"", quem_esta_na_frente());
+                    *repetidas += 1;
+                }
             }
             sleep(Duration::from_secs(1));
         }
