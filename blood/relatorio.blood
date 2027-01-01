@@ -21,7 +21,7 @@ priv struct DoRelatorio { nome: str, telefone: str, cidade: str, uf: str, ativo:
 priv struct GrupoDoRelatorio { id: Option<i64>, nome: str, contatos: i64, linhas: str }
 
 /// A mesma folha do programa em Rust: A4, margem de 15 mm, e as colunas com a mesma parte da largura.
-pub const ESTILO: str = "@page { size: A4; margin: 15mm; @bottom-right { content: \"Página \" counter(page) \" de \" counter(pages); font-family: Roboto; font-size: 8pt } } body { font-family: Roboto; font-size: 9pt; margin: 0 } h1 { font-size: 16pt; margin: 0 0 6pt } p { margin: 0 0 2pt; overflow-wrap: anywhere } h2 { font-size: 12pt; margin: 12pt 0 4pt; break-after: avoid } table { width: 100%; border-collapse: collapse; table-layout: fixed } th, td { border-bottom: 0.75pt solid #ccc; padding: 2pt 4pt; text-align: left; vertical-align: top; overflow-wrap: anywhere } th { background: #e8eef7 }"
+pub const ESTILO: str = "@page { size: A4; margin: 15mm; @bottom-right { content: \"Página \" counter(page) \" de \" counter(pages); font-family: Roboto; font-size: 8pt } } body { font-family: Roboto; font-size: 9pt; margin: 0 } h1 { font-size: 16pt; margin: 0 0 6pt } p { margin: 0 0 2pt; overflow-wrap: anywhere } h2 { font-size: 12pt; margin: 12pt 0 4pt; break-after: avoid; overflow-wrap: anywhere } table { width: 100%; border-collapse: collapse; table-layout: fixed } th, td { border-bottom: 0.75pt solid #ccc; padding: 2pt 4pt; text-align: left; vertical-align: top; overflow-wrap: anywhere } tr { break-inside: avoid } th { background: #e8eef7 }"
 
 /// O que a pessoa digitou e' texto, nunca marca da pagina.
 pub fn em_html(s: str) -> str {
@@ -88,8 +88,7 @@ pub fn pagina_do_relatorio(f: ContatoFiltro) -> str needs { sql.Db, std.sys.Cloc
     html
 }
 
-/// O arquivo e os avisos do gerador, que vao para o registro.
-pub fn em_pdf(html: str, fontes: Fontes) -> (Vec<u8>, Vec<str>) {
+pub fn desenhar(html: str, fontes: Fontes) -> bloodpdf.RenderResult {
     let opcoes = bloodpdf.RenderOptions.default()
     opcoes.title = "Relatório de contatos"
     opcoes.lang = "pt-BR"
@@ -97,6 +96,11 @@ pub fn em_pdf(html: str, fontes: Fontes) -> (Vec<u8>, Vec<str>) {
         bloodpdf.FontInput { family: "Roboto", weight: 400, style: .Normal, data: fontes.normal.clone() },
         bloodpdf.FontInput { family: "Roboto", weight: 700, style: .Normal, data: fontes.negrito.clone() },
     ]
-    let r = bloodpdf.render_html_to_pdf(html, opcoes)
+    bloodpdf.render_html_to_pdf(html, opcoes)
+}
+
+/// O arquivo e os avisos do gerador, que vao para o registro.
+pub fn em_pdf(html: str, fontes: Fontes) -> (Vec<u8>, Vec<str>) {
+    let r = desenhar(html, fontes)
     (r.pdf_bytes.clone(), r.warnings.clone())
 }

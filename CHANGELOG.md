@@ -18,6 +18,7 @@
 ### No código-fonte, fora do pacote
 
 * O servidor em Blood confere o banco antes da cópia do dia. Se ele estiver estragado, avisa, não copia e deixa as cópias boas onde estão. Também avisa quando não sabe quantas guardar.
+* No relatório do servidor em Blood, um contato não se parte mais entre duas páginas, e uma categoria de nome comprido não encolhe a folha inteira.
 * O servidor em Blood lê as fontes do relatório na pasta `fontes`; em outro lugar, diga com `--fontes`.
 * `docs/BENCHMARK.md`: qual servidor responde mais rápido, Rust ou Blood, com a metodologia e o dado bruto. As regras
   puras também foram medidas em WebAssembly, no navegador.
