@@ -152,7 +152,7 @@ test "o padrao de cada parametro passa na propria conferencia" {
 }
 
 test "abrir de novo nao repete os exemplos" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory } {
         preparar_banco()?
         preparar_banco()?
         provide { std.sys.MemFs } {
@@ -163,7 +163,7 @@ test "abrir de novo nao repete os exemplos" {
 }
 
 test "banco de um programa mais novo e' recusado" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory } {
         preparar_banco()?
         let _ = sql"INSERT INTO schema_migrations (version, name, checksum) VALUES (3, 'depois', 'x')".exec()?
         let abriu = try { preparar_banco()?; true } catch { sql.Error.MigrationMismatch { version } => { assert version == 3; false }, _ => ? }
@@ -172,7 +172,7 @@ test "banco de um programa mais novo e' recusado" {
 }
 
 test "recusa no meio desfaz o que ja' tinha gravado" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory } {
         preparar_banco()?
         let mudancas = [Mudanca { chave: "empresa_nome", valor: "Zz", rev: 1 }, Mudanca { chave: "tema_padrao", valor: "azul", rev: 1 }]
         let codigo = try { let _ = gravar_parametros(mudancas)?; "gravou" } catch { Erro { codigo, .. } => codigo, _ => ? }
@@ -221,7 +221,7 @@ test "o mesmo pedido passa na versao de agora e na de logo antes, e so' nelas" {
 }
 
 test "a chave do excluido nao cria de novo, em cada cadastro" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory } {
         preparar_banco()?
         let pedido = um_contato("Zz Um", .Some("chave-0001"), .None)
         let (c, _) = criar_contato(pedido)?
@@ -238,7 +238,7 @@ test "a chave do excluido nao cria de novo, em cada cadastro" {
 }
 
 test "valor que este programa nao conhece vale o de fabrica, e gravar compara com o do banco" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory } {
         preparar_banco()?
         let _ = sql"UPDATE parametros SET valor = '100' WHERE chave = 'por_pagina'".exec()?
         assert por_pagina_padrao()? == 20
@@ -276,7 +276,7 @@ test "corpo grande demais tem codigo proprio" {
 }
 
 test "a segunda estrutura entra em banco que ja' tem dado" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory } {
         let _ = sql.migrate([sql.Migration { version: 1, name: "inicio", up: ESTRUTURA }])?
         assert versao_gravada()? == 1
         let _ = sql"""
@@ -300,7 +300,7 @@ test "a segunda estrutura entra em banco que ja' tem dado" {
 }
 
 test "copia do dia: guarda as mais novas e so' apaga o nome exato" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory, std.sys.MemFs } {
         preparar_banco()?
         no_meio_de_2021()
         std.sys.write_text("banco.db", "dados")?
@@ -338,7 +338,7 @@ priv fn por_copias(nomes: [str]) needs { std.sys.Fs } fails { std.sys.IoError } 
 priv fn existe(nome: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.exists("copias/$nome")? }
 
 test "a copia de antes da versao nunca toma o lugar de outra" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory, std.sys.MemFs } {
         std.sys.write_text("banco.db", "dados")?
         por_copias(["t-antes-da-versao-2.db"])?
         assert copiar_antes_da_versao(copias_de_teste(), 2)? == "copias/t-antes-da-versao-2-copia-2.db"
@@ -369,7 +369,7 @@ test "banco ausente ou vazio com copia e' banco que sumiu" {
 }
 
 test "copia com data que ainda nao chegou nao conta e nao se apaga" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory, std.sys.MemFs } {
         preparar_banco()?
         no_meio_de_2021()
         std.sys.write_text("banco.db", "dados")?
@@ -384,7 +384,7 @@ test "copia com data que ainda nao chegou nao conta e nao se apaga" {
 }
 
 test "quantas guardar que este programa nao conhece nao apaga nenhuma" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory, std.sys.MemFs } {
         preparar_banco()?
         no_meio_de_2021()
         std.sys.write_text("banco.db", "dados")?
@@ -399,7 +399,7 @@ test "quantas guardar que este programa nao conhece nao apaga nenhuma" {
 }
 
 test "o pedaco de uma copia interrompida sai na proxima, e o de outro nome fica" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory, std.sys.MemFs } {
         preparar_banco()?
         no_meio_de_2021()
         std.sys.write_text("banco.db", "dados")?
@@ -413,7 +413,7 @@ test "o pedaco de uma copia interrompida sai na proxima, e o de outro nome fica"
 }
 
 test "mudanca de estrutura que falha nao acumula copia" {
-    provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs } {
+    provide { std.sys.Clock.Test, std.sys.Random.Fixed, sql.sqlite.Memory, std.sys.MemFs } {
         std.sys.write_text("banco.db", "dados")?
         let _ = sql.migrate([sql.Migration { version: 1, name: "inicio", up: ESTRUTURA }])?
         let _ = sql"CREATE TABLE chaves_excluidas (outra INTEGER)".exec()?

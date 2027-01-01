@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  BLOOD: 0.0.26
+  BLOOD: 0.0.30
   BLOOD_TOOLCHAIN: local
 
 jobs:
@@ -24,10 +24,10 @@ jobs:
         include:
           - os: ubuntu-latest
             pacote: linux-x86_64.tar.gz
-            sha256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+            sha256: 634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab
           - os: windows-latest
             pacote: windows-x86_64.zip
-            sha256: 99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb
+            sha256: cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
