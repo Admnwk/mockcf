@@ -351,7 +351,14 @@ impl Render for Raiz {
             .bg(t.fundo_tela)
             .text_color(t.texto)
             .child(
-                TitleBar::new().child(texto(self.ajustes.empresa.clone(), t.texto_fraco).text_xs()),
+                TitleBar::new()
+                    // no Linux o X pode ser desenhado aqui, e sem isto ele fecha sem perguntar
+                    .on_close_window(cx.listener(|this, _, window, cx| {
+                        if this.pode_fechar(window, cx) {
+                            window.remove_window();
+                        }
+                    }))
+                    .child(texto(self.ajustes.empresa.clone(), t.texto_fraco).text_xs()),
             )
             .child(
                 h_flex()
