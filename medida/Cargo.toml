@@ -24,7 +24,6 @@ sysinfo = { version = "0.40", default-features = false, features = ["system", "d
 tempfile = "3"
 thiserror = "2.0.21"
 tokio = { version = "1.54", features = ["rt"] }
-ureq = { version = "3.6", default-features = false }
 
 [lints.rust]
 unsafe_code = "forbid"

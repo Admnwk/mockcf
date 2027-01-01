@@ -106,14 +106,16 @@ jobs:
           dirname "$programa" >> "$GITHUB_PATH"
       - name: O servidor em Blood
         working-directory: blood
-        run: blood build mockcf.main --release --opt 3 --lto thin -o ../mockcf-blood.exe
+        run: |
+          blood build mockcf.main --release --opt 3 --lto thin -o ../mockcf-blood.exe
+          blood build mockcf.medida.main --release --opt 3 --lto thin -o ../regras-blood.exe
       - name: Juntar
         run: |
           mkdir pronto
           for p in target/release/mockcf medida/target/release/mockcf-medida; do
             if [ -f "$p.exe" ]; then cp "$p.exe" pronto/; else cp "$p" "pronto/$(basename "$p").exe"; fi
           done
-          cp mockcf-blood.exe pronto/
+          cp mockcf-blood.exe regras-blood.exe contrato/regras.json pronto/
           cp -r web/dist pronto/tela
           { rustc --version; blood --version; echo "RUSTFLAGS: ${{ matrix.rustflags }}"; echo "commit: $GITHUB_SHA"; } | tee pronto/versoes.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -129,7 +131,7 @@ jobs:
       # cada grupo numa maquina so' dele: nada roda junto com a medida
       matrix:
         os: [ubuntu-latest, windows-latest]
-        grupo: [http, leitura, entrada, pessoas]
+        grupo: [regras, http, leitura, entrada, pessoas]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     defaults:
@@ -159,6 +161,7 @@ jobs:
           cat versoes.txt
           # shellcheck disable=SC2086
           ./mockcf-medida.exe medir --rust ./mockcf.exe --blood ./mockcf-blood.exe --tela ./tela \
+            --regras-blood ./regras-blood.exe --casos ./regras.json \
             --grupos ${{ matrix.grupo }} --rodadas "$RODADAS" $ENSAIO --saida resultado.json | tee tabela.md
           cat tabela.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

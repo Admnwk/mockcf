@@ -9,6 +9,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use clap::{Args, Parser, Subcommand};
+use mockcf_medida::regras::{Cronometro, cronometrar};
 use mockcf_medida::relatorio::{Ambiente, Execucao, Executavel, tabela};
 use mockcf_medida::servidor::Programa;
 use mockcf_medida::testes::{Grupo, Medidas, Medidor};
@@ -27,6 +28,8 @@ enum Faz {
     Medir(Box<Medir>),
     /// Mede a mesma coisa com o medidor e com o `oha`; sai com erro se nao baterem
     Conferir(Conferir),
+    /// Cronometra as regras puras em Rust, uma linha por regra
+    Regras { casos: PathBuf, voltas: u32 },
     /// Mostra a tabela de um resultado guardado
     Tabela { arquivo: PathBuf },
 }
@@ -52,6 +55,12 @@ struct Medir {
     /// A tela montada, que o servidor em Blood le' de uma pasta
     #[arg(long)]
     tela: PathBuf,
+    /// O cronometro das regras em Blood (`blood/medida`)
+    #[arg(long, requires = "casos")]
+    regras_blood: Option<PathBuf>,
+    /// Os casos das regras: `contrato/regras.json`
+    #[arg(long)]
+    casos: Option<PathBuf>,
     /// Onde guardar o dado bruto
     #[arg(long)]
     saida: PathBuf,
@@ -72,6 +81,7 @@ fn main() -> ExitCode {
     let feito = match Opcoes::parse().faz {
         Faz::Medir(m) => medir(*m),
         Faz::Conferir(c) => conferir(&c),
+        Faz::Regras { casos, voltas } => cronometrar(&casos, voltas),
         Faz::Tabela { arquivo } => mostrar(&arquivo),
     };
     match feito {
@@ -126,6 +136,23 @@ fn conferir(c: &Conferir) -> Result<(), Falha> {
     }
 }
 
+/// Os tres, com os nomes dos servidores: a tabela e' a mesma.
+fn cronometros(blood: &Path) -> Result<[Cronometro; 3], Falha> {
+    let este = |nome: &str| -> Result<Cronometro, Falha> {
+        Ok(Cronometro {
+            nome: nome.to_owned(),
+            exe: std::env::current_exe()?,
+            argumentos: vec!["regras".to_owned()],
+        })
+    };
+    let blood = Cronometro {
+        nome: "Blood".to_owned(),
+        exe: std::path::absolute(blood)?,
+        argumentos: Vec::new(),
+    };
+    Ok([este("Rust")?, blood, este("Rust de novo")?])
+}
+
 fn medir(m: Medir) -> Result<(), Falha> {
     let rust = em_rust(&m.rust)?;
     let blood = Programa {
@@ -154,6 +181,7 @@ fn medir(m: Medir) -> Result<(), Falha> {
             juntos_aquecer: Duration::from_millis(300),
             descanso: Duration::from_secs(1),
             lote: 200,
+            voltas: 20_000,
             ..medidas
         };
     }
@@ -163,19 +191,34 @@ fn medir(m: Medir) -> Result<(), Falha> {
         .map(Executavel::de)
         .collect::<Result<_, _>>()?;
     let grupos = if m.grupos.is_empty() {
-        vec![Grupo::Http, Grupo::Leitura, Grupo::Entrada, Grupo::Pessoas]
+        vec![
+            Grupo::Regras,
+            Grupo::Http,
+            Grupo::Leitura,
+            Grupo::Entrada,
+            Grupo::Pessoas,
+        ]
     } else {
         m.grupos
     };
     let maior = m.contatos.iter().copied().max().unwrap_or(50_000);
     let mut medidor = Medidor::novo(&programas, medidas, pasta.path());
     for grupo in grupos {
-        if grupo == Grupo::Leitura {
-            for n in &m.contatos {
-                medidor.rodar(grupo, *n)?;
+        match grupo {
+            Grupo::Regras => {
+                let (Some(blood), Some(casos)) = (&m.regras_blood, &m.casos) else {
+                    return Err(Falha::Resposta(
+                        "as regras pedem --regras-blood e --casos".to_owned(),
+                    ));
+                };
+                medidor.regras(&cronometros(blood)?, casos)?;
             }
-        } else {
-            medidor.rodar(grupo, maior)?;
+            Grupo::Leitura => {
+                for n in &m.contatos {
+                    medidor.rodar(grupo, *n)?;
+                }
+            }
+            _ => medidor.rodar(grupo, maior)?,
         }
     }
     let execucao = Execucao {

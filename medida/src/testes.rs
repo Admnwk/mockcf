@@ -16,6 +16,7 @@ use crate::Falha;
 use crate::conta::{MINIMO_P99, percentil};
 use crate::massa::{self, Sorteio};
 use crate::pedido::{Cliente, Resposta};
+use crate::regras::Cronometro;
 use crate::servidor::{Programa, Servidor, Vigia, consumo};
 
 const MEGA: f64 = 1024.0 * 1024.0;
@@ -34,6 +35,8 @@ pub struct Medidas {
     pub descanso: Duration,
     /// Contatos que entram pela API no teste de carga.
     pub lote: u32,
+    /// Quantas vezes cada regra pura passa por todos os casos.
+    pub voltas: u32,
 }
 
 impl Default for Medidas {
@@ -48,6 +51,7 @@ impl Default for Medidas {
             pausa: Duration::from_millis(200),
             descanso: Duration::from_secs(10),
             lote: 2_000,
+            voltas: 200_000,
         }
     }
 }
@@ -72,6 +76,8 @@ pub struct Anulado {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum Grupo {
+    /// As regras puras, sem rede nem banco. Pede `--regras-blood` e `--casos`
+    Regras,
     Http,
     Leitura,
     Entrada,
@@ -139,6 +145,11 @@ impl<'a> Medidor<'a> {
             }
             for p in ordem {
                 match grupo {
+                    Grupo::Regras => {
+                        return Err(Falha::Resposta(
+                            "as regras nao passam por servidor".to_owned(),
+                        ));
+                    }
                     Grupo::Http => self.http(p, rodada, contatos, &boas)?,
                     Grupo::Leitura => self.leitura(p, rodada, contatos, &boas)?,
                     Grupo::Entrada => self.entrada(p, rodada, contatos)?,
@@ -149,6 +160,34 @@ impl<'a> Medidor<'a> {
                 "{grupo:?}, {contatos} contatos: rodada {rodada} de {}",
                 self.medidas.rodadas
             );
+        }
+        Ok(())
+    }
+
+    /// As regras puras, um programa por vez. Soma diferente anula a regra.
+    pub fn regras(&mut self, programas: &[Cronometro], casos: &Path) -> Result<(), Falha> {
+        let mut somas = BTreeMap::new();
+        for rodada in 1..=self.medidas.rodadas {
+            let mut ordem: Vec<&Cronometro> = programas.iter().collect();
+            if rodada % 2 == 0 {
+                ordem.reverse();
+            }
+            for p in ordem {
+                for c in p.rodar(casos, self.medidas.voltas)? {
+                    let teste = format!("regra {}", c.regra);
+                    let soma = *somas.entry(c.regra).or_insert(c.soma);
+                    if soma != c.soma {
+                        self.anular(
+                            &teste,
+                            &format!("{} somou {}, e o outro, {soma}", p.nome, c.soma),
+                        );
+                        continue;
+                    }
+                    #[allow(clippy::cast_precision_loss)]
+                    let cada = c.nanos as f64 / c.chamadas.max(1) as f64;
+                    self.anotar(&teste, "cada chamada (ns)", &p.nome, rodada, cada, 0);
+                }
+            }
         }
         Ok(())
     }
@@ -188,7 +227,11 @@ impl<'a> Medidor<'a> {
         self.vez += 1;
         let dados = self.pasta.join(format!("vez-{}", self.vez));
         std::fs::create_dir_all(&dados)?;
-        std::fs::copy(self.modelo(p, contatos), dados.join(&p.banco))?;
+        // lido e gravado: a copia do sistema pode so' clonar os blocos, e a 1a leitura sairia do disco, nao da memoria
+        std::fs::write(
+            dados.join(&p.banco),
+            std::fs::read(self.modelo(p, contatos))?,
+        )?;
         Ok((Servidor::abrir(p, &dados, um_nucleo)?, dados))
     }
 
@@ -243,7 +286,7 @@ impl<'a> Medidor<'a> {
         &mut self,
         teste: &str,
         medida: &str,
-        p: &Programa,
+        programa: &str,
         rodada: u32,
         valor: f64,
         pedidos: usize,
@@ -251,7 +294,7 @@ impl<'a> Medidor<'a> {
         self.linhas.push(Linha {
             teste: teste.to_owned(),
             medida: medida.to_owned(),
-            programa: p.nome.clone(),
+            programa: programa.to_owned(),
             rodada,
             valor,
             pedidos,
@@ -264,7 +307,7 @@ impl<'a> Medidor<'a> {
                 continue;
             }
             if let Some(v) = percentil(tempos, parte) {
-                self.anotar(teste, medida, p, rodada, v, tempos.len());
+                self.anotar(teste, medida, &p.nome, rodada, v, tempos.len());
             }
         }
     }
@@ -355,7 +398,7 @@ impl<'a> Medidor<'a> {
         self.anotar(
             &partida,
             "até a 1ª resposta (ms)",
-            p,
+            &p.nome,
             rodada,
             milissegundos(servidor.partida),
             0,
@@ -365,7 +408,7 @@ impl<'a> Medidor<'a> {
         self.anotar(
             &nome("parado", contatos),
             "memória (MB)",
-            p,
+            &p.nome,
             rodada,
             mega(parado),
             0,
@@ -376,7 +419,7 @@ impl<'a> Medidor<'a> {
         self.anotar(
             &nome("lendo", contatos),
             "memória no pico (MB)",
-            p,
+            &p.nome,
             rodada,
             mega(vigia.pico()),
             0,
@@ -445,7 +488,7 @@ impl<'a> Medidor<'a> {
                 self.anotar(
                     &teste,
                     "total (s)",
-                    p,
+                    &p.nome,
                     rodada,
                     inicio.elapsed().as_secs_f64(),
                     self.medidas.lote as usize,
@@ -459,7 +502,7 @@ impl<'a> Medidor<'a> {
                 self.anotar(
                     &nome("depois da entrada", contatos),
                     "banco no disco (MB)",
-                    p,
+                    &p.nome,
                     rodada,
                     mega(tamanho),
                     0,
@@ -496,7 +539,7 @@ impl<'a> Medidor<'a> {
                 self.anotar(
                     &nome("com gente usando", contatos),
                     "memória no pico (MB)",
-                    p,
+                    &p.nome,
                     rodada,
                     mega(vigia.pico()),
                     0,
@@ -506,7 +549,7 @@ impl<'a> Medidor<'a> {
                 self.anotar(
                     &nome("depois do uso", contatos),
                     "memória (MB)",
-                    p,
+                    &p.nome,
                     rodada,
                     mega(depois),
                     0,
@@ -588,7 +631,7 @@ impl<'a> Medidor<'a> {
             self.anotar(
                 teste,
                 "pedidos por segundo",
-                p,
+                &p.nome,
                 rodada,
                 n as f64 / durar.as_secs_f64(),
                 n,
@@ -598,7 +641,7 @@ impl<'a> Medidor<'a> {
             self.anotar(
                 teste,
                 "processador por pedido (ms)",
-                p,
+                &p.nome,
                 rodada,
                 gasto? as f64 / n as f64,
                 n,

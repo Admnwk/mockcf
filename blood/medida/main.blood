@@ -1,0 +1,54 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// As regras puras cronometradas, para o benchmark de `docs/METODOLOGIA.md`. O par em Rust e' `medida/src/regras.rs`: a mesma
+/// conta, na mesma ordem, e a soma no fim tem de ser igual.
+namespace mockcf.medida
+
+priv fn lidos(casos: std.json.Value, grupo: str) -> Vec<str> {
+    let textos: Vec<str> = []
+    let .Some(lista) = casos.get_view(grupo) else { return textos }
+    for i in 0..lista.len() {
+        if lista.at_view(i) is .Some(caso) { textos.push((caso.at(0) ?? std.json.Value.Null).as_str() ?? "") }
+    }
+    textos
+}
+
+/// O tamanho do texto aceito, ou o do codigo da recusa.
+priv fn peso(move r: Result<str, mockcf.Erro>) -> u64 {
+    match move r { .Ok(s) => s.len(), .Err(e) => e.codigo.len() }
+}
+
+priv fn cronometrar(grupo: str, textos: [str], voltas: u64, regra: str -> u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let soma: u64 = 0
+    let inicio = std.perf.now_ns()
+    for _ in 0..voltas {
+        for t in textos { soma += regra(t) }
+    }
+    let gasto = std.perf.now_ns() - inicio
+    std.sys.Stdio.write_out("$grupo ${voltas * textos.len()} $gasto $soma\n")?
+}
+
+/// `regras regras.json VOLTAS`: uma linha por regra, com as chamadas, os nanossegundos e a soma.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let args = std.os.args()
+    if args.len() < 2 { std.sys.Stdio.eprintln("uso: regras regras.json VOLTAS"); return 2 }
+    let texto = provide { std.sys.SystemFs } { std.sys.Fs.read_text(args[args.len() - 2]) ?? "" }
+    let voltas = std.num.parse_u64(args[args.len() - 1]) ?? 0
+    let casos = std.json.Value.parse(texto) ?? std.json.Value.Null
+    cronometrar("limpar", lidos(casos, "limpar"), voltas) { s => mockcf.limpar(s).len() }?
+    cronometrar("chave_busca", lidos(casos, "chave_busca"), voltas) { s => mockcf.chave_busca(s).len() }?
+    cronometrar("nome", lidos(casos, "nome"), voltas) { s => peso(try mockcf.nome_valido(s, 120)) }?
+    cronometrar("telefone", lidos(casos, "telefone"), voltas) { s => peso(try mockcf.telefone_valido(s)) }?
+    cronometrar("cep", lidos(casos, "cep"), voltas) { s => peso(try mockcf.cep_valido(s)) }?
+    let soma: i64 = 0
+    let inicio = std.perf.now_ns()
+    let contas: i64 = 1000
+    for _ in 0..voltas {
+        for total in 0..contas { soma += mockcf.recortar(total, 20, total).pular }
+    }
+    let gasto = std.perf.now_ns() - inicio
+    std.sys.Stdio.write_out("recortar ${voltas * 1000} $gasto $soma\n")?
+    0
+}
