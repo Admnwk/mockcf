@@ -301,10 +301,11 @@ mod testes {
                 .args(mais)
                 .spawn()
                 .unwrap();
-            // recem-nascido, o processo ainda nao mostra a linha de comando
+            // recem-nascido, o processo ainda mostra a linha de quem o abriu, ou nenhuma
             let linha = format!("/proc/{}/cmdline", navegador.id());
             for _ in 0..2_000 {
-                if !std::fs::read(&linha).unwrap().is_empty() {
+                let mostra = std::fs::read(&linha).unwrap();
+                if mostra.windows(PERFIL.len()).any(|p| p == PERFIL.as_bytes()) {
                     break;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(1));
