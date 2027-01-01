@@ -32,6 +32,14 @@ same package, is the native window: it uses the same database, with no server an
 The executables are not signed, so Windows may say it does not recognize the app: choose "More info" and then "Run anyway". `mockcf.exe`
 also opens a console, which closes together with the window.
 
+For 64-bit Linux there is a package from version 0.5.0 on, with the server and the web interface only. It runs on Ubuntu 22.04, Debian 12
+and newer (glibc 2.35 or newer):
+
+```
+tar -xzf mockcf-v0.5.0-linux-x64.tar.gz
+./mockcf-v0.5.0-linux-x64/mockcf
+```
+
 ## Build
 
 You need Rust 1.94 or newer, Node 22.12 or newer, and pnpm.
@@ -44,8 +52,9 @@ cd ..
 cargo run --release -p mockcf
 ```
 
-It opens a window of its own, without tabs or address bar, using the installed Edge, Chrome or Brave. Closing the window ends the
-program. The database (SQLite) is created in the `dados` folder, with 45 sample contacts.
+It opens a window of its own, without tabs or address bar, using the installed Edge, Chrome or Brave; on Linux, Chromium too. Closing
+the window ends the program. If none of them is installed (Firefox cannot open this way), the program shows the address to open in the
+browser. The database (SQLite) is created in the `dados` folder, with 45 sample contacts.
 
 | option | what it does |
 |---|---|
@@ -156,5 +165,5 @@ If everything passes, the web interface works with it.
 
 ## License
 
-[MPL-2.0](LICENSE). Third-party notices are in [NOTICE](NOTICE); the Windows package has the license of each library in
+[MPL-2.0](LICENSE). Third-party notices are in [NOTICE](NOTICE); the packages have the license of each library in
 `TERCEIROS.txt`.

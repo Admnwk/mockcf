@@ -270,7 +270,8 @@ jobs:
           exe="$PWD/prova/$NOME/mockcf"
           # a tela so' troca o titulo depois de ler os parametros pela API
           aparecer() {
-            for _ in $(seq 60); do
+            # numa maquina virtual nova, a primeira abertura do navegador ja' levou 22 s
+            for _ in $(seq 240); do
               if wmctrl -l | grep -q 'Mock CF$'; then return; fi
               sleep 0.5
             done
@@ -296,7 +297,7 @@ jobs:
           sleep 3; kill -KILL "$programa"; wait "$programa" || true
           [ -L dados-chrome/janela/SingletonLock ]
           "$exe" --dados dados-chrome & programa=$!
-          for _ in $(seq 60); do [ "$(wmctrl -l | grep -c 'Mock CF$')" = 2 ] && break; sleep 0.5; done
+          for _ in $(seq 240); do [ "$(wmctrl -l | grep -c 'Mock CF$')" = 2 ] && break; sleep 0.5; done
           pgrep -f -- "--user-data-dir=$PWD/dados-chrome/janela-2 " > /dev/null
           kill -0 "$programa"; echo 'a janela esquecida nao atrapalha'
           sleep 3

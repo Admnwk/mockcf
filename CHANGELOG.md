@@ -5,6 +5,7 @@
 ### Para quem usa
 
 * A lista de contatos ganha o botão **Relatório**: um PDF com todos os contatos do filtro, agrupados por categoria.
+* Há pacote para Linux de 64 bits, com o servidor e a tela web. A janela abre no Chrome, no Edge, no Brave ou no Chromium.
 * Uma cópia velha do banco que não se deixa apagar não impede mais as outras de sair, e o registro diz qual foi.
 
 ### Para quem escreve uma implementação
