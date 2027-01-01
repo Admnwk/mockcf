@@ -301,6 +301,14 @@ mod testes {
                 .args(mais)
                 .spawn()
                 .unwrap();
+            // recem-nascido, o processo ainda nao mostra a linha de comando
+            let linha = format!("/proc/{}/cmdline", navegador.id());
+            for _ in 0..2_000 {
+                if !std::fs::read(&linha).unwrap().is_empty() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
             let achou = com(format!("maquina-{}", navegador.id()));
             navegador.kill().unwrap();
             navegador.wait().unwrap();
