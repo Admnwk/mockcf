@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use crate::Falha;
 use crate::conta::percentil;
 use crate::massa::{self, Sorteio};
+use crate::navegador;
 use crate::pedido::{Cliente, Resposta};
 use crate::regras::Cronometro;
 use crate::servidor::{Programa, Servidor, Vigia, consumo};
@@ -86,6 +87,8 @@ pub struct Anulado {
 pub enum Grupo {
     /// As regras puras, sem rede nem banco. Pede `--regras-blood` e `--casos`
     Regras,
+    /// As regras puras em WebAssembly. Pede `--navegador`, `--modulos` e `--casos`
+    Navegador,
     Http,
     Leitura,
     Entrada,
@@ -163,7 +166,7 @@ impl<'a> Medidor<'a> {
         for rodada in 1..=self.medidas.rodadas {
             for p in self.ordem(rodada) {
                 match grupo {
-                    Grupo::Regras | Grupo::Relatorio => {
+                    Grupo::Regras | Grupo::Navegador | Grupo::Relatorio => {
                         return Err(Falha::Resposta(format!("{grupo:?} se mede a' parte")));
                     }
                     Grupo::Http => self.http(p, rodada, contatos, &boas)?,
@@ -189,9 +192,33 @@ impl<'a> Medidor<'a> {
         ordem
     }
 
-    /// As regras puras, um programa por vez. Soma diferente anula a regra.
-    pub fn regras(&mut self, programas: &[Cronometro], casos: &Path) -> Result<(), Falha> {
+    /// As regras puras, um programa por vez. Soma diferente anula a regra. Com `referencia`, a soma certa e' a dela, e ela nao
+    /// entra na medida.
+    pub fn regras(
+        &mut self,
+        titulo: &str,
+        programas: &[Cronometro],
+        referencia: Option<&Cronometro>,
+        casos: &Path,
+    ) -> Result<(), Falha> {
         let mut somas = BTreeMap::new();
+        if let Some(r) = referencia {
+            for c in r.rodar(casos, self.medidas.voltas)? {
+                somas.insert(c.regra, (c.chamadas, c.soma));
+            }
+        }
+        for p in programas {
+            let curtas = p.rodar(casos, (self.medidas.voltas / 10).max(1))?;
+            let longas = p.rodar(casos, self.medidas.voltas)?;
+            for (curta, longa) in curtas.iter().zip(&longas) {
+                if !longa.fez_todas(curta) {
+                    self.anular(
+                        &format!("{titulo} {}", longa.regra),
+                        &format!("em {}, a conta nao foi feita em todas as voltas", p.nome),
+                    );
+                }
+            }
+        }
         for rodada in 1..=self.medidas.rodadas {
             let mut ordem: Vec<&Cronometro> = programas.iter().collect();
             if rodada % 2 == 0 {
@@ -199,9 +226,9 @@ impl<'a> Medidor<'a> {
             }
             for p in ordem {
                 for c in p.rodar(casos, self.medidas.voltas)? {
-                    let teste = format!("regra {}", c.regra);
+                    let teste = format!("{titulo} {}", c.regra);
                     let desta = (c.chamadas, c.soma);
-                    let primeira = *somas.entry(c.regra).or_insert(desta);
+                    let primeira = *somas.entry(c.regra.clone()).or_insert(desta);
                     if primeira != desta {
                         self.anular(
                             &teste,
@@ -212,10 +239,23 @@ impl<'a> Medidor<'a> {
                         );
                         continue;
                     }
-                    #[allow(clippy::cast_precision_loss)]
-                    let cada = c.nanos as f64 / c.chamadas as f64;
+                    let cada = c.cada();
                     self.anotar(&teste, "cada chamada (ns)", &p.nome, rodada, cada, 0);
                 }
+            }
+            eprintln!("{titulo}: rodada {rodada} de {}", self.medidas.rodadas);
+        }
+        Ok(())
+    }
+
+    /// O tamanho de um arquivo nao muda de uma rodada para a outra: o mesmo numero vale para todas.
+    pub fn tamanho(&mut self, teste: &str, programa: &str, modulo: &Path) -> Result<(), Falha> {
+        let (inteiro, comprimido) = navegador::tamanhos(modulo)?;
+        for rodada in 1..=self.medidas.rodadas {
+            for (medida, bytes) in [("arquivo (KB)", inteiro), ("com gzip (KB)", comprimido)] {
+                #[allow(clippy::cast_precision_loss)]
+                let kb = bytes as f64 / 1024.0;
+                self.anotar(teste, medida, programa, rodada, kb, 0);
             }
         }
         Ok(())

@@ -3,6 +3,8 @@ Package {
     name: "mockcf"
     entry: "mockcf.main"
     caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]
+    // so' o que `medida/navegador.blood` exporta: nenhuma funcao de fora e' chamada
+    ffi: Ffi { symbols: ["medir"] }
     deps: [
         // sem permissao nenhuma: recebe texto e devolve bytes
         Dep { name: "bloodpdf", source: .Git { url: "https://github.com/ilyasakin/bloodpdf.git", rev: "9f989b69d92e6de5b12db7375530815e1321b1e3", path: "core" }, caps: [] }

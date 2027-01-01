@@ -2,7 +2,8 @@
 
 **Aqui, depende do que se pede.** Com uma pessoa só, cada um ganha em alguns testes: no Linux, o Blood grava e faz PDF mais rápido; no
 Windows, o PDF é do Rust, e gravar um contato dá empate. A lista o Rust abre muito mais rápido nos dois. Com 50 mil contatos e de 5 a 50
-pessoas ao mesmo tempo, o servidor em Rust atende de 3,7 a 5,9 vezes mais pedidos.
+pessoas ao mesmo tempo, o servidor em Rust atende de 3,7 a 5,9 vezes mais pedidos. Dentro do navegador, as regras em Rust rodam de 3 a 4
+vezes mais rápido, e as de Blood pesam menos da metade para baixar.
 
 Medida de 1º de janeiro de 2027, com **Blood 0.0.30** e **Rust 1.101.0**. Blood é pré-alfa e muda quase todo dia: cada número vale
 para essa versão. São dois programas inteiros, com as bibliotecas de cada um, e não duas linguagens em geral. As regras, escritas
@@ -88,13 +89,40 @@ menor.
 
 O banco não é o mesmo programa: o Rust usa o SQLite oficial, escrito em C, e o Blood, um SQLite escrito em Blood. Para ver o resto:
 
-* **Só as regras** (limpar texto, tirar acento, validar telefone e CEP, contar páginas): o Rust ganha 5 das 6 no Linux, de 1,4 a 2 vezes,
-  e 4 das 6 no Windows, de 1,1 a 1,6.
+* **Só as regras** (limpar texto, tirar acento, validar telefone e CEP, contar páginas): no Linux, o Rust ganha 5 das 6, de 1,4 a 2,1
+  vezes, e o Blood, a conta das páginas, por 1,2. No Windows, o Rust ganha 2, o Blood, 1, e 3 dão empate.
 * **HTTP sem banco, uma pessoa:** o Blood ganha no Linux, de 1,2 a 1,3 vez. No Windows, empate.
 * **HTTP sem banco, 15 pessoas sem pausa:** o Rust atende de 1,5 a 1,6 vez mais no Linux, e no Windows dá empate. Em todos os casos o Blood
   gasta de 1,8 a 2,7 vezes menos processador por pedido.
 
 Ou seja: a parte do Blood que atende a rede é boa. O que o segura aqui aparece quando entram o banco grande e várias pessoas.
+
+## No navegador
+
+As mesmas regras, compiladas para WebAssembly e rodando no Chrome 159: é o que uma tela usaria para conferir o que se digita com o código do
+servidor, sem perguntar a ele.
+
+| | Rust | Blood |
+|---|---:|---:|
+| tamanho do módulo | 194 KB | **104 KB** |
+| tamanho com gzip, que é o que se baixa | 90 KB | **39 KB** |
+| limpar um texto, Linux | **194 ns** | 766 ns |
+| preparar o texto da busca, Linux | **454 ns** | 1.719 ns |
+| validar um nome, Linux | **127 ns** | 402 ns |
+| validar um telefone, Linux | **733 ns** | 2.585 ns |
+| validar um CEP, Linux | **478 ns** | 1.630 ns |
+| contar as páginas, Linux | 1,5 ns | 1,6 ns (empate) |
+
+No Windows os vencedores são os mesmos, com quase os mesmos números.
+
+* **Nas regras de texto, o Rust é de 3,2 a 4 vezes mais rápido.** Fora do navegador a diferença era de 1,4 a 2,1 no Linux: é o Blood que perde
+  mais ao entrar nele. Não investigamos por quê.
+* **O módulo do Blood é 2,3 vezes menor para baixar.** Parte disso é a tabela de acentos: a do Rust vem de uma biblioteca, com mais
+  do que o cadastro usa.
+* **Compilar para ocupar menos quase não ajuda:** o módulo encolhe 2% no Rust e 6% no Blood, já com gzip. Em troca, as regras de texto em
+  Rust levam o dobro do tempo, e a conta das páginas, 5,5 vezes mais.
+* **Para uma tela, a velocidade aqui não decide:** a regra mais lenta leva menos de 3 milésimos de milissegundo, e ninguém
+  percebe. Quem se sente é o tamanho, numa rede lenta.
 
 ## O que isto não prova
 
@@ -106,19 +134,28 @@ Ou seja: a parte do Blood que atende a rede é boa. O que o segura aqui aparece 
 * **Os tempos da sua máquina.** São máquinas virtuais do GitHub, com 4 núcleos e 16 GB, e cada grupo de testes rodou numa. Compare os dois
   lados de uma linha, e não linhas de grupos diferentes.
 * **Nada sobre a janela em GPUI ou o celular.** Ainda não foram medidos.
+* **Quanto o módulo demora para abrir no navegador**, nem quanto custa passar o texto do JavaScript para ele. Também não foram medidos.
 
 ## Os números todos
 
-São 288 linhas: o Rust ganha 169, o Blood, 76, e 32 são empate. Outras 11 ficaram sem veredito, por faltar pedido em alguma rodada.
+São 320 linhas: o Rust ganha 187, o Blood, 85, e 37 são empate. Outras 11 ficaram sem veredito, por faltar pedido em alguma rodada.
 Nenhum teste foi anulado por resposta errada. O placar não é nota: há muito mais linhas com várias pessoas do que de gravação.
 
-* [Todas as tabelas](benchmark/2027-01-01-com-pdf/TABELAS.md), com a menor e a maior rodada de cada número e o processador de cada máquina.
-* [O dado bruto](benchmark/2027-01-01-com-pdf), uma linha por rodada, com o SHA-256 dos executáveis.
-* [A execução no GitHub](https://github.com/Admnwk/mockcf/actions/runs/53141867742), no commit `5ed5f37`.
+Elas vêm de duas execuções do mesmo dia:
+
+| | os servidores | as regras, dentro e fora do navegador |
+|---|---|---|
+| tabelas, com a menor e a maior rodada e o processador | [TABELAS.md](benchmark/2027-01-01-com-pdf/TABELAS.md) | [TABELAS.md](benchmark/2027-01-01-navegador/TABELAS.md) |
+| dado bruto, uma linha por rodada | [pasta](benchmark/2027-01-01-com-pdf) | [pasta](benchmark/2027-01-01-navegador) |
+| execução no GitHub | [53141867742](https://github.com/Admnwk/mockcf/actions/runs/53141867742) | [53151784418](https://github.com/Admnwk/mockcf/actions/runs/53151784418) |
+| commit | `5ed5f37` | `94050dc` |
+
+* **As regras da primeira execução não valem mais.** O medidor atrapalhava só o lado em Rust na conta das páginas, e dava ao Blood uma
+  vantagem de 1,7 no Linux que era, na verdade, de 1,2. Está anotado na [metodologia](METODOLOGIA.md#mudanças-nesta-página).
 * [A medida anterior](benchmark/2027-01-01), do mesmo dia, antes do PDF e da correção no Blood. As máquinas do GitHub mudam de uma vez para
   a outra: compare os dois lados de uma medida, e não uma medida com a outra.
 
-Para repetir: `gh workflow run medida.yml -f rodadas=10` numa cópia do repositório, ou `mockcf-medida medir --help` na sua máquina.
+Para repetir: `gh workflow run medida.yml -f rodadas=10` numa cópia do repositório (e `-f grupos='["navegador"]'` para só uma parte), ou `mockcf-medida medir --help` na sua máquina.
 
 **Versões que esperaram os 3 dias** da defesa contra pacote sequestrado: no servidor em Rust, `bitflags`, `hyper-util`, `ryu`, `serde_json`,
 `smallvec`, `syn`, `thiserror` e a família `wasm-bindgen`, todas de uma a três correções atrás da última. `matchit` é presa pelo `axum`.

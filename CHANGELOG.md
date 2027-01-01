@@ -17,7 +17,8 @@
 ### No código-fonte, fora do pacote
 
 * O servidor em Blood lê as fontes do relatório na pasta `fontes`; em outro lugar, diga com `--fontes`.
-* `docs/BENCHMARK.md`: qual servidor responde mais rápido, Rust ou Blood, com a metodologia e o dado bruto.
+* `docs/BENCHMARK.md`: qual servidor responde mais rápido, Rust ou Blood, com a metodologia e o dado bruto. As regras
+  puras também foram medidas em WebAssembly, no navegador.
 
 ## 0.4.0
 

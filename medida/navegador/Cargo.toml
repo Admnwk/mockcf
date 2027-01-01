@@ -1,0 +1,29 @@
+[package]
+name = "mockcf-navegador"
+description = "As regras puras do mockcf em WebAssembly, para o benchmark."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MPL-2.0"
+authors = ["Os autores do mockcf"]
+repository = "https://github.com/Admnwk/mockcf"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+# so' o que as regras usam: com o nucleo inteiro viriam o SQLite e o Tokio, que o navegador nao roda
+[dependencies]
+unicode-normalization = "0.1.26"
+
+[lints.rust]
+unsafe_code = "deny"
+unreachable_pub = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"

@@ -53,6 +53,20 @@ test "regra: recortar" {
     }
 }
 
+test "o modulo do navegador separa os casos e soma o que saiu" {
+    let casos: Vec<u8> = []
+    for texto in ["  Ana  ", "Érico", ""] {
+        if !casos.is_empty() { casos.push(0xff) }
+        for i in 0..texto.len() { casos.push(texto.byte(i)) }
+    }
+    // "Ana" tem 3 bytes, e "Érico", 6
+    assert mockcf.medida.somar_regra(0, casos, 2) == 18
+    assert mockcf.medida.somar_regra(9, casos, 2) == 0
+    // meia letra no fim: nao e' texto
+    casos.push(0xc3)
+    assert mockcf.medida.somar_regra(0, casos, 2) == 0
+}
+
 test "a estrutura do banco e' a mesma do programa em Rust" {
     let lido = provide { std.sys.SystemFs } { ler_arquivo("../crates/core/migracoes/0001_inicio.sql") }
     let deles = lido.replace("\r\n", "\n")

@@ -7,6 +7,7 @@
 pub mod conferencia;
 pub mod conta;
 pub mod massa;
+pub mod navegador;
 pub mod pedido;
 pub mod prazo;
 pub mod regras;

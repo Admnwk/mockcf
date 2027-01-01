@@ -5,7 +5,6 @@
 //! As regras puras cronometradas, sem rede nem banco. O par em Blood e' `blood/medida/main.blood`: a mesma conta, na mesma
 //! ordem, e a soma no fim tem de ser igual.
 
-use std::hint::black_box;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -17,6 +16,10 @@ use crate::{Falha, prazo};
 
 const PRAZO: Duration = Duration::from_secs(600);
 
+/// As regras de texto, na ordem em que todos os programas as cronometram; a conta das paginas vem por ultimo.
+pub(crate) const DE_TEXTO: [&str; 5] = ["limpar", "chave_busca", "nome", "telefone", "cep"];
+pub(crate) const RECORTAR: &str = "recortar";
+
 /// Um dos dois programas que cronometram as regras.
 #[derive(Debug, Clone)]
 pub struct Cronometro {
@@ -26,6 +29,9 @@ pub struct Cronometro {
     pub argumentos: Vec<String>,
 }
 
+/// Menos que isto por chamada, em nanossegundos, nenhum processador faz a conta: so' soma um resultado ja' pronto.
+const PISO: f64 = 0.1;
+
 /// O que um programa diz de uma regra.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cronometrada {
@@ -34,6 +40,23 @@ pub struct Cronometrada {
     pub nanos: u64,
     /// O tamanho de tudo que a regra devolveu. Diferente entre os dois, eles nao fizeram a mesma conta.
     pub soma: u64,
+}
+
+impl Cronometrada {
+    /// Nanossegundos de cada chamada.
+    #[must_use]
+    #[allow(clippy::cast_precision_loss)]
+    pub fn cada(&self) -> f64 {
+        self.nanos as f64 / self.chamadas as f64
+    }
+
+    /// A conta foi feita em todas as voltas? Se o compilador a fizesse uma vez so' e multiplicasse, com `curta`, que teve um
+    /// decimo das voltas, cada chamada sairia 10 vezes mais cara que aqui; se guardasse o resultado e so' o somasse a cada volta,
+    /// cada chamada ficaria abaixo do `PISO`.
+    #[must_use]
+    pub fn fez_todas(&self, curta: &Self) -> bool {
+        self.cada() >= PISO && self.cada() * 3.0 > curta.cada()
+    }
 }
 
 impl Cronometro {
@@ -70,49 +93,46 @@ fn ler(linha: &str) -> Option<Cronometrada> {
     })
 }
 
-/// Uma linha por regra: nome, chamadas, nanossegundos e soma.
+/// Uma linha por regra: nome, chamadas, nanossegundos e soma. Nenhum dos dois lados esconde do compilador o que entra na conta:
+/// fazer isso de um lado so' o deixaria mais lento.
 pub fn cronometrar(casos: &Path, voltas: u32) -> Result<(), Falha> {
     let casos: Value = serde_json::from_str(&std::fs::read_to_string(casos)?)?;
-    uma(&casos, "limpar", voltas, |s| texto::limpar(s).len())?;
-    uma(&casos, "chave_busca", voltas, |s| {
-        texto::chave_busca(s).len()
-    })?;
-    uma(&casos, "nome", voltas, |s| peso(texto::nome(s, 120)))?;
-    uma(&casos, "telefone", voltas, |s| peso(texto::telefone(s)))?;
-    uma(&casos, "cep", voltas, |s| peso(texto::cep(s)))?;
+    for regra in DE_TEXTO {
+        let textos = lidos(&casos, regra)?;
+        match regra {
+            "limpar" => uma(regra, &textos, voltas, |s| texto::limpar(s).len()),
+            "chave_busca" => uma(regra, &textos, voltas, |s| texto::chave_busca(s).len()),
+            "nome" => uma(regra, &textos, voltas, |s| peso(texto::nome(s, 120))),
+            "telefone" => uma(regra, &textos, voltas, |s| peso(texto::telefone(s))),
+            _ => uma(regra, &textos, voltas, |s| peso(texto::cep(s))),
+        }
+    }
     let (contas, mut soma) = (1_000, 0);
     let inicio = Instant::now();
     for _ in 0..voltas {
         for total in 0..contas {
-            soma += pagina::recortar(black_box(total), 20, total).pular;
+            soma += pagina::recortar(total, 20, total).pular;
         }
     }
     let gasto = inicio.elapsed().as_nanos();
-    println!("recortar {} {gasto} {soma}", i64::from(voltas) * contas);
+    println!("{RECORTAR} {} {gasto} {soma}", i64::from(voltas) * contas);
     Ok(())
 }
 
-fn uma(
-    casos: &Value,
-    regra: &str,
-    voltas: u32,
-    conta: impl Fn(&str) -> usize,
-) -> Result<(), Falha> {
-    let textos = lidos(casos, regra)?;
+fn uma(regra: &str, textos: &[&str], voltas: u32, conta: impl Fn(&str) -> usize) {
     let mut soma = 0;
     let inicio = Instant::now();
     for _ in 0..voltas {
-        for t in &textos {
-            soma += conta(black_box(t));
+        for t in textos {
+            soma += conta(t);
         }
     }
     let gasto = inicio.elapsed().as_nanos();
     println!("{regra} {} {gasto} {soma}", voltas as usize * textos.len());
-    Ok(())
 }
 
 /// Sem nenhum caso, ou com um que nao e' texto, a regra pareceria medida sem ter sido.
-fn lidos<'c>(casos: &'c Value, regra: &str) -> Result<Vec<&'c str>, Falha> {
+pub(crate) fn lidos<'c>(casos: &'c Value, regra: &str) -> Result<Vec<&'c str>, Falha> {
     casos[regra]
         .as_array()
         .filter(|l| !l.is_empty())
@@ -137,6 +157,20 @@ mod testes {
         for regra in ["uf", "nome", "limpar"] {
             assert!(lidos(&casos, regra).is_err(), "{regra}");
         }
+    }
+
+    #[test]
+    fn conta_feita_uma_vez_so_se_descobre() {
+        let com = |chamadas, nanos| Cronometrada {
+            regra: "recortar".to_owned(),
+            chamadas,
+            nanos,
+            soma: 1,
+        };
+        assert!(com(1_000, 1_000).fez_todas(&com(100, 130)));
+        assert!(!com(1_000, 100).fez_todas(&com(100, 100)));
+        // uma soma por volta de mil contas: cresce com as voltas, e mesmo assim ninguem fez a conta
+        assert!(!com(1_000_000, 1_000).fez_todas(&com(100_000, 100)));
     }
 
     #[test]

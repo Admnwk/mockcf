@@ -939,7 +939,9 @@ dependencies = [
 name = "mockcf-medida"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "clap",
+ "flate2",
  "lopdf",
  "mockcf-core",
  "serde",
@@ -950,6 +952,13 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
+]
+
+[[package]]
+name = "mockcf-navegador"
+version = "0.1.0"
+dependencies = [
+ "unicode-normalization",
 ]
 
 [[package]]

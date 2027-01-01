@@ -15,7 +15,7 @@ use mockcf_medida::regras::{Cronometro, cronometrar};
 use mockcf_medida::relatorio::{Ambiente, Execucao, Executavel, tabela};
 use mockcf_medida::servidor::Programa;
 use mockcf_medida::testes::{Grupo, Medidas, Medidor};
-use mockcf_medida::{Falha, conferencia};
+use mockcf_medida::{Falha, conferencia, navegador};
 
 #[derive(Debug, Parser)]
 #[command(version, about)]
@@ -32,6 +32,13 @@ enum Faz {
     Conferir(Conferir),
     /// Cronometra as regras puras em Rust, uma linha por regra
     Regras { casos: PathBuf, voltas: u32 },
+    /// Cronometra as regras puras de um modulo WebAssembly dentro do navegador, uma linha por regra
+    Navegador {
+        navegador: PathBuf,
+        modulo: PathBuf,
+        casos: PathBuf,
+        voltas: u32,
+    },
     /// Mostra a tabela de um resultado guardado
     Tabela { arquivo: PathBuf },
 }
@@ -66,6 +73,12 @@ struct Medir {
     /// Os casos das regras: `contrato/regras.json`
     #[arg(long)]
     casos: Option<PathBuf>,
+    /// O navegador, da familia do Chrome, que roda as regras em WebAssembly
+    #[arg(long, requires_all = ["casos", "modulos"])]
+    navegador: Option<PathBuf>,
+    /// A pasta com `rust.wasm`, `blood.wasm`, `rust-menor.wasm` e `blood-menor.wasm`
+    #[arg(long)]
+    modulos: Option<PathBuf>,
     /// Onde guardar o dado bruto
     #[arg(long)]
     saida: PathBuf,
@@ -87,6 +100,12 @@ fn main() -> ExitCode {
         Faz::Medir(m) => medir(*m),
         Faz::Conferir(c) => conferir(&c),
         Faz::Regras { casos, voltas } => cronometrar(&casos, voltas),
+        Faz::Navegador {
+            navegador,
+            modulo,
+            casos,
+            voltas,
+        } => navegador::cronometrar(&navegador, &modulo, &casos, voltas),
         Faz::Tabela { arquivo } => mostrar(&arquivo),
     };
     match feito {
@@ -141,21 +160,48 @@ fn conferir(c: &Conferir) -> Result<(), Falha> {
     }
 }
 
+/// O proprio medidor, com um dos comandos dele que cronometram as regras.
+fn este(nome: &str, argumentos: &[&str]) -> Result<Cronometro, Falha> {
+    Ok(Cronometro {
+        nome: nome.to_owned(),
+        exe: std::env::current_exe()?,
+        argumentos: argumentos.iter().map(|a| (*a).to_owned()).collect(),
+    })
+}
+
 /// Os tres, com os nomes dos servidores: a tabela e' a mesma.
 fn cronometros(blood: &Path) -> Result<[Cronometro; 3], Falha> {
-    let este = |nome: &str| -> Result<Cronometro, Falha> {
-        Ok(Cronometro {
-            nome: nome.to_owned(),
-            exe: std::env::current_exe()?,
-            argumentos: vec!["regras".to_owned()],
-        })
-    };
     let blood = Cronometro {
         nome: "Blood".to_owned(),
         exe: std::path::absolute(blood)?,
         argumentos: Vec::new(),
     };
-    Ok([este("Rust")?, blood, este("Rust de novo")?])
+    Ok([
+        este("Rust", &["regras"])?,
+        blood,
+        este("Rust de novo", &["regras"])?,
+    ])
+}
+
+/// As regras em WebAssembly, nas duas compilacoes, e o tamanho de cada modulo. A soma certa e' a do programa fora do navegador.
+fn no_navegador(medidor: &mut Medidor<'_>, p: &DoNavegador<'_>) -> Result<(), Falha> {
+    let programa = std::path::absolute(p.navegador)?.display().to_string();
+    let fora = este("Rust fora do navegador", &["regras"])?;
+    for (titulo, fim) in navegador::COMPILACOES {
+        let mut cronometros = Vec::new();
+        for (nome, linguagem) in [
+            ("Rust", "rust"),
+            ("Blood", "blood"),
+            ("Rust de novo", "rust"),
+        ] {
+            let modulo = std::path::absolute(navegador::arquivo(p.modulos, linguagem, fim))?;
+            medidor.tamanho(&format!("{titulo}, tamanho"), nome, &modulo)?;
+            let modulo = modulo.display().to_string();
+            cronometros.push(este(nome, &["navegador", &programa, &modulo])?);
+        }
+        medidor.regras(&format!("{titulo},"), &cronometros, Some(&fora), p.casos)?;
+    }
+    Ok(())
 }
 
 fn medir(m: Medir) -> Result<(), Falha> {
@@ -202,6 +248,7 @@ fn medir(m: Medir) -> Result<(), Falha> {
     let mut grupos = if m.grupos.is_empty() {
         vec![
             Grupo::Regras,
+            Grupo::Navegador,
             Grupo::Http,
             Grupo::Leitura,
             Grupo::Entrada,
@@ -214,6 +261,9 @@ fn medir(m: Medir) -> Result<(), Falha> {
     // opcao que falta se descobre antes de criar o arquivo, para o mesmo comando, corrigido, servir
     if grupos.contains(&Grupo::Regras) {
         das_regras(&m)?;
+    }
+    if grupos.contains(&Grupo::Navegador) {
+        do_navegador(&m)?;
     }
     // reservado antes de medir: dado bruto nunca se troca, e caminho ruim se descobre agora, e nao horas depois
     let mut saida = File::create_new(&m.saida)
@@ -256,14 +306,34 @@ fn das_regras(m: &Medir) -> Result<(&Path, &Path), Falha> {
     }
 }
 
+struct DoNavegador<'a> {
+    navegador: &'a Path,
+    modulos: &'a Path,
+    casos: &'a Path,
+}
+
+fn do_navegador(m: &Medir) -> Result<DoNavegador<'_>, Falha> {
+    match (&m.navegador, &m.modulos, &m.casos) {
+        (Some(navegador), Some(modulos), Some(casos)) => Ok(DoNavegador {
+            navegador,
+            modulos,
+            casos,
+        }),
+        _ => Err(Falha::Resposta(
+            "o navegador pede --navegador, --modulos e --casos".to_owned(),
+        )),
+    }
+}
+
 fn rodar_grupos(medidor: &mut Medidor<'_>, m: &Medir, grupos: &[Grupo]) -> Result<(), Falha> {
     let maior = m.contatos.iter().copied().max().unwrap_or(50_000);
     for grupo in grupos.iter().copied() {
         match grupo {
             Grupo::Regras => {
                 let (blood, casos) = das_regras(m)?;
-                medidor.regras(&cronometros(blood)?, casos)?;
+                medidor.regras("regra", &cronometros(blood)?, None, casos)?;
             }
+            Grupo::Navegador => no_navegador(medidor, &do_navegador(m)?)?,
             Grupo::Leitura | Grupo::Relatorio => {
                 let mut contatos = m.contatos.clone();
                 sem_repetir(&mut contatos);

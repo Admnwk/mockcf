@@ -10,7 +10,14 @@ use std::path::Path;
 use std::process::Command;
 
 /// O arquivo de casos nao existe: o primeiro grupo falha depois de comecar.
-const SEM_CASOS: [&str; 4] = ["--regras-blood", "x", "--casos", "nao-ha.json"];
+const SEM_CASOS: [&str; 6] = [
+    "--grupos",
+    "regras",
+    "--regras-blood",
+    "x",
+    "--casos",
+    "nao-ha.json",
+];
 
 /// Os programas existem, para chegar ate' a criacao do arquivo; nenhum chega a abrir.
 fn medir(saida: &Path, mais: &[&str]) -> (bool, String) {
@@ -64,5 +71,14 @@ fn opcao_que_falta_nao_gasta_o_nome_do_resultado() {
     let saida = pasta.path().join("x.json");
     let (certo, erro) = medir(&saida, &[]);
     assert!(!certo && erro.contains("--regras-blood"), "{erro}");
+    assert!(!saida.exists());
+}
+
+#[test]
+fn opcao_que_falta_nao_cria_o_arquivo() {
+    let pasta = tempfile::tempdir().unwrap();
+    let saida = pasta.path().join("x.json");
+    let (certo, erro) = medir(&saida, &["--grupos", "navegador"]);
+    assert!(!certo && erro.contains("--modulos"), "{erro}");
     assert!(!saida.exists());
 }

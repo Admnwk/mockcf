@@ -15,7 +15,7 @@ from pathlib import Path
 
 PASTA = Path(sys.argv[1])
 SISTEMAS = ["linux", "windows"]
-GRUPOS = ["regras", "http", "leitura", "entrada", "pessoas", "relatorio"]
+GRUPOS = ["regras", "navegador", "http", "leitura", "entrada", "pessoas", "relatorio"]
 TEMAS = {
     "claro": {"fundo": "#ffffff", "texto": "#191919", "fraco": "#666666", "grade": "#e6e6e6", "Rust": "#257de0", "Blood": "#f47230"},
     "escuro": {"fundo": "#191919", "texto": "#efefef", "fraco": "#9c9c9c", "grade": "#333333", "Rust": "#338ced", "Blood": "#e76624"},
@@ -113,7 +113,10 @@ def pessoas(tema):
 
 
 for tema in TEMAS:
-    for nome, desenho in (("leituras", leituras), ("pessoas", pessoas)):
+    for nome, grupo, desenho in (("leituras", "leitura", leituras), ("pessoas", "pessoas", pessoas)):
+        # medida so' de alguns grupos nao tem todos os graficos
+        if not all((PASTA / f"{s}-{grupo}.json").exists() for s in SISTEMAS):
+            continue
         (PASTA / f"{nome}-{tema}.svg").write_text(desenho(tema), encoding="utf-8", newline="\n")
 if len(sys.argv) > 2:
     partes = ["# Todas as tabelas\n\nSaída de `mockcf-medida tabela`, um grupo de testes por vez. O texto está em [BENCHMARK.md](../../BENCHMARK.md)."]

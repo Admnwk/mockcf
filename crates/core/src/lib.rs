@@ -16,6 +16,7 @@ mod erro;
 pub mod mascara;
 pub mod pagina;
 pub mod parametro;
+mod recorte;
 pub mod relatorio;
 pub mod resumo;
 mod semente;
