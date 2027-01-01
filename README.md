@@ -1,36 +1,40 @@
 # mockcf
 
-Um cadastro pequeno e completo, feito para servir de **referência**: o mesmo CRUD, com o mesmo contrato, reescrito em
-cada tecnologia que se queira experimentar. A primeira implementação é em Rust, com a tela em Quasar; a segunda tela é uma
-janela nativa em GPUI, sem servidor nem navegador; o servidor existe também em [Blood](blood/LEIAME.md), com a mesma tela; e
-há um aplicativo para Android, em Flutter, com o núcleo em Rust dentro. As regras puras estão também em
-[Rattle](rattle/LEIAME.md), com prova.
+[Português](README.pt-BR.md)
 
-O que cada uma tem, quanto pesa e onde para: [docs/COMPARATIVO.md](docs/COMPARATIVO.md). Qual servidor responde mais rápido, Rust ou
-Blood: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+A small but complete contact manager, built as a **reference**: the same CRUD, under the same contract, rewritten in each
+technology worth trying. The first implementation is in Rust, with a Quasar web interface. The second interface is a native window
+in GPUI, with no server and no browser. The server also exists in [Blood](blood/LEIAME.md), serving the same web interface, and there
+is an Android app in Flutter with the Rust core inside. The pure rules are also written in [Rattle](rattle/LEIAME.md), with proofs.
 
-A ideia não é o que o programa faz (contatos, categorias e parâmetros), e sim o que ele **não erra**: dois cliques que
-criam um registro só, duas pessoas na mesma ficha sem uma apagar a outra, busca que acha com e sem acento, "Último" que
-vai mesmo ao último, erro que aparece na tela em português e não vaza o banco.
+What each one has, how much it weighs and where it stops: [docs/COMPARATIVO.md](docs/COMPARATIVO.md). Which server answers
+faster, Rust or Blood: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
-![A lista de contatos](docs/fotos/lista.png)
+> The programs, the code comments and every document except this page are in Portuguese.
 
-![A ficha de um contato, no tema claro](docs/fotos/ficha.png)
+The point is not what the program does (contacts, categories and settings), but what it **does not get wrong**: two clicks that
+create a single record, two people on the same form without one erasing the other, a search that finds names with or without
+accents, a "Last" button that really goes to the last record, and errors that show up on screen in plain words without leaking the
+database.
 
-> Todos os nomes, telefones e endereços de contato são inventados.
+![The contact list](docs/fotos/lista.png)
 
-## Baixar pronto
+![A contact form, in the light theme](docs/fotos/ficha.png)
 
-Para Windows 10 ou 11 de 64 bits, na página de [versões](https://github.com/Admnwk/mockcf/releases): descompacte o
-arquivo numa pasta sua e abra o `mockcf.exe`. Não instala nada, e o banco fica na pasta `dados`, ao lado dele. O
-`mockcf-gpui.exe`, no mesmo pacote, é a janela nativa: usa o mesmo banco, sem servidor e sem navegador.
+> All names, phone numbers and contact addresses are made up.
 
-Os executáveis não são assinados, e o Windows pode avisar que não conhece o programa: "Mais informações" e "Executar assim
-mesmo". Junto com a tela do `mockcf.exe` abre um console, que se fecha com ela.
+## Download
 
-## Compilar
+For 64-bit Windows 10 or 11, on the [releases](https://github.com/Admnwk/mockcf/releases) page: unzip the file into a folder of
+yours and open `mockcf.exe`. Nothing is installed, and the database stays in the `dados` folder next to it. `mockcf-gpui.exe`, in the
+same package, is the native window: it uses the same database, with no server and no browser.
 
-Precisa do Rust 1.94 ou mais novo, do Node 22.12 ou mais novo e do pnpm.
+The executables are not signed, so Windows may say it does not recognize the app: choose "More info" and then "Run anyway". `mockcf.exe`
+also opens a console, which closes together with the window.
+
+## Build
+
+You need Rust 1.94 or newer, Node 22.12 or newer, and pnpm.
 
 ```
 cd web
@@ -40,64 +44,66 @@ cd ..
 cargo run --release -p mockcf
 ```
 
-Abre uma janela própria, sem abas nem barra de endereço, usando o Edge, o Chrome ou o Brave instalado. Fechar a janela
-encerra o programa. O banco (SQLite) nasce na pasta `dados`, com 45 contatos de exemplo.
+It opens a window of its own, without tabs or address bar, using the installed Edge, Chrome or Brave. Closing the window ends the
+program. The database (SQLite) is created in the `dados` folder, with 45 sample contacts.
 
-| opção | para quê |
+| option | what it does |
 |---|---|
-| `--sem-janela` | só o servidor; abra <http://127.0.0.1:8641/app/> no navegador |
-| `--porta 9000` | outra porta; sem a opção é a 8641 e, se estiver ocupada, a janela usa a seguinte |
-| `--dados PASTA` | outra pasta para o banco, as cópias e o registro |
-| `--https` | TLS 1.3 com troca de chaves híbrida pós-quântica (X25519MLKEM768) e certificado próprio |
+| `--sem-janela` | server only; open <http://127.0.0.1:8641/app/> in the browser |
+| `--porta 9000` | another port; without it the port is 8641 and, if that is taken, the window uses the next one |
+| `--dados FOLDER` | another folder for the database, the backups and the log |
+| `--https` | TLS 1.3 with post-quantum hybrid key exchange (X25519MLKEM768) and its own certificate |
 
-### Cópias do banco e registro
+### Database backups and log
 
-Uma vez por dia de uso, o programa guarda uma cópia do banco na pasta `copias`, ao lado dele, e fica com as 7 mais novas.
-Ligar, desligar e quantas guardar estão em Parâmetros, "Cópia do banco"; o Resumo mostra o dia da última. Antes de mudar a
-estrutura do banco, uma versão nova guarda também `mockcf-antes-da-versao-N.db`, que não se apaga sozinha.
+Once per day of use, the program saves a copy of the database in the `copias` folder, next to it, and keeps the 7 newest. Turning
+this on or off and how many to keep are under Parâmetros (settings), "Cópia do banco"; the Resumo (summary) page shows the date of the
+last one. Before changing the structure of the database, a new version also saves `mockcf-antes-da-versao-N.db`, which is never deleted
+automatically.
 
-Se o `mockcf.db` sumir e houver cópias, o programa não abre com um banco novo: diz que o arquivo sumiu. Para começar do
-zero, tire também a pasta `copias`.
+If `mockcf.db` disappears and there are backups, the program does not start with a new database: it says the file is gone. To start
+from scratch, move the `copias` folder away too.
 
-A cópia protege de arquivo estragado e de engano, não de disco perdido: para isso, leve a pasta `dados` para outro lugar.
+A backup protects against a damaged file or a mistake, not against a lost disk: for that, keep a copy of the `dados` folder somewhere
+else.
 
-Para voltar uma cópia:
+To restore a backup:
 
-1. Feche o programa, e também a janela em GPUI, se ela usa a mesma pasta.
-2. Na pasta `dados`, tire de lá o `mockcf.db`, o `mockcf.db-wal` e o `mockcf.db-shm` (os dois últimos podem não existir). Não
-   os apague antes de conferir a cópia.
-3. Copie o arquivo escolhido de `copias` para `dados`, com o nome `mockcf.db`, e abra o programa.
+1. Close the program, and the GPUI window too if it uses the same folder.
+2. Move `mockcf.db`, `mockcf.db-wal` and `mockcf.db-shm` out of the `dados` folder (the last two may not exist). Do not delete them
+   before checking the backup.
+3. Copy the chosen file from `copias` to `dados`, name it `mockcf.db`, and open the program.
 
-No celular ninguém alcança essa pasta: quando o banco não abre, o próprio aplicativo oferece "Voltar à cópia mais nova", com a
-data dela, e guarda o banco estragado junto das cópias.
+On a phone nobody can reach that folder: when the database does not open, the app itself offers to go back to the newest backup,
+showing its date, and keeps the damaged database next to the backups.
 
-O registro fica em `dados/mockcf.log`. É lá que se acha o número que acompanha uma falha na tela ("nº ..."). Ele não guarda
-nenhum dado do cadastro. O da janela em GPUI é o `dados/janela.log`; o cheio fica guardado como `janela.1.log`.
+The log is in `dados/mockcf.log`. That is where to look up the number shown with a failure on screen ("nº ..."). It does not store any
+contact data. The log of the GPUI window is `dados/janela.log`; when full, it is kept as `janela.1.log`.
 
-### A janela em GPUI
+### The GPUI window
 
-Só para Windows. É um programa à parte, que usa as mesmas regras sem passar por HTTP:
+Windows only. It is a separate program that uses the same rules without going through HTTP:
 
 ```
 cd gpui
 cargo run --release
 ```
 
-O banco fica na pasta `dados`, ao lado do executável. No pacote pronto, os dois programas estão na mesma pasta e usam o mesmo
-banco. Compilados, cada um fica na sua: para usarem o mesmo, diga a pasta aos dois, com `--dados`. Por exemplo, dentro de
-`gpui`: `cargo run --release -- --dados ../target/release/dados`.
+The database is in the `dados` folder, next to the executable. In the ready-made package both programs are in the same folder and use the
+same database. When you build them, each one is in its own folder: to share the database, pass the folder to both with `--dados`. For
+example, inside `gpui`: `cargo run --release -- --dados ../target/release/dados`.
 
-Tem o menu, a lista e a ficha; parâmetros e resumo, por enquanto, só na tela web e no celular. Pode ficar aberta
-junto com o servidor na mesma pasta: quem salva por cima de uma versão antiga é avisado, nas duas telas. A primeira
-compilação demora, porque o GPUI traz centenas de bibliotecas.
+It has the menu, the list and the form; settings and summary are, for now, only in the web interface and the phone app. It can stay open
+together with the server on the same folder: whoever saves over an older version is warned, in both interfaces. The first build takes
+a while, because GPUI brings in hundreds of libraries.
 
-![A lista na janela em GPUI](docs/fotos/gpui.png)
+![The list in the GPUI window](docs/fotos/gpui.png)
 
-### O aplicativo de celular
+### The phone app
 
-Para Android 7 ou mais novo, de 64 bits. O mesmo núcleo vai dentro do aplicativo, com o banco na pasta dele: não há servidor,
-e ele não pede nenhuma permissão, nem a de internet. Tem todas as telas, com o menu numa gaveta. Precisa do Flutter 3.50, do
-SDK do Android, do alvo `aarch64-linux-android` do Rust e do `cargo-ndk`:
+For 64-bit Android 7 or newer. The same core goes inside the app, with the database in the app's own folder: there is no server,
+and it asks for no permission, not even internet access. It has every screen, with the menu in a drawer. You need Flutter 3.50, the
+Android SDK, the `aarch64-linux-android` Rust target and `cargo-ndk`:
 
 ```
 rustup target add aarch64-linux-android
@@ -106,48 +112,49 @@ cd app
 flutter build apk --release --target-platform android-arm64
 ```
 
-O núcleo compila junto. O pacote sai com a chave de depuração do computador que o montou: serve para experimentar, não para
-publicar. O Android só atualiza um aplicativo com outro da mesma chave; montado em outro computador, ele pede para desinstalar
-antes, e desinstalar apaga o banco. Para montar nos dois, leve o arquivo `debug.keystore` de um para o outro. O que se digita
-numa ficha e não se salva se perde se o Android encerrar o aplicativo em segundo plano.
+The core is built along with it. The package is signed with the debug key of the computer that built it: good for trying out, not for
+publishing. Android only updates an app with another one signed by the same key; if it was built on another computer, Android asks you to
+uninstall it first, and uninstalling deletes the database. To build on both, copy the `debug.keystore` file from one to the other.
+Anything typed in a form and not saved is lost if Android closes the app in the background.
 
-As jornadas de `app/test` tocam a tela com o núcleo de verdade, no computador (`flutter test`) e no aparelho ligado no cabo
+The journeys in `app/test` drive the screens with the real core, on the computer (`flutter test`) and on a device connected by cable
 (`flutter test integration_test`).
 
-![A lista, o menu e a ficha no celular](docs/fotos/celular.png)
+![The list, the menu and the form on a phone](docs/fotos/celular.png)
 
-O servidor só atende o próprio computador (`127.0.0.1`) e **não tem login**: é uma bancada, não um sistema para pôr na
-rede. Veja [SECURITY.md](SECURITY.md).
+The server only answers the computer it runs on (`127.0.0.1`) and **has no login**: it is a test bench, not a system to put on a
+network. See [SECURITY.md](SECURITY.md).
 
-## Como está dividido
+## How it is organized
 
-| pasta | o que tem |
+| folder | what it has |
 |---|---|
-| `contrato/` | o que toda implementação cumpre: o OpenAPI, os casos em JSON e as regras puras |
-| `crates/core` | as regras e o banco, sem nada de HTTP |
-| `crates/server` | a API em `/api/v1`, a tela embutida em `/app` e a janela |
-| `crates/contrato` | o programa que roda os casos contra qualquer implementação |
-| `web/` | a tela, em Vue e Quasar |
-| `fontes/` | a fonte do relatório em PDF, a mesma nos dois servidores |
-| `gpui/` | a janela nativa, em GPUI, num workspace separado |
-| `app/` | o aplicativo de celular, em Flutter; `app/ponte` o liga ao `crates/core` |
-| `blood/` | o servidor em Blood, uma linguagem pré-alfa |
-| `rattle/` | as regras puras em Rattle, com prova; só no Linux |
+| `contrato/` | what every implementation must meet: the OpenAPI file, the cases in JSON and the pure rules |
+| `crates/core` | the rules and the database, with no HTTP |
+| `crates/server` | the API at `/api/v1`, the web interface embedded at `/app`, and the window |
+| `crates/contrato` | the program that runs the cases against any implementation |
+| `web/` | the web interface, in Vue and Quasar |
+| `fontes/` | the font of the PDF report, the same one in both servers |
+| `gpui/` | the native window, in GPUI, in a separate workspace |
+| `app/` | the phone app, in Flutter; `app/ponte` connects it to `crates/core` |
+| `blood/` | the server in Blood, a pre-alpha language |
+| `rattle/` | the pure rules in Rattle, with proofs; Linux only |
 
-Nenhuma das telas conhece os cadastros: todas montam a lista e a ficha a partir do dicionário (na web, `GET /api/v1/dicionario`). Campo novo no dicionário
-aparece sem escrever tela.
+None of the interfaces knows the record types: they all build the list and the form from the dictionary (on the web,
+`GET /api/v1/dicionario`). A new field in the dictionary shows up without writing any screen code.
 
-## Escrever a sua implementação
+## Write your own implementation
 
-Faça um servidor, em qualquer linguagem, que atenda `/api/v1` como descrito em
-[contrato/LEIAME.md](contrato/LEIAME.md). Depois, com um banco novo:
+Write a server, in any language, that answers `/api/v1` as described in [contrato/LEIAME.md](contrato/LEIAME.md). Then, with a new
+database:
 
 ```
-cargo run -p mockcf-contrato -- http://127.0.0.1:PORTA
+cargo run -p mockcf-contrato -- http://127.0.0.1:PORT
 ```
 
-Passou em tudo, a tela funciona com ela.
+If everything passes, the web interface works with it.
 
-## Licença
+## License
 
-[MPL-2.0](LICENSE). Avisos de terceiros em [NOTICE](NOTICE); o pacote para Windows leva em `TERCEIROS.txt` a licença de cada biblioteca.
+[MPL-2.0](LICENSE). Third-party notices are in [NOTICE](NOTICE); the Windows package has the license of each library in
+`TERCEIROS.txt`.
