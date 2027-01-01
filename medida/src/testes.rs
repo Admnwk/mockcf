@@ -406,7 +406,21 @@ impl<'a> Medidor<'a> {
         contatos: u32,
         novos: u64,
         testes: &[String],
+        inteiro: bool,
     ) -> Result<bool, Falha> {
+        if !inteiro {
+            // com uma etapa que falhou, nao se sabe o que entrou, e as outras ficam sem prova
+            for t in testes {
+                self.anular(
+                    t,
+                    &format!(
+                        "{}: outra etapa falhou, e nao da' para conferir o que foi gravado",
+                        p.nome
+                    ),
+                );
+            }
+            return Ok(false);
+        }
         let antes = total(&self.quer(p, "/contatos", contatos)?)?;
         let agora = certo(cliente.ler("/contatos"), 200).and_then(|r| total(&r.corpo));
         let bate = agora.as_ref().is_ok_and(|a| *a == antes + novos);
@@ -576,8 +590,7 @@ impl<'a> Medidor<'a> {
                 self.anular(&teste, &format!("{}: {e}", p.nome));
             }
         }
-        // com uma falha no meio, nao se sabe o que entrou: ja' ha' teste anulado, e o tamanho nao se compara
-        inteiro = inteiro && self.gravou_tudo(p, &cliente, contatos, novos, &testes)?;
+        inteiro = self.gravou_tudo(p, &cliente, contatos, novos, &testes, inteiro)?;
         self.anotar_memoria(
             (&nome("depois da entrada", contatos), "banco no disco (MB)"),
             p,
@@ -652,7 +665,7 @@ impl<'a> Medidor<'a> {
             let depois = consumo(servidor.pid())?.memoria;
             let cliente = Cliente::novo(&servidor.base);
             let novos = novos.load(Ordering::Relaxed);
-            inteiro = inteiro && self.gravou_tudo(p, &cliente, contatos, novos, &testes)?;
+            inteiro = self.gravou_tudo(p, &cliente, contatos, novos, &testes, inteiro)?;
             if !um_nucleo {
                 let teste = nome("com gente usando", contatos);
                 self.anotar_memoria((&teste, "memória no pico (MB)"), p, rodada, pico, inteiro);
@@ -1011,9 +1024,22 @@ mod provas {
             br#"{"total":7}"#.to_vec(),
         );
         let c = Cliente::novo(&base);
-        assert!(m.gravou_tudo(&p, &c, 7, 3, &["criar".to_owned()]).unwrap());
-        assert!(!m.gravou_tudo(&p, &c, 7, 4, &["criar".to_owned()]).unwrap());
-        assert_eq!(m.anulados[0].teste, "criar");
+        assert!(
+            m.gravou_tudo(&p, &c, 7, 3, &["criar".to_owned()], true)
+                .unwrap()
+        );
+        assert!(m.anulados.is_empty());
+        assert!(
+            !m.gravou_tudo(&p, &c, 7, 4, &["criar".to_owned()], true)
+                .unwrap()
+        );
+        // a conta bate, mas outra etapa falhou: sai anulado do mesmo jeito
+        assert!(
+            !m.gravou_tudo(&p, &c, 7, 3, &["outro".to_owned()], false)
+                .unwrap()
+        );
+        let nomes: Vec<_> = m.anulados.iter().map(|a| a.teste.as_str()).collect();
+        assert_eq!(nomes, ["criar", "outro"]);
     }
 
     #[test]

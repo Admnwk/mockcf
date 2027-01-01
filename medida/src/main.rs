@@ -154,6 +154,13 @@ fn cronometros(blood: &Path) -> Result<[Cronometro; 3], Falha> {
 }
 
 fn medir(m: Medir) -> Result<(), Falha> {
+    // dado bruto nunca se troca: nem por uma execucao que falhe logo no comeco
+    if m.saida.exists() {
+        return Err(Falha::Resposta(format!(
+            "{} ja' existe; escolha outro nome para o resultado",
+            m.saida.display()
+        )));
+    }
     let rust = em_rust(&m.rust)?;
     let blood = Programa {
         nome: "Blood".to_owned(),
