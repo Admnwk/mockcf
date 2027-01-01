@@ -66,7 +66,7 @@ impl Sorteio {
     }
 
     pub fn ate(&mut self, n: usize) -> usize {
-        // menor que `n`, que ja' e' usize: sempre cabe
+        // CALADO-OK: nada muda para ninguem; menor que `n`, que ja' e' usize, sempre cabe
         usize::try_from(self.proximo() % (n.max(1) as u64)).unwrap_or(0)
     }
 
