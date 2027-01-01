@@ -6,7 +6,7 @@
 
 use std::process::ExitCode;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn main() -> ExitCode {
     if programa::rodar() {
         ExitCode::SUCCESS
@@ -15,13 +15,13 @@ fn main() -> ExitCode {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn main() -> ExitCode {
-    eprintln!("mockcf-gpui: esta janela so' existe para Windows.");
+    eprintln!("mockcf-gpui: esta janela so' existe para Windows e Linux.");
     ExitCode::FAILURE
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod programa {
     use std::ffi::OsString;
     use std::fs::{File, OpenOptions};

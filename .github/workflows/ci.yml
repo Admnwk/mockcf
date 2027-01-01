@@ -42,8 +42,12 @@ jobs:
         run: cargo doc --locked --workspace --no-deps
 
   janela:
-    # workspace proprio, so' no Windows: nenhum outro job compila o GPUI
-    runs-on: windows-latest
+    # workspace proprio: nenhum outro job compila o GPUI
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
       run:
@@ -57,12 +61,50 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: gpui
+      - name: O que a janela pede ao Linux, e uma tela de mentira
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends
+          libxkbcommon-x11-dev libfontconfig-dev libxcb1-dev mesa-vulkan-drivers xvfb openbox wmctrl imagemagick
       - name: Formatação
         run: cargo fmt --check
       - name: Clippy
         run: cargo clippy --locked --all-targets --features medida -- -D warnings
       - name: Testes (a janela, com clique e teclado)
         run: cargo test --locked --features medida
+      - name: Abrir a janela, olhar e fechar
+        if: runner.os == 'Linux'
+        # sem placa de video, o Vulkan desenha pelo processador
+        run: |
+          cargo build --locked
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x900x24 & sleep 2
+          openbox & sleep 1
+          dados="$RUNNER_TEMP/dados"
+          ./target/debug/mockcf-gpui --dados "$dados" & programa=$!
+          for _ in $(seq 120); do
+            if wmctrl -l | grep -q ' mockcf$'; then break; fi
+            sleep 0.5
+          done
+          sleep 5
+          wmctrl -lG
+          cat "$dados/janela.log"
+          import -window root "$RUNNER_TEMP/janela.png"
+          cores=$(identify -format %k "$RUNNER_TEMP/janela.png")
+          echo "a foto tem $cores cores"
+          [ "$cores" -gt 100 ]
+          [ -f "$dados/mockcf.db" ]
+          wmctrl -c mockcf
+          for _ in $(seq 40); do
+            if ! kill -0 "$programa" 2> /dev/null; then wait "$programa"; exit; fi
+            sleep 0.5
+          done
+          echo 'fechar a janela nao encerrou o programa'; exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && runner.os == 'Linux'
+        with:
+          name: janela-linux
+          path: ${{ runner.temp }}/janela.png
 
   versao-minima:
     # o `rust-version` do Cargo.toml
@@ -168,7 +210,7 @@ jobs:
         with:
           command: check
           manifest-path: gpui/Cargo.toml
-          arguments: --all-features --target x86_64-pc-windows-msvc
+          arguments: --all-features --target x86_64-pc-windows-msvc --target x86_64-unknown-linux-gnu
       - name: A ponte do aplicativo de celular
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:

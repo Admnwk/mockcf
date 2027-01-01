@@ -8,12 +8,12 @@
 //! * [`regras`]: como um valor se mostra e como se anda pela lista, sem janela;
 //! * [`servicos`]: a ponte com o nucleo;
 //! * [`preferencias`]: o tema e o menu fixo desta pessoa;
-//! * `telas`: a janela, so' no Windows.
+//! * `telas`: a janela, no Windows e no Linux.
 
 #![cfg_attr(test, allow(clippy::expect_used, clippy::panic, clippy::unwrap_used))]
 
 pub mod preferencias;
 pub mod regras;
 pub mod servicos;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod telas;
