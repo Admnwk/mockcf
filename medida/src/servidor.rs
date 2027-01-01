@@ -5,7 +5,7 @@
 //! Abre, mede e fecha um servidor. So' fecha o que abriu.
 
 use std::fs::File;
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
@@ -19,6 +19,9 @@ use crate::Falha;
 use crate::pedido::Cliente;
 
 const ESPERA_ABRIR: Duration = Duration::from_secs(120);
+/// No Windows, conectar numa porta que ainda nao abriu so' tenta de novo meio segundo depois. Desistir logo e tentar outra vez e'
+/// o que mostra o instante em que ela abre.
+const TENTATIVA: Duration = Duration::from_millis(5);
 const ENTRE_OLHADAS: Duration = Duration::from_millis(50);
 
 /// Uma implementacao a medir.
@@ -42,7 +45,8 @@ pub struct Servidor {
 
 impl Servidor {
     pub fn abrir(programa: &Programa, dados: &Path, um_nucleo: bool) -> Result<Self, Falha> {
-        let porta = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
+        let endereco = TcpListener::bind("127.0.0.1:0")?.local_addr()?;
+        let porta = endereco.port();
         let recados = dados.with_extension("saida.txt");
         let inicio = Instant::now();
         let filho = Command::new(&programa.exe)
@@ -63,7 +67,9 @@ impl Servidor {
         };
         let cliente = Cliente::novo(&s.base);
         loop {
-            if cliente.ler("/saude").is_ok_and(|r| r.status == 200) {
+            if TcpStream::connect_timeout(&endereco, TENTATIVA).is_ok()
+                && cliente.ler("/saude").is_ok_and(|r| r.status == 200)
+            {
                 break;
             }
             let saiu = s.filho.try_wait()?;

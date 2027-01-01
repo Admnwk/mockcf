@@ -58,7 +58,7 @@ O resto, só com 50 mil:
    o seguinte de cada pessoa.
 4. **No limite:** as mesmas pessoas sem pausa, para achar quantos pedidos por segundo cada servidor entrega.
 5. **Consumo:** memória parado, no pico e 10 segundos depois da carga; tempo de processador; tamanho do banco; tempo entre abrir o
-   programa e a primeira resposta.
+   programa e a primeira resposta, com folga de 5 ms.
 
 Com um núcleo só se medem 15 pessoas, com e sem pausa. Memória é a que o processo ocupa de fato, olhada de 50 em 50 ms.
 
