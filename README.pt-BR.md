@@ -30,6 +30,14 @@ arquivo numa pasta sua e abra o `mockcf.exe`. Não instala nada, e o banco fica 
 Os executáveis não são assinados, e o Windows pode avisar que não conhece o programa: "Mais informações" e "Executar assim
 mesmo". Junto com a tela do `mockcf.exe` abre um console, que se fecha com ela.
 
+Para Linux de 64 bits há pacote a partir da versão 0.5.0, só com o servidor e a tela web. Serve do Ubuntu 22.04 e do Debian 12 em diante
+(glibc 2.35 ou mais nova):
+
+```
+tar -xzf mockcf-v0.5.0-linux-x64.tar.gz
+./mockcf-v0.5.0-linux-x64/mockcf
+```
+
 ## Compilar
 
 Precisa do Rust 1.94 ou mais novo, do Node 22.12 ou mais novo e do pnpm.
@@ -42,8 +50,9 @@ cd ..
 cargo run --release -p mockcf
 ```
 
-Abre uma janela própria, sem abas nem barra de endereço, usando o Edge, o Chrome ou o Brave instalado. Fechar a janela
-encerra o programa. O banco (SQLite) nasce na pasta `dados`, com 45 contatos de exemplo.
+Abre uma janela própria, sem abas nem barra de endereço, usando o Edge, o Chrome ou o Brave instalado; no Linux, também o Chromium. Fechar a
+janela encerra o programa. Sem nenhum deles (o Firefox não abre assim), o programa mostra o endereço para abrir no navegador. O banco
+(SQLite) nasce na pasta `dados`, com 45 contatos de exemplo.
 
 | opção | para quê |
 |---|---|
@@ -152,4 +161,4 @@ Passou em tudo, a tela funciona com ela.
 
 ## Licença
 
-[MPL-2.0](LICENSE). Avisos de terceiros em [NOTICE](NOTICE); o pacote para Windows leva em `TERCEIROS.txt` a licença de cada biblioteca.
+[MPL-2.0](LICENSE). Avisos de terceiros em [NOTICE](NOTICE); os pacotes levam em `TERCEIROS.txt` a licença de cada biblioteca.
