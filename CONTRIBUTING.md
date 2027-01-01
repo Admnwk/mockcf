@@ -1,5 +1,10 @@
 # Como contribuir
 
+Issues and pull requests can be in English or Portuguese.
+
+Issues e pull requests podem ser em português ou em inglês. O código, os comentários e os documentos são em português; só o README tem as
+duas versões: mudou o `README.pt-BR.md`, mude também o `README.md`.
+
 ## O caminho
 
 1. Faça uma cópia do repositório e um ramo para a mudança.
