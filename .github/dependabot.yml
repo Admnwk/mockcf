@@ -17,6 +17,14 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
   - package-ecosystem: cargo
+    directory: /medida
+    schedule:
+      interval: monthly
+    groups:
+      medida:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: cargo
     directory: /app/ponte
     schedule:
       interval: monthly

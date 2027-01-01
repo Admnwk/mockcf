@@ -45,6 +45,8 @@ cargo run -p mockcf-contrato -- http://127.0.0.1:8641
   biblioteca HTTP, com texto simples, antes de chegar no corpo de erro do contrato. O mesmo vale para corpo acima de 1 MB (413).
 * **Endereço enorme** (por volta de 9 mil caracteres) a biblioteca HTTP recusa com 414, sem o corpo de erro.
 * **O que a biblioteca HTTP recusa sozinha** sai também sem os cabeçalhos de proteção e sem `x-request-id`, e não vai para o registro.
+* **Pedido que para no meio** recebe 408 em 60 segundos, e não em 30, sem o corpo de erro. A biblioteca HTTP não deixa mudar o prazo.
+  Os outros pedidos seguem atendidos enquanto isso.
 * **Pedido com o endereço completo na primeira linha** (`GET http://127.0.0.1:8641/...`) é sempre recusado com 403. O Rust
   aceita, se o endereço for o dele. Nenhum navegador pede assim a um servidor.
 * **Erro do banco.** Só o banco ocupado tem recado próprio (503). Disco cheio, banco só para leitura e arquivo estragado
@@ -61,6 +63,8 @@ cargo run -p mockcf-contrato -- http://127.0.0.1:8641
   Rust faz a segunda esperar.
 * **Acentos do Unicode 15.** As tabelas saem do Python que as gerou; o Rust usa as do Unicode 18. A diferença são letras de
   escritas acrescentadas depois de 2022, que aqui ficam como foram digitadas.
+* **Banco estragado.** A biblioteca de SQL recusa abrir quase todo arquivo com estrago. O que ela deixa passar, a conferência de antes da
+  cópia do dia procura: o programa avisa, não copia e deixa as cópias de antes onde estão.
 * **Queda de energia.** O programa pede ao banco para confirmar cada gravação no disco. Depois de uma falha de escrita, a
   biblioteca de SQL abre outra conexão e volta ao padrão dela, que pode perder as últimas gravações se faltar energia. Para
   voltar ao normal, reabra o programa.

@@ -5,6 +5,7 @@
 ### Para quem usa
 
 * A lista de contatos ganha o botão **Relatório**: um PDF com todos os contatos do filtro, agrupados por categoria.
+* Uma cópia velha do banco que não se deixa apagar não impede mais as outras de sair, e o registro diz qual foi.
 
 ### Para quem escreve uma implementação
 
@@ -16,6 +17,7 @@
 
 ### No código-fonte, fora do pacote
 
+* O servidor em Blood confere o banco antes da cópia do dia. Se ele estiver estragado, avisa, não copia e deixa as cópias boas onde estão. Também avisa quando não sabe quantas guardar.
 * O servidor em Blood lê as fontes do relatório na pasta `fontes`; em outro lugar, diga com `--fontes`.
 * `docs/BENCHMARK.md`: qual servidor responde mais rápido, Rust ou Blood, com a metodologia e o dado bruto. As regras
   puras também foram medidas em WebAssembly, no navegador.
