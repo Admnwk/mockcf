@@ -8,6 +8,10 @@ updates:
       cargo:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # na 0.9.2 o servidor demora ate' os 5 s da tolerancia para parar: o teste do contrato foi de 4 para mais de 20 s
+      - dependency-name: axum-server
+        versions: ["0.9.x"]
   - package-ecosystem: cargo
     directory: /gpui
     schedule:
@@ -53,6 +57,10 @@ updates:
       tela:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # acompanha o Node que o CI usa
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
