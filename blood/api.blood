@@ -73,6 +73,16 @@ priv fn ler_categoria_do_corpo(req: http.Request) -> CategoriaEntrada fails { Fa
     e
 }
 
+priv fn filtro_do_relatorio(req: http.Request) -> ContatoFiltro fails { Falha } {
+    filtro_de_contatos(ler_consulta(req, "q categoria_id so_ativos")?)?
+}
+
+priv fn relatorio_em_resposta(pagina: str, fontes: Fontes) -> http.Response needs { std.sys.Stdio } {
+    let (pdf, avisos) = em_pdf(pagina, fontes)
+    for a in avisos { std.sys.Stdio.eprintln("aviso do relatorio: $a") }
+    http.Response.bytes(200, pdf).with_content_type("application/pdf").with_header("content-disposition", "attachment; filename=\"contatos.pdf\"")
+}
+
 priv fn atender(rota: Rota, copias: Copias, fontes: Fontes, req: http.Request) -> http.Response needs { sql.Db, std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { Falha, Erro, sql.Error, std.sys.IoError } {
     match rota {
         .Saude => http.Response.json(200, Saude { implementacao: "blood", versao: VERSAO, troca_de_chaves: .None }),
@@ -121,12 +131,8 @@ priv fn atender(rota: Rota, copias: Copias, fontes: Fontes, req: http.Request) -
         .Cep => http.Response.json(200, buscar_cep(do_caminho(req)?)?),
         .Parametros => http.Response.json(200, listar_parametros()?),
         .ParametrosGravar => http.Response.json(200, gravar_parametros(ler_corpo<Vec<Mudanca>>(req)?)?),
-        .RelatorioContatos => {
-            let f = filtro_de_contatos(ler_consulta(req, "q categoria_id so_ativos")?)?
-            let (pdf, avisos) = em_pdf(pagina_do_relatorio(f)?, fontes)
-            for a in avisos { std.sys.Stdio.eprintln("aviso do relatorio: $a") }
-            http.Response.bytes(200, pdf).with_content_type("application/pdf").with_header("content-disposition", "attachment; filename=\"contatos.pdf\"")
-        }
+        // vai para o `Trabalho.Mock`; so' chega aqui sem ele, como nos testes
+        .RelatorioContatos => relatorio_em_resposta(pagina_do_relatorio(filtro_do_relatorio(req)?)?, fontes),
     }
 }
 
@@ -146,6 +152,16 @@ priv fn erro_interno(id: str) -> http.Response {
     resposta_de_erro(500, "erro_interno", "Algo deu errado aqui dentro. Tente de novo.", .None, id)
 }
 
+priv fn falha_do_banco(e: sql.Error, id: str, pedido: str) -> http.Response needs { std.sys.Stdio } {
+    // passa sozinho: a tela manda tentar de novo. Disco cheio e banco so' leitura a biblioteca nao separa
+    if e is .Busy | .Timeout {
+        std.sys.Stdio.eprintln("erro $id $pedido: o banco esta' ocupado")
+        return resposta_de_erro(503, "ocupado", "O banco está ocupado. Espere um pouco e tente de novo.", .None, id)
+    }
+    std.sys.Stdio.eprintln("erro $id $pedido: banco ($e)")
+    resposta_de_erro(500, "erro_interno", "Não foi possível gravar ou ler os dados.", .None, id)
+}
+
 priv fn numero_do_pedido() -> str needs { std.sys.Random } {
     let bytes = std.sys.Random.bytes(8) ?? []
     if bytes.is_empty() { "sem-numero" } else { std.text.to_hex(bytes) }
@@ -158,7 +174,9 @@ pub layer App.Mock(tela: Tela, copias: Copias, fontes: Fontes): http.App needs {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         let i: u32 = 0
         for r in tabela() {
-            b.add(r.0, "/api/v1${r.1}", i)?
+            // o relatorio ocupa o processador: fora da linha de execucao que atende os outros
+            let plano: http.BodyPlan = if r.2 == .RelatorioContatos { .Worker {} } else { .Buffer {} }
+            b.add_with_plan(r.0, "/api/v1${r.1}", i, plano)?
             i += 1
         }
     }
@@ -171,11 +189,6 @@ pub layer App.Mock(tela: Tela, copias: Copias, fontes: Fontes): http.App needs {
             try { rotear(rotas, tela, copias, fontes, caminho, req)? } catch {
                 Falha { status, codigo, mensagem } => resposta_de_erro(status, codigo, mensagem, .None, id),
                 Erro { codigo, mensagem, campo } => resposta_de_erro(status_do_erro(codigo), codigo, mensagem, campo, id),
-                // passa sozinho: a tela manda tentar de novo. Disco cheio e banco so' leitura a biblioteca nao separa
-                sql.Error.Busy | sql.Error.Timeout => {
-                    std.sys.Stdio.eprintln("erro $id $metodo $caminho: o banco esta' ocupado")
-                    resposta_de_erro(503, "ocupado", "O banco está ocupado. Espere um pouco e tente de novo.", .None, id)
-                }
                 std.sys.IoError { kind, .. } => {
                     std.sys.Stdio.eprintln("erro $id $metodo $caminho: arquivo ($kind)")
                     erro_interno(id)
@@ -184,11 +197,53 @@ pub layer App.Mock(tela: Tela, copias: Copias, fontes: Fontes): http.App needs {
             }
         } catch {
             // o que sobra e' do banco
-            e => {
-                std.sys.Stdio.eprintln("erro $id $metodo $caminho: banco ($e)")
-                resposta_de_erro(500, "erro_interno", "Não foi possível gravar ou ler os dados.", .None, id)
-            }
+            e => falha_do_banco(e, id, "$metodo $caminho"),
         }
         proteger(r, id, caminho.starts_with("/api/"))
+    }
+}
+
+/// Um relatorio que o trabalhador pediu a quem tem o banco.
+pub struct Encomenda { priv filtro: ContatoFiltro, priv volta: std.sync.Sink<std.Result<str, sql.Error>> }
+
+/// Quem espera por ela recebe que a fila fechou.
+pub fn largar(move encomenda: Encomenda) {
+    let Encomenda { filtro: _, volta } = move encomenda
+    volta.release()
+}
+
+/// Quem tem o banco monta as paginas pedidas, uma por vez, ate' a fila fechar. Roda ao lado do atendimento.
+pub fn montar_paginas(fila: std.sync.Channel<Encomenda>) needs { sql.Db, std.sys.Clock } {
+    while (try fila.recv()) is .Ok(encomenda) {
+        let Encomenda { filtro, volta } = move encomenda
+        let pagina = try pagina_do_relatorio(filtro)
+        let _ = volta.send(move pagina)
+        volta.release()
+    }
+}
+
+/// O relatorio, fora da linha de execucao que atende os outros: o desenho ocupa o processador por segundos num cadastro grande.
+pub layer Trabalho.Mock(fila: std.sync.Channel<Encomenda>, fontes: Fontes): http.WorkerHandler needs { std.sys.Random, std.sys.Stdio } {
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        let id = numero_do_pedido()
+        let r = try {
+            try {
+                conferir_origem(req)?
+                let filtro = filtro_do_relatorio(req)?
+                let resposta = std.sync.Channel.new<std.Result<str, sql.Error>>(1)
+                defer std.sync.Channel.release(move resposta)
+                match move fila.send(Encomenda { filtro, volta: resposta.sink() }) {
+                    .Ok(_) => (),
+                    .Err(e) => match move e { .Full { item } | .Closed { item } => largar(move item) },
+                }
+                relatorio_em_resposta((resposta.recv()?)?, fontes)
+            } catch {
+                Falha { status, codigo, mensagem } => resposta_de_erro(status, codigo, mensagem, .None, id),
+                // o programa esta' fechando
+                std.sync.ChannelClosed => resposta_de_erro(503, "ocupado", "O programa está fechando. Tente de novo.", .None, id),
+                _ => ?,
+            }
+        } catch { e => falha_do_banco(e, id, "relatorio") }
+        http.Outcome.Reply(proteger(r, id, true))
     }
 }
