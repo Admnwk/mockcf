@@ -214,7 +214,7 @@ impl<'a> Medidor<'a> {
                 if !longa.fez_todas(curta) {
                     self.anular(
                         &format!("{titulo} {}", longa.regra),
-                        &format!("em {}, o tempo nao cresce com as voltas", p.nome),
+                        &format!("em {}, a conta nao foi feita em todas as voltas", p.nome),
                     );
                 }
             }

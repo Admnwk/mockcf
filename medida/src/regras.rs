@@ -29,6 +29,9 @@ pub struct Cronometro {
     pub argumentos: Vec<String>,
 }
 
+/// Menos que isto por chamada, em nanossegundos, nenhum processador faz a conta: so' soma um resultado ja' pronto.
+const PISO: f64 = 0.1;
+
 /// O que um programa diz de uma regra.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cronometrada {
@@ -48,10 +51,11 @@ impl Cronometrada {
     }
 
     /// A conta foi feita em todas as voltas? Se o compilador a fizesse uma vez so' e multiplicasse, com `curta`, que teve um
-    /// decimo das voltas, cada chamada sairia 10 vezes mais cara que aqui.
+    /// decimo das voltas, cada chamada sairia 10 vezes mais cara que aqui; se guardasse o resultado e so' o somasse a cada volta,
+    /// cada chamada ficaria abaixo do `PISO`.
     #[must_use]
     pub fn fez_todas(&self, curta: &Self) -> bool {
-        self.cada() * 3.0 > curta.cada()
+        self.cada() >= PISO && self.cada() * 3.0 > curta.cada()
     }
 }
 
@@ -165,6 +169,8 @@ mod testes {
         };
         assert!(com(1_000, 1_000).fez_todas(&com(100, 130)));
         assert!(!com(1_000, 100).fez_todas(&com(100, 100)));
+        // uma soma por volta de mil contas: cresce com as voltas, e mesmo assim ninguem fez a conta
+        assert!(!com(1_000_000, 1_000).fez_todas(&com(100_000, 100)));
     }
 
     #[test]

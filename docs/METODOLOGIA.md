@@ -46,8 +46,8 @@ SQLite escrito em Blood. Uma diferença que só aparece na terceira camada é do
 
 As **regras puras** rodam em dois programas à parte, `medida/src/regras.rs` e `blood/medida/main.blood`, com os casos de
 `contrato/regras.json`: 200 mil voltas por rodada. A soma do que cada regra devolveu tem de ser igual nos dois, senão ela sai como
-"anulada". Cada programa roda também com um décimo das voltas: a regra cujo tempo não cresce com elas foi calculada uma vez só pelo
-compilador, e sai como "anulada". O **HTTP sem banco** é medido com uma pessoa e com 15 sem pausa. O **cadastro completo**:
+"anulada". Cada programa roda também com um décimo das voltas: a regra cujo tempo não cresce com elas, ou que dá menos de 0,1 ns por
+chamada, foi calculada uma vez só, e sai como "anulada". O **HTTP sem banco** é medido com uma pessoa e com 15 sem pausa. O **cadastro completo**:
 
 1. **Leitura, uma pessoa**, com 1 mil e com 50 mil contatos no banco: primeira página, última página, busca por nome, por telefone e
    sem resultado, uma ficha, os vizinhos dela e o resumo.
