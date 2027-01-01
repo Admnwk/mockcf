@@ -15,7 +15,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  FLUTTER: 3.50.3
+  FLUTTER: 3.50.4
   NDK: 28.2.13676358
 
 jobs:

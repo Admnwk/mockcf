@@ -8,7 +8,7 @@ servidor só: não abre janela nem fala HTTPS.
 
 ## Rodar
 
-Precisa do Blood 0.0.26 e do que ele pede (Clang 16 ou mais novo; no Windows, também o Visual Studio C++). Para ter a
+Precisa do Blood 0.0.30 e do que ele pede (Clang 16 ou mais novo; no Windows, também o Visual Studio C++). Para ter a
 tela, monte antes a pasta `web` como no README da raiz.
 
 ```
