@@ -143,6 +143,15 @@ async fn ler(con: &mut SqliteConnection, id: i64) -> Resultado<Categoria> {
         .ok_or(Erro::NaoEncontrado)
 }
 
+pub(crate) async fn nome_de(con: &mut SqliteConnection, id: i64) -> Resultado<Option<String>> {
+    Ok(
+        sqlx::query_scalar("SELECT nome FROM categorias WHERE id = ?")
+            .bind(id)
+            .fetch_optional(con)
+            .await?,
+    )
+}
+
 /// O que esta' gravado e' o que este pedido gravaria? So' assim repetir o pedido pode responder que deu certo.
 fn mesma(nome: &str, e: &Entrada, c: &Categoria) -> bool {
     c.nome == nome && c.cor == e.cor && c.ativa == e.ativa

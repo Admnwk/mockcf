@@ -5,9 +5,9 @@ name: blood
 on:
   push:
     branches-ignore: ["dependabot/**"]
-    paths: ["blood/**", "contrato/**", "crates/**", "Cargo.*", ".github/workflows/blood.yml"]
+    paths: ["blood/**", "contrato/**", "crates/**", "fontes/**", "Cargo.*", ".github/workflows/blood.yml"]
   pull_request:
-    paths: ["blood/**", "contrato/**", "crates/**", "Cargo.*", ".github/workflows/blood.yml"]
+    paths: ["blood/**", "contrato/**", "crates/**", "fontes/**", "Cargo.*", ".github/workflows/blood.yml"]
 
 permissions:
   contents: read
@@ -68,6 +68,6 @@ jobs:
         run: blood build mockcf.main -o ../servidor.exe
       - name: Os cenários do contrato
         run: |
-          ./servidor.exe --porta 8641 --dados dados-ci &
+          ./servidor.exe --porta 8641 --dados dados-ci --fontes fontes &
           for i in $(seq 100); do curl -sf -o /dev/null http://127.0.0.1:8641/api/v1/saude && break; sleep 0.2; done
           "$(ls target/debug/mockcf-contrato target/debug/mockcf-contrato.exe 2>/dev/null | head -1)" http://127.0.0.1:8641

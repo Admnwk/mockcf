@@ -12,6 +12,8 @@ A tela embutida no executável leva:
   - Quasar Framework, Copyright (c) Razvan Stoenescu, licença MIT;
   - ícones Material Icons, Copyright (c) Google LLC, licença Apache 2.0.
 
+O relatório em PDF leva a fonte Roboto, Copyright (c) Google LLC, licença Apache 2.0 (`fontes/LICENCA-Roboto.txt`).
+
 O aplicativo de celular, montado a partir de `app/`, leva ainda:
   - Flutter e o pacote material_ui, Copyright (c) The Flutter Authors, licença BSD de 3 cláusulas;
   - flutter_rust_bridge, Copyright (c) fzyzcjy, licença MIT.

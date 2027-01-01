@@ -52,7 +52,8 @@ pub struct Passo {
     pub cabecalhos: BTreeMap<String, String>,
     pub corpo: Option<Value>,
     pub status: u16,
-    /// Ponteiro JSON (RFC 6901) e o valor esperado ali.
+    /// Ponteiro JSON (RFC 6901) e o valor esperado ali. De um PDF se confere `paginas` (quantas), `texto` (o de cada uma) e
+    /// `tudo` (o texto delas em seguida).
     #[serde(default)]
     pub confere: BTreeMap<String, Value>,
     /// Cabecalhos que a resposta tem de trazer.
@@ -223,22 +224,31 @@ fn um_passo(
     };
     let mut resposta = resposta.map_err(|e| format!("sem resposta: {e}"))?;
     let status = resposta.status().as_u16();
-    let texto = resposta
+    let bytes = resposta
         .body_mut()
-        .read_to_string()
+        .read_to_vec()
         .map_err(|e| format!("corpo ilegivel: {e}"))?;
     if status != passo.status {
-        return Err(format!("esperava {}, veio {status}: {texto}", passo.status));
+        return Err(format!(
+            "esperava {}, veio {status}: {}",
+            passo.status,
+            String::from_utf8_lossy(&bytes)
+        ));
     }
-    let corpo: Value = if texto.is_empty() {
-        Value::Null
-    } else {
-        serde_json::from_str(&texto)
-            .map_err(|e| format!("a resposta nao e' JSON ({e}): {texto}"))?
+    let tipo = tipo_do_corpo(resposta.headers(), &bytes)?;
+    let corpo = match tipo {
+        None => Value::Null,
+        Some(PDF) => ler_pdf(&bytes)?,
+        Some(_) => serde_json::from_slice(&bytes).map_err(|e| {
+            format!(
+                "a resposta nao e' JSON ({e}): {}",
+                String::from_utf8_lossy(&bytes)
+            )
+        })?,
     };
-    let numero = toda_resposta(resposta.headers(), &texto, &corpo)?.to_owned();
+    let numero = toda_resposta(resposta.headers(), &corpo)?.to_owned();
     let sem_consulta = caminho.split_once('?').map_or(caminho.as_str(), |(c, _)| c);
-    descricao.conferir(metodo, sem_consulta, status, &corpo)?;
+    descricao.conferir(metodo, sem_consulta, status, tipo, &corpo)?;
     for (ponteiro, esperado) in &passo.confere {
         conferir(
             ponteiro,
@@ -259,16 +269,45 @@ fn um_passo(
     Ok(numero)
 }
 
+const JSON: &str = "application/json";
+const PDF: &str = "application/pdf";
+
+/// `None`: a resposta veio sem corpo.
+fn tipo_do_corpo(cabecalhos: &HeaderMap, bytes: &[u8]) -> Result<Option<&'static str>, String> {
+    if bytes.is_empty() {
+        return Ok(None);
+    }
+    let veio = cabecalho(cabecalhos, "content-type");
+    let puro = veio.and_then(|t| t.split(';').next()).map(str::trim);
+    [JSON, PDF]
+        .into_iter()
+        .find(|t| puro.is_some_and(|p| p.eq_ignore_ascii_case(t)))
+        .map(Some)
+        .ok_or_else(|| format!("o corpo veio como {veio:?}, nao {JSON} nem {PDF}"))
+}
+
+/// Quantas paginas e o texto de cada uma, com um espaco so' entre as palavras: cada gerador separa as celulas a seu modo.
+fn ler_pdf(bytes: &[u8]) -> Result<Value, String> {
+    let doc = lopdf::Document::load_mem(bytes).map_err(|e| format!("o PDF nao abre: {e}"))?;
+    let paginas: Vec<u32> = doc.get_pages().into_keys().collect();
+    let texto = paginas
+        .iter()
+        .map(|n| {
+            doc.extract_text(&[*n])
+                .map(|t| t.split_whitespace().collect::<Vec<_>>().join(" "))
+                .map_err(|e| format!("a pagina {n} do PDF nao se le: {e}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let tudo = texto.join(" ");
+    Ok(json!({ "paginas": paginas.len(), "texto": texto, "tudo": tudo }))
+}
+
 fn cabecalho<'a>(cabecalhos: &'a HeaderMap, nome: &str) -> Option<&'a str> {
     cabecalhos.get(nome).and_then(|v| v.to_str().ok())
 }
 
 /// O que vale para toda resposta, sem o cenario precisar pedir. Devolve o numero do pedido.
-fn toda_resposta<'a>(
-    cabecalhos: &'a HeaderMap,
-    texto: &str,
-    corpo: &Value,
-) -> Result<&'a str, String> {
+fn toda_resposta<'a>(cabecalhos: &'a HeaderMap, corpo: &Value) -> Result<&'a str, String> {
     for (nome, quer) in CABECALHOS {
         conferir(
             nome,
@@ -285,13 +324,6 @@ fn toda_resposta<'a>(
     let numero = cabecalho(cabecalhos, "x-request-id")
         .filter(|n| !n.is_empty())
         .ok_or("resposta sem x-request-id")?;
-    let tipo = cabecalho(cabecalhos, "content-type");
-    let e_json = tipo
-        .and_then(|t| t.split(';').next())
-        .is_some_and(|t| t.trim().eq_ignore_ascii_case("application/json"));
-    if !texto.is_empty() && !e_json {
-        return Err(format!("o corpo veio como {tipo:?}, nao application/json"));
-    }
     let Some(erro) = corpo.get("erro") else {
         return Ok(numero);
     };
@@ -390,6 +422,12 @@ fn conferir(onde: &str, esperado: &Value, veio: Option<&Value>) -> Result<(), St
     }
 }
 
+/// Uma lista de textos, com pelo menos um, e nenhum vazio: o vazio esta' em todo lugar.
+fn textos(v: &Value) -> Option<Vec<&str>> {
+    let lista: Option<Vec<&str>> = v.as_array()?.iter().map(Value::as_str).collect();
+    lista.filter(|l| !l.is_empty() && l.iter().all(|t| !t.is_empty()))
+}
+
 /// Uma regra no lugar do valor. `Err`: o cenario esta' malfeito, e nao a resposta.
 fn regra(nome: &str, quer: &Value, veio: Option<&Value>) -> Result<bool, String> {
     let malfeita = || format!("regra malfeita no cenario: {nome} {quer}");
@@ -399,6 +437,18 @@ fn regra(nome: &str, quer: &Value, veio: Option<&Value>) -> Result<bool, String>
             let quer = quer.as_str().ok_or_else(malfeita)?;
             veio.and_then(Value::as_str)
                 .is_some_and(|v| v.contains(quer))
+        }
+        "$em_ordem" => {
+            let quer = textos(quer).ok_or_else(malfeita)?;
+            let resto = quer.iter().try_fold(veio.and_then(Value::as_str), |v, q| {
+                Some(v?.split_once(q).map(|(_, depois)| depois))
+            });
+            resto.flatten().is_some()
+        }
+        "$nenhum" => {
+            let quer = textos(quer).ok_or_else(malfeita)?;
+            veio.and_then(Value::as_str)
+                .is_some_and(|v| !quer.iter().any(|q| v.contains(q)))
         }
         "$tamanho" => {
             let quer = quer.as_u64().ok_or_else(malfeita)?;
@@ -427,6 +477,20 @@ mod testes {
         assert!(conferir("x", &json!({"$tamanho": 3}), Some(&v)).is_err());
         assert!(conferir("x", &json!({"$contem": "b"}), Some(&json!("abc"))).is_ok());
         assert!(conferir("x", &json!({"$contem": "z"}), Some(&json!("abc"))).is_err());
+        for (certo, lista) in [
+            (true, json!(["a", "c"])),
+            (false, json!(["c", "a"])),
+            (false, json!(["a", "z"])),
+            (false, json!([])),
+            (false, json!(["a", ""])),
+            (false, json!("a")),
+        ] {
+            let r = conferir("x", &json!({"$em_ordem": lista}), Some(&json!("abc")));
+            assert_eq!(r.is_ok(), certo, "{lista}");
+        }
+        assert!(conferir("x", &json!({"$nenhum": ["y", "z"]}), Some(&json!("abc"))).is_ok());
+        assert!(conferir("x", &json!({"$nenhum": ["y", "b"]}), Some(&json!("abc"))).is_err());
+        assert!(conferir("x", &json!({"$nenhum": ["y"]}), None).is_err());
         assert!(conferir("x", &json!({"$existe": false}), None).is_ok());
         assert!(conferir("x", &json!({"$existe": false}), Some(&v)).is_err());
         assert!(conferir("x", &json!({"$minimo": 2}), Some(&json!(1))).is_err());
@@ -474,7 +538,8 @@ mod testes {
         for (nome, valor) in trocas {
             c.insert(*nome, valor.parse().unwrap());
         }
-        toda_resposta(&c, &corpo.to_string(), corpo).map(|numero| assert_eq!(numero, "a1"))
+        tipo_do_corpo(&c, corpo.to_string().as_bytes())?;
+        toda_resposta(&c, corpo).map(|numero| assert_eq!(numero, "a1"))
     }
 
     #[test]
@@ -485,6 +550,7 @@ mod testes {
         assert_eq!(resposta(&[], &json!([])), Ok(()));
         let utf8 = ("content-type", "application/json; charset=utf-8");
         assert_eq!(resposta(&[utf8], &bom), Ok(()));
+        assert!(ler_pdf(b"%PDF-1.7 nada").is_err());
         for troca in [
             ("content-type", "text/plain"),
             ("x-content-type-options", ""),

@@ -121,7 +121,7 @@ const COLUNAS: &str = "SELECT c.id, c.nome, c.telefone, c.cep, c.logradouro, c.b
     g.nome AS categoria_nome, g.cor AS categoria_cor, c.ativo, c.rev
     FROM contatos c LEFT JOIN categorias g ON g.id = c.categoria_id";
 
-fn onde(sql: &mut QueryBuilder<Sqlite>, f: &Filtro) {
+pub(crate) fn onde(sql: &mut QueryBuilder<Sqlite>, f: &Filtro) {
     sql.push(" WHERE 1 = 1");
     if f.so_ativos {
         sql.push(" AND c.ativo = 1");

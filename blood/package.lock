@@ -1,6 +1,14 @@
 Lock {
   deps: [
     LockedDep {
+      name: "bloodpdf"
+      url: "https://github.com/ilyasakin/bloodpdf.git"
+      version: "1.8.0"
+      commit: "9f989b69d92e6de5b12db7375530815e1321b1e3"
+      hash: "blake3:e16c021eca668d0a3889561033d2c7142cf25b187fa76e893c3a958a4a19723c"
+      path: "core"
+    }
+    LockedDep {
       name: "bsqlite"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"

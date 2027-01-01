@@ -60,16 +60,29 @@ function endereco(caminho: string, consulta: Consulta): string {
 
 /** Quanto a tela espera a resposta. O pedido mais lento leva poucos segundos: passou disto, o programa travou. */
 export const ESPERA_MS = 20_000;
+/** O relatório de um cadastro enorme leva mais, e espera a vez de quem pediu antes. */
+export const ESPERA_DO_ARQUIVO_MS = 120_000;
 
 type Metodo = "GET" | "POST" | "PUT" | "DELETE";
 type Opcoes = { consulta?: Consulta; corpo?: unknown; sinal?: AbortSignal };
 
-export async function pedir<T>(metodo: Metodo, caminho: string, opcoes: Opcoes = {}): Promise<T> {
+export function pedir<T>(metodo: Metodo, caminho: string, opcoes: Opcoes = {}): Promise<T> {
+  return esperar(metodo, caminho, opcoes, ESPERA_MS, (r) => r.json() as Promise<T>);
+}
+
+/** Um arquivo inteiro, como o relatório em PDF. */
+export function baixar(caminho: string, opcoes: Opcoes = {}): Promise<Blob> {
+  return esperar("GET", caminho, opcoes, ESPERA_DO_ARQUIVO_MS, (r) => r.blob());
+}
+
+type Leitor<T> = (resposta: Response) => Promise<T>;
+
+async function esperar<T>(metodo: Metodo, caminho: string, opcoes: Opcoes, ms: number, ler: Leitor<T>): Promise<T> {
   const demora = new AbortController();
-  const relogio = setTimeout(() => demora.abort(), ESPERA_MS);
+  const relogio = setTimeout(() => demora.abort(), ms);
   const sinal = opcoes.sinal ? AbortSignal.any([opcoes.sinal, demora.signal]) : demora.signal;
   try {
-    return await enviar<T>(metodo, caminho, opcoes, sinal);
+    return await enviar(metodo, caminho, opcoes, sinal, ler);
   } catch (e) {
     if (!foiCancelado(e) || opcoes.sinal?.aborted) throw e;
     throw new ErroApi(
@@ -83,7 +96,7 @@ export async function pedir<T>(metodo: Metodo, caminho: string, opcoes: Opcoes =
   }
 }
 
-async function enviar<T>(metodo: Metodo, caminho: string, opcoes: Opcoes, sinal: AbortSignal): Promise<T> {
+async function enviar<T>(metodo: Metodo, caminho: string, opcoes: Opcoes, sinal: AbortSignal, ler: Leitor<T>): Promise<T> {
   let resposta: Response;
   try {
     resposta = await fetch(endereco(caminho, opcoes.consulta ?? {}), {
@@ -97,11 +110,12 @@ async function enviar<T>(metodo: Metodo, caminho: string, opcoes: Opcoes, sinal:
     throw new ErroApi("sem_conexao", "Sem resposta do programa. Veja se ele ainda está aberto.");
   }
   if (resposta.status === 204) return undefined as T;
-  const corpo: unknown = await resposta.json().catch((e: unknown) => {
+  const ilegivel = (e: unknown): never => {
     if (foiCancelado(e)) throw e;
     throw new ErroApi("resposta_ilegivel", "O programa respondeu algo que esta tela não entende.");
-  });
-  if (resposta.ok) return corpo as T;
+  };
+  if (resposta.ok) return ler(resposta).catch(ilegivel);
+  const corpo: unknown = await resposta.json().catch(ilegivel);
   const erro = (corpo as Partial<Esquemas["Envelope"]>).erro;
   if (!erro) throw new ErroApi("resposta_ilegivel", "O programa respondeu algo que esta tela não entende.");
   throw new ErroApi(erro.codigo, erro.mensagem, erro.campo ?? null, erro.id);

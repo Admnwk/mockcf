@@ -115,7 +115,7 @@ priv fn status_de(pedido: str) -> u16 needs { http.App } {
 test "quem chama: so' a propria tela grava" {
     provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs, std.sys.Random.Fixed, std.sys.Stdio.Null } {
         preparar_banco()?
-        provide { App.Mock(Tela { arquivos: [] }, copias_de_teste()) } {
+        provide { App.Mock(Tela { arquivos: [] }, copias_de_teste(), Fontes { normal: [], negrito: [] }) } {
             let apagar = "DELETE /api/v1/contatos/1?rev=9 HTTP/1.1\nHost: 127.0.0.1:8641\n"
             // 409 e' a versao antiga: o pedido passou pela conferencia e chegou nas regras
             for bom in ["", "Origin: http://127.0.0.1:8641\n", "Sec-Fetch-Site: same-origin\n"] { assert status_de("$apagar$bom\n") == 409 }
@@ -461,7 +461,7 @@ test "a copia leva o que esta' no banco, inclusive o que ainda esta' no -wal" {
 test "banco ocupado se diz, em vez de erro interno" {
     provide { std.sys.Clock.Test, sql.sqlite.Memory, std.sys.MemFs, std.sys.Random.Fixed, std.sys.Stdio.Null } {
         preparar_banco()?
-        provide { App.Mock(Tela { arquivos: [] }, copias_de_teste()) } {
+        provide { App.Mock(Tela { arquivos: [] }, copias_de_teste(), Fontes { normal: [], negrito: [] }) } {
             let pedido = "GET /api/v1/contatos HTTP/1.1\nHost: 127.0.0.1\n\n"
             // a transacao aberta aqui segura a unica conexao
             let preso = sql.tx_write { mut tx =>
@@ -471,5 +471,26 @@ test "banco ocupado se diz, em vez de erro interno" {
             assert preso == 503
             assert status_de(pedido) == 200
         }
+    }
+}
+
+test "o que se digitou nao vira marca da pagina" {
+    assert em_html("<b>A & B</b> &amp;") == "&lt;b&gt;A &amp; B&lt;/b&gt; &amp;amp;"
+}
+
+test "telefone com mascara, e o que nao e' telefone fica como esta'" {
+    assert formatar_telefone("11900000001") == "(11) 90000-0001"
+    assert formatar_telefone("1132510001") == "(11) 3251-0001"
+    assert formatar_telefone("") == ""
+    assert formatar_telefone("123") == "123"
+}
+
+test "o gerador aceita a pagina sem nenhum aviso" {
+    provide { std.sys.SystemFs } {
+        let fontes = Fontes.ler("../fontes")?
+        let linhas = "<table><tbody><tr><td>João Ñandú</td><td>(11) 90000-0001</td></tr></tbody></table>"
+        let (pdf, avisos) = em_pdf("<html><head><style>$ESTILO</style></head><body><h1>Relatório</h1>$linhas</body></html>", fontes)
+        assert avisos.len() == 0
+        assert pdf.len() > 1000 && pdf[0] == '%' && pdf[1] == 'P'
     }
 }

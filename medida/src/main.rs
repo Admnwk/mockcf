@@ -57,6 +57,9 @@ struct Medir {
     /// A tela montada, que o servidor em Blood le' de uma pasta
     #[arg(long)]
     tela: PathBuf,
+    /// A pasta `fontes`, que o servidor em Blood le' ao abrir
+    #[arg(long)]
+    fontes: PathBuf,
     /// O cronometro das regras em Blood (`blood/medida`)
     #[arg(long, requires = "casos")]
     regras_blood: Option<PathBuf>,
@@ -163,6 +166,8 @@ fn medir(m: Medir) -> Result<(), Falha> {
         argumentos: vec![
             "--tela".to_owned(),
             std::path::absolute(&m.tela)?.display().to_string(),
+            "--fontes".to_owned(),
+            std::path::absolute(&m.fontes)?.display().to_string(),
         ],
         banco: "mockcf-blood.db".to_owned(),
     };
@@ -201,6 +206,7 @@ fn medir(m: Medir) -> Result<(), Falha> {
             Grupo::Leitura,
             Grupo::Entrada,
             Grupo::Pessoas,
+            Grupo::Relatorio,
         ]
     } else {
         m.grupos.clone()
@@ -258,7 +264,7 @@ fn rodar_grupos(medidor: &mut Medidor<'_>, m: &Medir, grupos: &[Grupo]) -> Resul
                 let (blood, casos) = das_regras(m)?;
                 medidor.regras(&cronometros(blood)?, casos)?;
             }
-            Grupo::Leitura => {
+            Grupo::Leitura | Grupo::Relatorio => {
                 let mut contatos = m.contatos.clone();
                 sem_repetir(&mut contatos);
                 for n in contatos {

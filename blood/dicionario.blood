@@ -31,6 +31,8 @@ pub struct Cadastro {
     pub busca: str,
     /// O campo de liga e desliga que o filtro "so' ativos" usa.
     pub campo_ativo: str,
+    /// Ha' um relatorio em PDF deste cadastro, em `/relatorios/{nome}`, com o filtro da lista.
+    pub relatorio: bool,
     /// Os campos que filtram a lista, alem da busca.
     pub filtros: Vec<str>,
     pub campos: Vec<Campo>,
@@ -45,6 +47,7 @@ pub fn cadastros() -> Vec<Cadastro> {
             vazio: "Nenhum contato ainda.",
             busca: "nome, cidade, telefone ou CEP",
             campo_ativo: "ativo",
+            relatorio: true,
             filtros: ["categoria_id"],
             campos: [
                 Campo { nome: "nome", rotulo: "Nome", grupo: "Identificação", tipo: "texto", na_lista: true, obrigatorio: true, maximo: .Some(CONTATO_NOME_MAXIMO) },
@@ -65,6 +68,7 @@ pub fn cadastros() -> Vec<Cadastro> {
             vazio: "Nenhuma categoria ainda.",
             busca: "nome",
             campo_ativo: "ativa",
+            relatorio: false,
             filtros: [],
             campos: [
                 Campo { nome: "nome", rotulo: "Nome", grupo: "Identificação", tipo: "texto", na_lista: true, obrigatorio: true, maximo: .Some(CATEGORIA_NOME_MAXIMO) },

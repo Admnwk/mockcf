@@ -5,7 +5,7 @@
 //! As rotas de `/api/v1`. So' leem o pedido, chamam o nucleo e escrevem a resposta.
 
 use axum::extract::{FromRequest, FromRequestParts, Request, State};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
 use mockcf_core::categoria::{self, Categoria};
@@ -14,9 +14,11 @@ use mockcf_core::contato::{self, Contato};
 use mockcf_core::dicionario::{self, Cadastro};
 use mockcf_core::pagina::{Lista, TAMANHOS, Vizinhos};
 use mockcf_core::parametro::{self, Mudanca, Parametro};
+use mockcf_core::relatorio;
 use mockcf_core::resumo::{self, Resumo};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use tokio::sync::Semaphore;
 use tokio::time::timeout;
 use utoipa::openapi::schema::{KnownFormat, Object, ObjectBuilder, SchemaFormat, Type};
 use utoipa::openapi::{Content, OpenApi as Documento, Ref, RefOr, Response as Descrita};
@@ -25,6 +27,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use crate::erro::{Envelope, Falha};
+use crate::relatorio::desenhar;
 use crate::tls::GRUPO;
 use crate::{ESPERA_PEDIDO, Estado};
 
@@ -361,6 +364,50 @@ async fn parametros_gravar(
     Ok(Json(parametro::gravar(&e.banco, &m).await?))
 }
 
+/// So' para a descricao: o corpo e' o arquivo.
+#[derive(ToSchema)]
+#[schema(value_type = String, format = Binary)]
+struct Pdf(#[allow(dead_code)] Vec<u8>);
+
+/// Quantos relatorios se fazem ao mesmo tempo: cada um segura na memoria todos os contatos do filtro.
+static VEZ: Semaphore = Semaphore::const_new(2);
+
+/// O relatorio de contatos em PDF, com o filtro da lista: agrupado por categoria, sem limite de linhas
+#[utoipa::path(get, path = "/relatorios/contatos", params(FiltroContatos),
+    responses((status = 200, body = inline(Pdf), content_type = "application/pdf")))]
+async fn relatorio_contatos(
+    State(e): State<Estado>,
+    Consulta(c): Consulta<FiltroContatos>,
+) -> Result<Response, Falha> {
+    let f = contato::Filtro {
+        q: c.q,
+        categoria_id: c.categoria_id,
+        so_ativos: c.so_ativos,
+    };
+    let vez = VEZ
+        .acquire()
+        .await
+        .map_err(|e| Falha::interna(e.to_string()))?;
+    let r = relatorio::contatos(&e.banco, &f).await?;
+    // desenhar ocupa o processador: fora da linha de execucao que atende os outros. A vez vai junto, porque o desenho segue
+    // mesmo se quem pediu desistir
+    let pdf = tokio::task::spawn_blocking(move || {
+        let _vez = vez;
+        desenhar(&r)
+    })
+    .await
+    .map_err(|e| Falha::interna(e.to_string()))?
+    .map_err(Falha::interna)?;
+    let cabecalhos = [
+        (header::CONTENT_TYPE, "application/pdf"),
+        (
+            header::CONTENT_DISPOSITION,
+            "attachment; filename=\"contatos.pdf\"",
+        ),
+    ];
+    Ok((cabecalhos, pdf).into_response())
+}
+
 async fn rota_desconhecida() -> Falha {
     Falha::nova(
         StatusCode::NOT_FOUND,
@@ -396,7 +443,8 @@ fn montar() -> (Router<Estado>, Documento) {
                 ))
                 .routes(routes!(categoria_vizinhos))
                 .routes(routes!(cep_buscar))
-                .routes(routes!(parametros_ler, parametros_gravar)),
+                .routes(routes!(parametros_ler, parametros_gravar))
+                .routes(routes!(relatorio_contatos)),
         )
         .split_for_parts()
 }

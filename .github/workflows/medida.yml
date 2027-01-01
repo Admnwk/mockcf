@@ -117,6 +117,7 @@ jobs:
           done
           cp mockcf-blood.exe regras-blood.exe contrato/regras.json pronto/
           cp -r web/dist pronto/tela
+          cp -r fontes pronto/fontes
           { rustc --version; blood --version; echo "RUSTFLAGS: ${{ matrix.rustflags }}"; echo "commit: $GITHUB_SHA"; } | tee pronto/versoes.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -131,7 +132,7 @@ jobs:
       # cada grupo numa maquina so' dele: nada roda junto com a medida
       matrix:
         os: [ubuntu-latest, windows-latest]
-        grupo: [regras, http, leitura, entrada, pessoas]
+        grupo: [regras, http, leitura, entrada, pessoas, relatorio]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     defaults:
@@ -160,7 +161,7 @@ jobs:
         run: |
           cat versoes.txt
           # shellcheck disable=SC2086
-          ./mockcf-medida.exe medir --rust ./mockcf.exe --blood ./mockcf-blood.exe --tela ./tela \
+          ./mockcf-medida.exe medir --rust ./mockcf.exe --blood ./mockcf-blood.exe --tela ./tela --fontes ./fontes \
             --regras-blood ./regras-blood.exe --casos ./regras.json \
             --grupos ${{ matrix.grupo }} --rodadas "$RODADAS" $ENSAIO --saida resultado.json | tee tabela.md
       # com falha no meio, o que ja' foi medido fica guardado, com o motivo

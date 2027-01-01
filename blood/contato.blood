@@ -88,7 +88,7 @@ priv fn mesmo_contato(p: ContatoPronto, e: ContatoEntrada, c: Contato) -> bool {
 
 priv const CONTATO_COLUNAS: str = "SELECT c.id, c.nome, c.telefone, c.cep, c.logradouro, c.bairro, c.cidade, c.uf, c.categoria_id, g.nome AS categoria_nome, g.cor AS categoria_cor, c.ativo, c.rev FROM contatos c LEFT JOIN categorias g ON g.id = c.categoria_id"
 
-priv fn onde_contato(f: ContatoFiltro) -> sql.Query {
+pub fn onde_contato(f: ContatoFiltro) -> sql.Query {
     let onde = sql"WHERE 1 = 1"
     if f.so_ativos { onde = sql"$onde AND c.ativo = 1" }
     if f.categoria_id is .Some(id) { onde = sql"$onde AND c.categoria_id = $id" }

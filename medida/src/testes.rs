@@ -4,6 +4,8 @@
 
 //! O que se mede, rodada a rodada. Cada rodada abre o servidor de novo, sobre uma copia do mesmo banco.
 
+mod arquivo;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Barrier;
@@ -88,6 +90,8 @@ pub enum Grupo {
     Leitura,
     Entrada,
     Pessoas,
+    /// O relatorio em PDF
+    Relatorio,
 }
 
 /// As leituras de uma pessoa. `meio` e' o contato do meio da lista.
@@ -138,6 +142,9 @@ impl<'a> Medidor<'a> {
         for p in self.programas {
             self.preparar(p, contatos)?;
         }
+        if grupo == Grupo::Relatorio {
+            return self.relatorios(contatos);
+        }
         let leituras = match grupo {
             Grupo::Http => SEM_BANCO
                 .iter()
@@ -154,16 +161,10 @@ impl<'a> Medidor<'a> {
             return Ok(());
         }
         for rodada in 1..=self.medidas.rodadas {
-            let mut ordem: Vec<&Programa> = self.programas.iter().collect();
-            if rodada % 2 == 0 {
-                ordem.reverse();
-            }
-            for p in ordem {
+            for p in self.ordem(rodada) {
                 match grupo {
-                    Grupo::Regras => {
-                        return Err(Falha::Resposta(
-                            "as regras nao passam por servidor".to_owned(),
-                        ));
+                    Grupo::Regras | Grupo::Relatorio => {
+                        return Err(Falha::Resposta(format!("{grupo:?} se mede a' parte")));
                     }
                     Grupo::Http => self.http(p, rodada, contatos, &boas)?,
                     Grupo::Leitura => self.leitura(p, rodada, contatos, &boas)?,
@@ -177,6 +178,15 @@ impl<'a> Medidor<'a> {
             );
         }
         Ok(())
+    }
+
+    /// Quem vai primeiro se alterna a cada rodada.
+    fn ordem(&self, rodada: u32) -> Vec<&'a Programa> {
+        let mut ordem: Vec<&Programa> = self.programas.iter().collect();
+        if rodada.is_multiple_of(2) {
+            ordem.reverse();
+        }
+        ordem
     }
 
     /// As regras puras, um programa por vez. Soma diferente anula a regra.

@@ -126,13 +126,15 @@ pub fn banco_sumiu(c: Copias) -> bool needs { std.sys.Fs } fails { std.sys.IoErr
     nossos(c, ".db")?.any({ m => e_dia(m) || m.starts_with(ANTES_DA_VERSAO) })
 }
 
-/// A data local; se o sistema nao souber o fuso, a de Greenwich.
-priv fn hoje() -> str needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+/// A data e a hora locais, no formato pedido; se o sistema nao souber o fuso, as de Greenwich.
+pub fn agora_local(formato: str) -> str needs { sql.Db, std.sys.Clock } fails { sql.Error } {
     let agora = std.sys.Clock.wall()
     let fuso = try { std.sys.Clock.zone_offset(agora)? } catch { std.sys.IoError { .. } => 0 }
     let segundos = agora.ns / 1_000_000_000 + fuso
-    sql"SELECT strftime('%Y-%m-%d', $segundos, 'unixepoch')".scalar<str>()?
+    sql"SELECT strftime($formato, $segundos, 'unixepoch')".scalar<str>()?
 }
+
+priv fn hoje() -> str needs { sql.Db, std.sys.Clock } fails { sql.Error } { agora_local("%Y-%m-%d")? }
 
 /// A copia de hoje, se esta' ligada e ainda nao saiu; as mais velhas que passam da conta se apagam depois dela.
 pub fn copia_do_dia(c: Copias) needs { sql.Db, sql.sqlite.Sqlite, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, sql.Error } {

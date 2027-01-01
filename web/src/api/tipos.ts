@@ -164,6 +164,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/relatorios/contatos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O relatorio de contatos em PDF, com o filtro da lista: agrupado por categoria, sem limite de linhas */
+        get: operations["relatorio_contatos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resumo": {
         parameters: {
             query?: never;
@@ -213,6 +230,8 @@ export interface components {
             nome: string;
             /** @description O rotulo da criacao, ja' no genero certo. */
             novo: string;
+            /** @description Ha' um relatorio em PDF deste cadastro, em `/relatorios/{nome}`, com o filtro da lista. */
+            relatorio: boolean;
             rotulo: string;
             /** @description O que dizer quando ainda nao ha' nenhum. */
             vazio: string;
@@ -1112,6 +1131,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Parametro"][];
+                };
+            };
+            /** @description Recusado: o pedido nao serve, ou o registro mudou */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Falhou: o motivo esta' no registro do servidor, pelo `id` */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+        };
+    };
+    relatorio_contatos: {
+        parameters: {
+            query?: {
+                q?: string;
+                categoria_id?: number;
+                so_ativos?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Recusado: o pedido nao serve, ou o registro mudou */

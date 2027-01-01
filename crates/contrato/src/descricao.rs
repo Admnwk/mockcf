@@ -36,9 +36,13 @@ impl Descricao {
         metodo: &str,
         caminho: &str,
         status: u16,
+        tipo: Option<&str>,
         corpo: &Value,
     ) -> Result<(), String> {
         if status >= 400 {
+            if tipo.is_some_and(|t| t != crate::JSON) {
+                return Err(format!("o erro veio como {tipo:?}, nao {}", crate::JSON));
+            }
             return self.corpo(&serde_json::json!({ "$ref": ENVELOPE }), corpo);
         }
         let resposta = self
@@ -46,10 +50,19 @@ impl Descricao {
             .and_then(|r| r.get(metodo.to_lowercase()))
             .and_then(|m| m["responses"].get(status.to_string()))
             .ok_or_else(|| format!("{metodo} {caminho} com {status} nao esta' no openapi.json"))?;
-        match resposta.pointer("/content/application~1json/schema") {
-            Some(esquema) => self.corpo(esquema, corpo),
-            None if corpo.is_null() => Ok(()),
-            None => Err(format!("esta resposta nao tem corpo, veio {corpo}")),
+        let conteudo = resposta.get("content").and_then(Value::as_object);
+        match (conteudo, tipo) {
+            (None, None) => Ok(()),
+            (None, Some(_)) => Err(format!("esta resposta nao tem corpo, veio {corpo}")),
+            (Some(c), Some(tipo)) if c.contains_key(tipo) => match &c[tipo]["schema"] {
+                // o que ha' dentro de um arquivo e' o cenario que confere
+                _ if tipo != crate::JSON => Ok(()),
+                esquema => self.corpo(esquema, corpo),
+            },
+            (Some(c), _) => Err(format!(
+                "o corpo veio como {tipo:?}, e o openapi.json diz {:?}",
+                c.keys().collect::<Vec<_>>()
+            )),
         }
     }
 
@@ -203,6 +216,8 @@ mod testes {
 
     use super::*;
 
+    const J: Option<&str> = Some(crate::JSON);
+
     fn descricao() -> Descricao {
         Descricao(json!({
             "paths": {"/api/v1/x/{id}": {
@@ -213,6 +228,7 @@ mod testes {
                         "itens": {"type": "array", "items": {"type": ["string", "null"]}}
                     }
                 }}}}}},
+                "post": {"responses": {"200": {"content": {"application/pdf": {"schema": {"type": "string"}}}}}},
                 "delete": {"responses": {"204": {"description": ""}}},
                 "put": {"responses": {"200": {"content": {"application/json": {"schema": {"pattern": "a"}}}}}}
             }},
@@ -223,7 +239,7 @@ mod testes {
     #[test]
     fn a_resposta_tem_de_ser_a_descrita() {
         let d = descricao();
-        let get = |v: Value| d.conferir("GET", "/api/v1/x/7", 200, &v);
+        let get = |v: Value| d.conferir("GET", "/api/v1/x/7", 200, J, &v);
         let certo = json!({"id": 1, "cor": null, "itens": ["a", null]});
         assert_eq!(get(certo.clone()), Ok(()));
         for (ponteiro, ruim) in [
@@ -254,14 +270,27 @@ mod testes {
     fn status_rota_e_regra_que_nao_estao_na_descricao() {
         let d = descricao();
         let x = "/api/v1/x/7";
-        assert!(d.conferir("GET", x, 201, &json!({})).is_err());
-        assert!(d.conferir("POST", x, 200, &json!({})).is_err());
-        assert!(d.conferir("GET", "/api/v1/y/7", 200, &json!({})).is_err());
-        assert!(d.conferir("GET", "/api/v1/x/", 200, &json!({})).is_err());
-        assert_eq!(d.conferir("DELETE", x, 204, &Value::Null), Ok(()));
-        assert!(d.conferir("DELETE", x, 204, &json!({})).is_err());
+        assert!(d.conferir("GET", x, 201, J, &json!({})).is_err());
+        assert!(d.conferir("PATCH", x, 200, J, &json!({})).is_err());
+        assert!(
+            d.conferir("GET", "/api/v1/y/7", 200, J, &json!({}))
+                .is_err()
+        );
+        assert!(d.conferir("GET", "/api/v1/x/", 200, J, &json!({})).is_err());
+        assert_eq!(d.conferir("DELETE", x, 204, None, &Value::Null), Ok(()));
+        assert!(d.conferir("DELETE", x, 204, J, &json!({})).is_err());
+        // o arquivo so' serve onde a descricao diz que vem um arquivo, e nunca num erro
+        let pdf = Some(crate::PDF);
+        assert_eq!(d.conferir("POST", x, 200, pdf, &json!({})), Ok(()));
+        assert!(d.conferir("POST", x, 200, J, &json!({})).is_err());
+        assert!(d.conferir("POST", x, 200, None, &Value::Null).is_err());
+        assert!(d.conferir("GET", x, 200, pdf, &json!({"id": 1})).is_err());
+        assert!(
+            d.conferir("POST", x, 404, pdf, &json!({"erro": "a"}))
+                .is_err()
+        );
         // regra nova no openapi.json nao passa calada
-        assert!(d.conferir("PUT", x, 200, &json!("a")).is_err());
+        assert!(d.conferir("PUT", x, 200, J, &json!("a")).is_err());
         for esquema in [
             json!({"type": "object", "additionalProperties": {"type": "string"}}),
             json!({"oneOf": [{"type": "null"}, {"pattern": "a"}]}),
@@ -272,9 +301,12 @@ mod testes {
         }
         // todo erro tem o mesmo corpo, com rota ou sem
         assert_eq!(
-            d.conferir("GET", "/nada", 404, &json!({"erro": "a"})),
+            d.conferir("GET", "/nada", 404, J, &json!({"erro": "a"})),
             Ok(())
         );
-        assert!(d.conferir("GET", x, 404, &json!({"error": "a"})).is_err());
+        assert!(
+            d.conferir("GET", x, 404, J, &json!({"error": "a"}))
+                .is_err()
+        );
     }
 }

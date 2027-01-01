@@ -1,0 +1,102 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// O relatorio de contatos em PDF: monta a pagina em HTML, e o `bloodpdf` a transforma no arquivo. Ele nao le' disco nem
+/// rede: as fontes chegam prontas, lidas ao abrir o programa.
+namespace mockcf
+
+pub struct Fontes { priv normal: Vec<u8>, priv negrito: Vec<u8> }
+
+pub fn Fontes.ler(pasta: str) -> Fontes needs { std.sys.Fs } fails { std.sys.IoError } {
+    Fontes {
+        normal: std.sys.Fs.read(std.path.join(pasta, "Roboto-Regular.ttf"))?,
+        negrito: std.sys.Fs.read(std.path.join(pasta, "Roboto-Bold.ttf"))?,
+    }
+}
+
+@derive(sql.Row)
+priv struct DoRelatorio { nome: str, telefone: str, cidade: str, uf: str, ativo: bool, categoria_id: Option<i64>, categoria: Option<str> }
+
+priv struct GrupoDoRelatorio { id: Option<i64>, nome: str, contatos: i64, linhas: str }
+
+/// A mesma folha do programa em Rust: A4, margem de 15 mm, e as colunas com a mesma parte da largura.
+pub const ESTILO: str = "@page { size: A4; margin: 15mm; @bottom-right { content: \"Página \" counter(page) \" de \" counter(pages); font-family: Roboto; font-size: 8pt } } body { font-family: Roboto; font-size: 9pt; margin: 0 } h1 { font-size: 16pt; margin: 0 0 6pt } p { margin: 0 0 2pt; overflow-wrap: anywhere } h2 { font-size: 12pt; margin: 12pt 0 4pt; break-after: avoid } table { width: 100%; border-collapse: collapse; table-layout: fixed } th, td { border-bottom: 0.75pt solid #ccc; padding: 2pt 4pt; text-align: left; vertical-align: top; overflow-wrap: anywhere } th { background: #e8eef7 }"
+
+/// O que a pessoa digitou e' texto, nunca marca da pagina.
+pub fn em_html(s: str) -> str {
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+}
+
+pub fn formatar_telefone(digitos: str) -> str {
+    let n = digitos.len()
+    if n != 10 && n != 11 { return digitos.clone() }
+    "(${digitos[0..2]}) ${digitos[2..n - 4]}-${digitos[n - 4..n]}"
+}
+
+/// Quem recebe o papel sabe que nao e' o cadastro inteiro.
+priv fn filtro_escrito(f: ContatoFiltro, categoria: Option<str>) -> str {
+    let partes: Vec<str> = []
+    let q = limpar(f.q)
+    // a mesma pergunta do filtro: um acento solto nao procura nada
+    if !chave_busca(f.q).is_empty() { partes.push("busca \"$q\"") }
+    if categoria is .Some(nome) { partes.push("categoria $nome") }
+    if f.so_ativos { partes.push("só ativos") }
+    if partes.is_empty() { "" } else { "Filtro: ${std.text.join(partes, ", ")}" }
+}
+
+priv fn paragrafo(s: str) -> str { "<p>${em_html(s)}</p>" }
+
+/// A pagina em HTML. Todos os contatos do filtro, sem limite: relatorio cortado calado parece inteiro.
+pub fn pagina_do_relatorio(f: ContatoFiltro) -> str needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    let agora = agora_local("%d/%m/%Y %H:%M")?
+    let onde = onde_contato(f)
+    // tudo na mesma transacao: o total, as linhas e o nome da categoria sao do mesmo instante
+    let (empresa, com_mascara, categoria, lidos) = sql.tx { mut tx =>
+        let empresa = valor_na(tx, "empresa_nome")?
+        let com_mascara = valor_na(tx, "mascara_telefone")? == "sim"
+        let categoria: Option<str> = if f.categoria_id is .Some(id) {
+            .Some(tx.scalar_opt<str>(sql"SELECT nome FROM categorias WHERE id = $id")? ?? "nº $id")
+        } else { .None }
+        let lidos = tx.query_as<DoRelatorio>(sql"SELECT c.nome, c.telefone, c.cidade, c.uf, c.ativo, c.categoria_id, g.nome AS categoria FROM contatos c LEFT JOIN categorias g ON g.id = c.categoria_id $onde ORDER BY g.id IS NULL, g.nome_busca, c.nome_busca, c.id")?
+        (empresa, com_mascara, categoria, lidos)
+    }?
+    let grupos: Vec<GrupoDoRelatorio> = []
+    for c in lidos {
+        if grupos.is_empty() || grupos[grupos.len() - 1].id != c.categoria_id {
+            grupos.push(GrupoDoRelatorio { id: c.categoria_id, nome: (c.categoria ?? "Sem categoria").clone(), contatos: 0, linhas: "" })
+        }
+        let i = grupos.len() - 1
+        let fim = if c.ativo { "" } else { " (desativado)" }
+        let telefone = if com_mascara { formatar_telefone(c.telefone) } else { c.telefone.clone() }
+        grupos[i].contatos += 1
+        grupos[i].linhas.push("<tr><td>${em_html(c.nome)}$fim</td><td>$telefone</td><td>${em_html(c.cidade)}</td><td>${c.uf}</td></tr>")
+    }
+    let total = if lidos.len() == 1 { "1 contato" } else { "${lidos.len()} contatos" }
+    let filtro = filtro_escrito(f, categoria)
+    let html = "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>Relatório de contatos</title><style>$ESTILO</style></head><body><h1>Relatório de contatos</h1>"
+    html.push(paragrafo("$empresa · $agora"))
+    if !filtro.is_empty() { html.push(paragrafo(filtro)) }
+    html.push(paragrafo("Total: $total"))
+    if grupos.is_empty() { html.push("<p style=\"margin-top: 12pt\">Nenhum contato neste filtro.</p>") }
+    for g in grupos {
+        html.push("<h2>${em_html(g.nome)} (${g.contatos})</h2><table><colgroup><col style=\"width: 50%\"><col style=\"width: 18%\"><col style=\"width: 26%\"><col style=\"width: 6%\"></colgroup><thead><tr><th>Nome</th><th>Telefone</th><th>Cidade</th><th>UF</th></tr></thead><tbody>")
+        html.push(g.linhas)
+        html.push("</tbody></table>")
+    }
+    html.push("</body></html>")
+    html
+}
+
+/// O arquivo e os avisos do gerador, que vao para o registro.
+pub fn em_pdf(html: str, fontes: Fontes) -> (Vec<u8>, Vec<str>) {
+    let opcoes = bloodpdf.RenderOptions.default()
+    opcoes.title = "Relatório de contatos"
+    opcoes.lang = "pt-BR"
+    opcoes.fonts = [
+        bloodpdf.FontInput { family: "Roboto", weight: 400, style: .Normal, data: fontes.normal.clone() },
+        bloodpdf.FontInput { family: "Roboto", weight: 700, style: .Normal, data: fontes.negrito.clone() },
+    ]
+    let r = bloodpdf.render_html_to_pdf(html, opcoes)
+    (r.pdf_bytes.clone(), r.warnings.clone())
+}

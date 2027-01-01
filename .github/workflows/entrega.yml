@@ -74,6 +74,7 @@ jobs:
           for b in aws-lc-sys aws-lc-rs rcgen; do anexar "$b" "$(pasta "$b")/LICENSE"; done >> TERCEIROS.txt
           anexar "windows-sys e windows-link" "$(pasta windows-sys)/license-mit" >> TERCEIROS.txt
           for b in vue vue-router quasar @quasar/extras; do anexar "$b (tela)" "web/node_modules/$b/LICENSE"; done >> TERCEIROS.txt
+          anexar "Roboto (relatorio em PDF), Copyright (c) Google LLC" fontes/LICENCA-Roboto.txt >> TERCEIROS.txt
           grep -q 'Copyright Amazon.com' TERCEIROS.txt
           grep -q 'Microsoft Corporation' TERCEIROS.txt
           grep -q '  - axum ' TERCEIROS.txt

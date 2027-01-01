@@ -8,6 +8,7 @@ pub mod api;
 mod borda;
 mod erro;
 pub mod janela;
+mod relatorio;
 mod tela;
 pub mod tls;
 

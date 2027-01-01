@@ -912,6 +912,72 @@
         }
       }
     },
+    "/api/v1/relatorios/contatos": {
+      "get": {
+        "summary": "O relatorio de contatos em PDF, com o filtro da lista: agrupado por categoria, sem limite de linhas",
+        "operationId": "relatorio_contatos",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoria_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "so_ativos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "So' para a descricao: o corpo e' o arquivo."
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Recusado: o pedido nao serve, ou o registro mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Falhou: o motivo esta' no registro do servidor, pelo `id`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/resumo": {
       "get": {
         "summary": "Os numeros da tela inicial",
@@ -998,6 +1064,7 @@
           "vazio",
           "busca",
           "campo_ativo",
+          "relatorio",
           "filtros",
           "campos"
         ],
@@ -1029,6 +1096,10 @@
           "novo": {
             "type": "string",
             "description": "O rotulo da criacao, ja' no genero certo."
+          },
+          "relatorio": {
+            "type": "boolean",
+            "description": "Ha' um relatorio em PDF deste cadastro, em `/relatorios/{nome}`, com o filtro da lista."
           },
           "rotulo": {
             "type": "string"
