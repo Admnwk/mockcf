@@ -39,6 +39,22 @@ pub struct Cronometrada {
     pub soma: u64,
 }
 
+impl Cronometrada {
+    /// Nanossegundos de cada chamada.
+    #[must_use]
+    #[allow(clippy::cast_precision_loss)]
+    pub fn cada(&self) -> f64 {
+        self.nanos as f64 / self.chamadas as f64
+    }
+
+    /// A conta foi feita em todas as voltas? Se o compilador a fizesse uma vez so' e multiplicasse, com `curta`, que teve um
+    /// decimo das voltas, cada chamada sairia 10 vezes mais cara que aqui.
+    #[must_use]
+    pub fn fez_todas(&self, curta: &Self) -> bool {
+        self.cada() * 3.0 > curta.cada()
+    }
+}
+
 impl Cronometro {
     pub fn rodar(&self, casos: &Path, voltas: u32) -> Result<Vec<Cronometrada>, Falha> {
         let mut comando = Command::new(&self.exe);
@@ -137,6 +153,18 @@ mod testes {
         for regra in ["uf", "nome", "limpar"] {
             assert!(lidos(&casos, regra).is_err(), "{regra}");
         }
+    }
+
+    #[test]
+    fn conta_feita_uma_vez_so_se_descobre() {
+        let com = |chamadas, nanos| Cronometrada {
+            regra: "recortar".to_owned(),
+            chamadas,
+            nanos,
+            soma: 1,
+        };
+        assert!(com(1_000, 1_000).fez_todas(&com(100, 130)));
+        assert!(!com(1_000, 100).fez_todas(&com(100, 100)));
     }
 
     #[test]

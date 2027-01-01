@@ -207,6 +207,18 @@ impl<'a> Medidor<'a> {
                 somas.insert(c.regra, (c.chamadas, c.soma));
             }
         }
+        for p in programas {
+            let curtas = p.rodar(casos, (self.medidas.voltas / 10).max(1))?;
+            let longas = p.rodar(casos, self.medidas.voltas)?;
+            for (curta, longa) in curtas.iter().zip(&longas) {
+                if !longa.fez_todas(curta) {
+                    self.anular(
+                        &format!("{titulo} {}", longa.regra),
+                        &format!("em {}, o tempo nao cresce com as voltas", p.nome),
+                    );
+                }
+            }
+        }
         for rodada in 1..=self.medidas.rodadas {
             let mut ordem: Vec<&Cronometro> = programas.iter().collect();
             if rodada % 2 == 0 {
@@ -216,7 +228,7 @@ impl<'a> Medidor<'a> {
                 for c in p.rodar(casos, self.medidas.voltas)? {
                     let teste = format!("{titulo} {}", c.regra);
                     let desta = (c.chamadas, c.soma);
-                    let primeira = *somas.entry(c.regra).or_insert(desta);
+                    let primeira = *somas.entry(c.regra.clone()).or_insert(desta);
                     if primeira != desta {
                         self.anular(
                             &teste,
@@ -227,8 +239,7 @@ impl<'a> Medidor<'a> {
                         );
                         continue;
                     }
-                    #[allow(clippy::cast_precision_loss)]
-                    let cada = c.nanos as f64 / c.chamadas as f64;
+                    let cada = c.cada();
                     self.anotar(&teste, "cada chamada (ns)", &p.nome, rodada, cada, 0);
                 }
             }

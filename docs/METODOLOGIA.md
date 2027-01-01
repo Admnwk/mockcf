@@ -46,7 +46,8 @@ SQLite escrito em Blood. Uma diferença que só aparece na terceira camada é do
 
 As **regras puras** rodam em dois programas à parte, `medida/src/regras.rs` e `blood/medida/main.blood`, com os casos de
 `contrato/regras.json`: 200 mil voltas por rodada. A soma do que cada regra devolveu tem de ser igual nos dois, senão ela sai como
-"anulada". O **HTTP sem banco** é medido com uma pessoa e com 15 sem pausa. O **cadastro completo**:
+"anulada". Cada programa roda também com um décimo das voltas: a regra cujo tempo não cresce com elas foi calculada uma vez só pelo
+compilador, e sai como "anulada". O **HTTP sem banco** é medido com uma pessoa e com 15 sem pausa. O **cadastro completo**:
 
 1. **Leitura, uma pessoa**, com 1 mil e com 50 mil contatos no banco: primeira página, última página, busca por nome, por telefone e
    sem resultado, uma ficha, os vizinhos dela e o resumo.
@@ -88,7 +89,8 @@ estoura é erro e instruções de 128 bits, nos dois. Nenhum passa por um otimiz
 * **O relógio** é o do navegador, e fica fora do módulo: ele marca antes e depois de uma chamada só, que faz todas as voltas.
 * **Aquecimento:** um segundo por regra. O navegador começa com uma versão rápida de montar e troca pela boa enquanto o código roda.
 * **Cada rodada abre um navegador novo**, sem nada guardado do anterior, intercalado como nos outros testes.
-* **A soma** do que cada regra devolveu tem de ser a do programa em Rust fora do navegador. Se não for, a regra sai como "anulada".
+* **A soma** do que cada regra devolveu tem de ser a do programa em Rust fora do navegador, e o tempo tem de crescer com as voltas. Se
+  não, a regra sai como "anulada".
 
 **O que não é igual:** a tabela de acentos, que no Rust vem de uma biblioteca, com formas do Unicode que o cadastro não usa, e no Blood é
 nossa, só com as que usa; e quem reparte a memória, que é o de cada linguagem. As duas coisas pesam no tamanho.
