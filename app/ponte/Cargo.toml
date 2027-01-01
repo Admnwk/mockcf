@@ -42,6 +42,9 @@ todo = "deny"
 unimplemented = "deny"
 unwrap_used = "deny"
 
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.dev.package."*"]
 debug = false
 
