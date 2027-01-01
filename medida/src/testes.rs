@@ -28,7 +28,6 @@ const PAGINA: usize = 20;
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Medidas {
     /// Tudo mais curto: para ver se funciona, e nao para publicar.
-    #[serde(default)]
     pub ensaio: bool,
     pub rodadas: u32,
     /// Pedidos de aquecimento, que nao contam.

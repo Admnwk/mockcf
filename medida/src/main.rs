@@ -194,9 +194,6 @@ fn medir(m: Medir) -> Result<(), Falha> {
         .map(Executavel::de)
         .collect::<Result<_, _>>()?;
     let ambiente = Ambiente::daqui(pasta.path())?;
-    // reservado antes de medir: dado bruto nunca se troca, e caminho ruim se descobre agora, e nao horas depois
-    let mut saida = File::create_new(&m.saida)
-        .map_err(|e| Falha::Resposta(format!("nao da' para criar {}: {e}", m.saida.display())))?;
     let mut grupos = if m.grupos.is_empty() {
         vec![
             Grupo::Regras,
@@ -208,6 +205,13 @@ fn medir(m: Medir) -> Result<(), Falha> {
     } else {
         m.grupos.clone()
     };
+    // opcao que falta se descobre antes de criar o arquivo, para o mesmo comando, corrigido, servir
+    if grupos.contains(&Grupo::Regras) {
+        das_regras(&m)?;
+    }
+    // reservado antes de medir: dado bruto nunca se troca, e caminho ruim se descobre agora, e nao horas depois
+    let mut saida = File::create_new(&m.saida)
+        .map_err(|e| Falha::Resposta(format!("nao da' para criar {}: {e}", m.saida.display())))?;
     sem_repetir(&mut grupos);
     let mut medidor = Medidor::novo(&programas, medidas, pasta.path());
     let feito = rodar_grupos(&mut medidor, &m, &grupos);
@@ -235,16 +239,21 @@ fn sem_repetir<T: PartialEq + Copy>(lista: &mut Vec<T>) {
     });
 }
 
+fn das_regras(m: &Medir) -> Result<(&Path, &Path), Falha> {
+    match (&m.regras_blood, &m.casos) {
+        (Some(blood), Some(casos)) => Ok((blood, casos)),
+        _ => Err(Falha::Resposta(
+            "as regras pedem --regras-blood e --casos".to_owned(),
+        )),
+    }
+}
+
 fn rodar_grupos(medidor: &mut Medidor<'_>, m: &Medir, grupos: &[Grupo]) -> Result<(), Falha> {
     let maior = m.contatos.iter().copied().max().unwrap_or(50_000);
     for grupo in grupos.iter().copied() {
         match grupo {
             Grupo::Regras => {
-                let (Some(blood), Some(casos)) = (&m.regras_blood, &m.casos) else {
-                    return Err(Falha::Resposta(
-                        "as regras pedem --regras-blood e --casos".to_owned(),
-                    ));
-                };
+                let (blood, casos) = das_regras(m)?;
                 medidor.regras(&cronometros(blood)?, casos)?;
             }
             Grupo::Leitura => {
