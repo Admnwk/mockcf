@@ -1,0 +1,131 @@
+# Como o benchmark é feito
+
+Este documento foi escrito **antes da primeira medida**, e o histórico do repositório mostra isso. Regra que mudar depois fica
+anotada no fim, com a data e o motivo.
+
+## A pergunta
+
+O mesmo cadastro existe em Rust e em Blood, com o mesmo contrato e a mesma tela. Para quem usa, qual responde mais rápido, qual
+aguenta mais gente e qual gasta menos?
+
+**O que o resultado não prova:** que uma linguagem é mais rápida que a outra em geral. Aqui se medem dois programas inteiros, com
+as bibliotecas que cada um usa. Blood é pré-alfa e muda quase todo dia: o número vale para a versão escrita ao lado dele.
+
+## Três camadas
+
+| camada | o que mede | o que fica de fora |
+|---|---|---|
+| Regras puras | limpar texto, juntar acentos, validar telefone e CEP, contar páginas | rede e banco |
+| HTTP sem banco | `/saude` e `/dicionario` | banco |
+| Cadastro completo | listar, buscar, abrir, criar, alterar, resumo | nada |
+
+A separação existe porque o banco não é o mesmo programa: o servidor em Rust usa o SQLite oficial, escrito em C, e o de Blood usa um
+SQLite escrito em Blood. Uma diferença que só aparece na terceira camada é do banco ou do acesso a ele, não da linguagem.
+
+## O que é igual
+
+* **O trabalho:** as mesmas rotas, os mesmos pedidos, na mesma ordem. Os dois passam nos mesmos cenários do contrato antes de medir.
+* **Os dados:** os mesmos contatos inventados, gerados com a mesma semente, nos dois bancos.
+* **A garantia de gravação:** os dois esperam o disco confirmar cada gravação (`synchronous = FULL`, com WAL).
+* **A otimização:** nível 3 e LTO "thin" nos dois. Conta de inteiro que estoura é erro nos dois, e não uma volta calada.
+* **O processador-alvo:** `x86-64-v3` nos dois. É o padrão do Blood; o do Rust é mais conservador, e compará-los sem igualar daria
+  vantagem ao Blood.
+* **A máquina e a hora:** os dois rodam no mesmo computador, intercalados.
+
+## O que não é igual, e para que lado pesa
+
+* **Núcleos.** O servidor em Rust reparte os pedidos entre todos os núcleos; o de Blood atende num laço só. Por isso todo teste com
+  várias pessoas sai de dois jeitos: com a máquina inteira e com **um núcleo para cada servidor**. Sai também o tempo de
+  processador por pedido, que não depende de quantos núcleos havia.
+* **Conexões de leitura.** O Rust lê o banco com 4 conexões. A biblioteca do Blood aceita várias no Linux, mas não no Windows, onde
+  usa uma só.
+* **Funções.** O servidor em Rust guarda registro em arquivo, e o de Blood não. Os dois são medidos como vêm.
+
+## O que se mede
+
+Com 1 mil e com 50 mil contatos no banco:
+
+1. **Leitura, uma pessoa:** primeira página, última página, busca por nome, por telefone e sem resultado, uma ficha, os vizinhos dela
+   e o resumo.
+2. **Entrada:** criar um contato por vez; 8 pessoas criando juntas; alterar um contato; e o tempo total para entrar com 10 mil contatos
+   pela API.
+3. **Uso real:** 1, 5, 15 e 50 pessoas ao mesmo tempo, com 9 leituras para cada gravação e uma pausa de 200 ms entre um pedido e
+   o seguinte de cada pessoa.
+4. **No limite:** as mesmas pessoas sem pausa, para achar quantos pedidos por segundo cada servidor entrega.
+5. **Consumo:** memória parado, no pico e um minuto depois da carga; tempo de processador; tamanho do banco; tempo entre abrir o
+   programa e a primeira resposta.
+
+Cada leitura é pedida 300 vezes por rodada, ou durante 5 segundos, o que vier primeiro, depois de um aquecimento de 30 pedidos que
+não conta. Cada teste com várias pessoas dura 10 segundos, depois de 2 de aquecimento.
+
+Cada pessoa só pede de novo depois de receber a resposta, como numa tela. Este método não mostra o que aconteceria se os pedidos
+chegassem num ritmo fixo, sem esperar o servidor.
+
+## Como se conta
+
+* **p50, p95 e p99:** o tempo que metade, 95% e 99% dos pedidos não passou. O valor é o do pedido nessa posição, sem média entre dois.
+  Rodada com menos de 100 pedidos não tem p99.
+* **Rodadas:** 10 de cada, na ordem Rust, Blood, Blood, Rust, e assim por diante. O número publicado é a mediana das 10, com a menor e
+  a maior ao lado.
+* **Todas as rodadas contam.** Nenhuma se descarta por ser lenta.
+* **Resposta errada anula.** O medidor confere o status de toda resposta e, nas leituras, o total e a lista de contatos. Se os dois
+  servidores não deram a mesma coisa, aquele teste sai como "anulado", com o motivo, e não como tempo.
+
+## Quando há vencedor
+
+As duas condições juntas:
+
+1. a diferença entre as medianas passa de **10%**;
+2. a metade central das rodadas de um (do 25º ao 75º percentil) não encosta na do outro.
+
+Fora disso é **empate**, mesmo que um número seja menor.
+
+**Prova de ruído:** em cada execução, o servidor em Rust também é medido contra uma cópia dele mesmo. Se dali sair um vencedor, a
+máquina estava instável, e nenhum resultado daquele teste vale.
+
+## Onde
+
+O número oficial sai do GitHub Actions, em Windows e em Linux, por um fluxo disparado à mão. São máquinas virtuais compartilhadas, e o
+medidor roda na mesma máquina que o servidor: os tempos absolutos seriam melhores num computador dedicado. A comparação continua
+válida porque os dois sofrem o mesmo, intercalados, e porque a prova de ruído barra a execução ruim.
+
+Cada execução guarda:
+
+* processador, memória, disco, sistema e número de núcleos;
+* versão dos compiladores, commit e SHA-256 dos dois servidores e do medidor;
+* o dado bruto de todas as rodadas, em JSON.
+
+O relatório traz o link da execução e os arquivos brutos ficam no repositório.
+
+## Quem confere o medidor
+
+O medidor é nosso, e por isso passa por duas provas antes de valer:
+
+* um servidor de mentira que demora 20 ms em cada resposta: o medidor tem de dizer 20 ms;
+* um dos testes também é feito com o [oha](https://github.com/hatoo/oha), ferramenta conhecida e de outra autoria. Se os dois
+  diferirem em mais de 10%, o erro é do medidor até que se prove o contrário.
+
+## Versões
+
+Tudo na última versão publicada no dia do corte, que vai no relatório. O que não pôde subir, e por quê:
+
+| o que | fica em | por quê |
+|---|---|---|
+| TypeScript | 5.9 | o gerador de tipos da API só aceita a linha 5 |
+| sass-embedded | 1 | o Vite 8 só aceita a linha 1 |
+| openapi-typescript | 7.13 | é a última; foi encerrado pelos autores |
+| @types/node | 24 | acompanha o Node 24, que é o do CI |
+
+Nenhum deles entra nos servidores: servem para montar a tela, que é a mesma nos dois.
+
+Biblioteca do Rust ou da tela publicada há menos de 3 dias também espera: é a defesa contra pacote sequestrado, que costuma ser
+retirado em horas. O relatório diz quais esperaram.
+
+## Não concorda?
+
+Abra uma issue com a sua execução ou com a mudança que você faria. Ajuste que melhore qualquer um dos lados, sem mudar o contrato, é
+aceito e medido de novo.
+
+## Mudanças nesta página
+
+Nenhuma até agora.
