@@ -165,11 +165,13 @@ fn processo_usa(numero: &str, perfil: &Path) -> bool {
         Ok(l) => l,
         Err(e) => return e.kind() != io::ErrorKind::NotFound,
     };
-    let este = std::fs::canonicalize(perfil).ok();
+    let Ok(este) = std::fs::canonicalize(perfil) else {
+        return true;
+    };
     linha
         .split(|b| *b == 0)
         .filter_map(|a| a.strip_prefix(PERFIL.as_bytes()))
-        .any(|p| std::fs::canonicalize(std::ffi::OsStr::from_bytes(p)).ok() == este)
+        .any(|p| std::fs::canonicalize(std::ffi::OsStr::from_bytes(p)).is_ok_and(|p| p == este))
 }
 
 /// A janela aberta, com o perfil reservado para ela.
