@@ -118,7 +118,8 @@ fn quantos(n: usize) -> String {
 fn filtro_escrito(f: &Filtro, categoria: Option<&str>) -> Option<String> {
     let q = texto::limpar(&f.q);
     let mut partes = Vec::new();
-    if !q.is_empty() {
+    // a mesma pergunta do filtro: um acento solto nao procura nada
+    if !texto::chave_busca(&f.q).is_empty() {
         partes.push(format!("busca \"{q}\""));
     }
     if let Some(nome) = categoria {

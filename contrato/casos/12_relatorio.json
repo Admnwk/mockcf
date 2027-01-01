@@ -150,6 +150,21 @@
       }
     },
     {
+      "faz": "busca que o filtro ignora nao se anuncia: um acento solto",
+      "pede": "GET /relatorios/contatos?q=%CC%81",
+      "status": 200,
+      "confere": {
+        "/tudo": {
+          "$em_ordem": [
+            "Total: 45 contatos"
+          ],
+          "$nenhum": [
+            "Filtro:"
+          ]
+        }
+      }
+    },
+    {
       "faz": "o filtro da lista vale aqui, com a mascara do telefone",
       "pede": "GET /relatorios/contatos?q=ursula",
       "status": 200,

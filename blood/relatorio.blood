@@ -38,7 +38,8 @@ pub fn formatar_telefone(digitos: str) -> str {
 priv fn filtro_escrito(f: ContatoFiltro, categoria: Option<str>) -> str {
     let partes: Vec<str> = []
     let q = limpar(f.q)
-    if !q.is_empty() { partes.push("busca \"$q\"") }
+    // a mesma pergunta do filtro: um acento solto nao procura nada
+    if !chave_busca(f.q).is_empty() { partes.push("busca \"$q\"") }
     if categoria is .Some(nome) { partes.push("categoria $nome") }
     if f.so_ativos { partes.push("só ativos") }
     if partes.is_empty() { "" } else { "Filtro: ${std.text.join(partes, ", ")}" }
