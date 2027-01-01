@@ -34,14 +34,19 @@ SQLite escrito em Blood. Uma diferença que só aparece na terceira camada é do
 
 ## O que não é igual, e para que lado pesa
 
-* **Núcleos.** O servidor em Rust reparte os pedidos entre todos os núcleos; o de Blood atende num laço só. Por isso todo teste com
+* **Núcleos.** O servidor em Rust reparte os pedidos entre todos os núcleos; o de Blood atende num laço só, que é o padrão da
+  biblioteca HTTP dele. Ela também sabe passar trabalho para outras linhas de execução, e o mockcf não usa isso. Por isso o teste com
   várias pessoas sai de dois jeitos: com a máquina inteira e com **um núcleo para cada servidor**. Sai também o tempo de
   processador por pedido, que não depende de quantos núcleos havia.
-* **Conexões de leitura.** O Rust lê o banco com 4 conexões. A biblioteca do Blood aceita várias no Linux, mas não no Windows, onde
-  usa uma só.
+* **Conexões de leitura.** O Rust lê o banco com 4 conexões, e o Blood, com uma só. A biblioteca do Blood aceita várias no Linux, mas
+  com um laço só elas não teriam quem as usasse ao mesmo tempo.
 * **Funções.** O servidor em Rust guarda registro em arquivo, e o de Blood não. Os dois são medidos como vêm.
 
 ## O que se mede
+
+As **regras puras** rodam em dois programas à parte, `medida/src/regras.rs` e `blood/medida/main.blood`, com os casos de
+`contrato/regras.json`: 200 mil voltas por rodada. A soma do que cada regra devolveu tem de ser igual nos dois, senão ela sai como
+"anulada". O **HTTP sem banco** é medido com uma pessoa e com 15 sem pausa. O **cadastro completo**:
 
 1. **Leitura, uma pessoa**, com 1 mil e com 50 mil contatos no banco: primeira página, última página, busca por nome, por telefone e
    sem resultado, uma ficha, os vizinhos dela e o resumo.
@@ -53,13 +58,13 @@ O resto, só com 50 mil:
    o seguinte de cada pessoa.
 4. **No limite:** as mesmas pessoas sem pausa, para achar quantos pedidos por segundo cada servidor entrega.
 5. **Consumo:** memória parado, no pico e 10 segundos depois da carga; tempo de processador; tamanho do banco; tempo entre abrir o
-   programa e a primeira resposta.
+   programa e a primeira resposta, com folga de 5 ms.
 
 Com um núcleo só se medem 15 pessoas, com e sem pausa. Memória é a que o processo ocupa de fato, olhada de 50 em 50 ms.
 
 Cada leitura é pedida 300 vezes por rodada, ou durante 5 segundos, o que vier primeiro, depois de um aquecimento de 30 pedidos que
 não conta. Cada teste com várias pessoas dura 5 segundos, depois de 1 de aquecimento. Cada rodada abre o servidor de novo, sobre uma
-cópia do mesmo banco.
+cópia do mesmo banco, que o medidor acabou de gravar: os dois leem um arquivo que já está na memória do sistema.
 
 A cópia diária do banco, que é um parâmetro do programa, fica desligada nos dois: ela gravaria no meio da medida.
 
@@ -69,13 +74,15 @@ chegassem num ritmo fixo, sem esperar o servidor.
 ## Como se conta
 
 * **p50, p95 e p99:** o tempo que metade, 95% e 99% dos pedidos não passou. O valor é o do pedido nessa posição, sem média entre dois.
-  Rodada com menos de 100 pedidos não tem p99.
+  Rodada com menos de 20 pedidos não tem p95, e com menos de 100 não tem p99. Faltou numa rodada, o teste sai sem vencedor.
 * **Rodadas:** 10 de cada, intercaladas: Rust, Blood e a cópia do Rust; na rodada seguinte, a ordem inversa. O número publicado é a
   mediana das 10, com a menor e a maior ao lado.
 * **Todas as rodadas contam.** Nenhuma se descarta por ser lenta.
 * **Resposta errada anula.** Antes de cronometrar, o medidor pede cada leitura aos dois servidores e compara as respostas campo a campo.
-  Durante a medida, cada resposta tem de ser igual, byte a byte, à primeira do mesmo servidor; nos testes que gravam ou misturam
-  pedidos, confere o status. O que não bate sai como "anulado", com o motivo, e não como tempo.
+  Durante a medida, cada resposta tem de ser igual, byte a byte, à primeira do mesmo servidor; no uso
+  misturado, em que outros gravam ao mesmo tempo, confere o que não muda: a página cheia, a ficha pedida, a posição na lista. No fim,
+  relê do servidor o que ele disse que gravou. O que não bate sai como "anulado", com o motivo, e não como tempo, e leva junto a
+  memória medida naquela carga.
 
 ## Quando há vencedor
 
@@ -108,8 +115,9 @@ O relatório traz o link da execução e os arquivos brutos ficam no repositóri
 O medidor é nosso, e por isso passa por duas provas antes de valer:
 
 * um servidor de mentira que demora 20 ms em cada resposta: o medidor tem de dizer 20 ms;
-* um dos testes também é feito com o [oha](https://github.com/hatoo/oha), ferramenta conhecida e de outra autoria. Se os dois
-  diferirem em mais de 10%, o erro é do medidor até que se prove o contrário.
+* um pedido curto e um comprido também são medidos com o [oha](https://github.com/hatoo/oha), ferramenta conhecida e de outra
+  autoria. Se os dois diferirem em mais de 10%, e em mais de um décimo de milissegundo, o erro é do medidor até que se prove o
+  contrário.
 
 ## Versões
 

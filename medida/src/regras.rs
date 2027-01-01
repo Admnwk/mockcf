@@ -1,0 +1,154 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! As regras puras cronometradas, sem rede nem banco. O par em Blood e' `blood/medida/main.blood`: a mesma conta, na mesma
+//! ordem, e a soma no fim tem de ser igual.
+
+use std::hint::black_box;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+use mockcf_core::{Resultado, pagina, texto};
+use serde_json::Value;
+
+use crate::{Falha, prazo};
+
+const PRAZO: Duration = Duration::from_secs(600);
+
+/// Um dos dois programas que cronometram as regras.
+#[derive(Debug, Clone)]
+pub struct Cronometro {
+    pub nome: String,
+    pub exe: PathBuf,
+    /// Antes do arquivo de casos e do numero de voltas.
+    pub argumentos: Vec<String>,
+}
+
+/// O que um programa diz de uma regra.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cronometrada {
+    pub regra: String,
+    pub chamadas: u64,
+    pub nanos: u64,
+    /// O tamanho de tudo que a regra devolveu. Diferente entre os dois, eles nao fizeram a mesma conta.
+    pub soma: u64,
+}
+
+impl Cronometro {
+    pub fn rodar(&self, casos: &Path, voltas: u32) -> Result<Vec<Cronometrada>, Falha> {
+        let mut comando = Command::new(&self.exe);
+        comando
+            .args(&self.argumentos)
+            .arg(casos)
+            .arg(voltas.to_string());
+        let saida = prazo::rodar(&mut comando, PRAZO)?;
+        let texto = String::from_utf8_lossy(&saida.stdout);
+        let lidas: Option<Vec<_>> = texto.lines().map(ler).collect();
+        match lidas {
+            Some(l) if saida.status.success() && !l.is_empty() => Ok(l),
+            _ => Err(Falha::Resposta(format!(
+                "as regras em {} nao rodaram: {texto}{}",
+                self.nome,
+                String::from_utf8_lossy(&saida.stderr)
+            ))),
+        }
+    }
+}
+
+fn ler(linha: &str) -> Option<Cronometrada> {
+    let mut partes = linha.split(' ');
+    let regra = partes.next()?.to_owned();
+    // CALADO-OK: linha torta vira None, e `rodar` mostra a saida inteira do programa
+    let mut numero = || partes.next()?.parse().ok();
+    Some(Cronometrada {
+        regra,
+        chamadas: numero()?,
+        nanos: numero()?,
+        soma: numero()?,
+    })
+}
+
+/// Uma linha por regra: nome, chamadas, nanossegundos e soma.
+pub fn cronometrar(casos: &Path, voltas: u32) -> Result<(), Falha> {
+    let casos: Value = serde_json::from_str(&std::fs::read_to_string(casos)?)?;
+    uma(&casos, "limpar", voltas, |s| texto::limpar(s).len())?;
+    uma(&casos, "chave_busca", voltas, |s| {
+        texto::chave_busca(s).len()
+    })?;
+    uma(&casos, "nome", voltas, |s| peso(texto::nome(s, 120)))?;
+    uma(&casos, "telefone", voltas, |s| peso(texto::telefone(s)))?;
+    uma(&casos, "cep", voltas, |s| peso(texto::cep(s)))?;
+    let (contas, mut soma) = (1_000, 0);
+    let inicio = Instant::now();
+    for _ in 0..voltas {
+        for total in 0..contas {
+            soma += pagina::recortar(black_box(total), 20, total).pular;
+        }
+    }
+    let gasto = inicio.elapsed().as_nanos();
+    println!("recortar {} {gasto} {soma}", i64::from(voltas) * contas);
+    Ok(())
+}
+
+fn uma(
+    casos: &Value,
+    regra: &str,
+    voltas: u32,
+    conta: impl Fn(&str) -> usize,
+) -> Result<(), Falha> {
+    let textos = lidos(casos, regra)?;
+    let mut soma = 0;
+    let inicio = Instant::now();
+    for _ in 0..voltas {
+        for t in &textos {
+            soma += conta(black_box(t));
+        }
+    }
+    let gasto = inicio.elapsed().as_nanos();
+    println!("{regra} {} {gasto} {soma}", voltas as usize * textos.len());
+    Ok(())
+}
+
+/// Sem nenhum caso, ou com um que nao e' texto, a regra pareceria medida sem ter sido.
+fn lidos<'c>(casos: &'c Value, regra: &str) -> Result<Vec<&'c str>, Falha> {
+    casos[regra]
+        .as_array()
+        .filter(|l| !l.is_empty())
+        .and_then(|l| l.iter().map(|caso| caso[0].as_str()).collect())
+        .ok_or_else(|| Falha::Resposta(format!("os casos de \"{regra}\" faltam ou nao sao texto")))
+}
+
+/// O tamanho do texto aceito, ou o do codigo da recusa.
+fn peso(r: Resultado<String>) -> usize {
+    r.map_or_else(|e| e.codigo().len(), |s| s.len())
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn regra_sem_caso_nao_passa_por_medida() {
+        let casos =
+            serde_json::json!({"cep": [["13015-000", "13015000"]], "uf": [], "nome": [[1, "x"]]});
+        assert!(lidos(&casos, "cep").is_ok_and(|l| l == ["13015-000"]));
+        for regra in ["uf", "nome", "limpar"] {
+            assert!(lidos(&casos, regra).is_err(), "{regra}");
+        }
+    }
+
+    #[test]
+    fn le_a_linha_dos_dois_programas() {
+        let certa = Cronometrada {
+            regra: "cep".to_owned(),
+            chamadas: 80,
+            nanos: 65,
+            soma: 64,
+        };
+        assert_eq!(ler("cep 80 65 64"), Some(certa));
+        assert_eq!(ler("cep 80 65"), None);
+        assert_eq!(ler("uso: regras regras.json VOLTAS"), None);
+    }
+}

@@ -225,6 +225,15 @@ impl<'a> Prova<'a> {
     }
 
     #[track_caller]
+    fn ate_texto(&mut self, texto: &str) {
+        self.ate(texto, |w, _| {
+            gpui_kit::base::test_support::texts(w)
+                .iter()
+                .any(|t| t.text().contains(texto))
+        });
+    }
+
+    #[track_caller]
     fn ate_rotulo(&mut self, id: &'static str, texto: &str) {
         self.ate(&format!("{id} = {texto}"), |w, _| {
             w.try_find(id)
@@ -510,11 +519,9 @@ fn dado_invalido_e_recusado_no_campo(cx: &mut TestAppContext) {
     p.ate("a ficha", |w, _| w.try_find("nome").is_some());
     p.digitar("nome", "Z");
     p.clicar("salvar");
-    p.ate("a recusa", |w, _| w.find("nome").focused() == Some(true));
-    assert!(
-        p.textos()
-            .contains("O nome precisa ter pelo menos 2 letras.")
-    );
+    // pelo texto: o cursor ja' estava no nome antes da recusa
+    p.ate_texto("O nome precisa ter pelo menos 2 letras.");
+    assert!(p.com(|w, _| w.find("nome").focused() == Some(true)));
     p.digitar("nome", "Zz Um");
     assert!(!p.textos().contains("pelo menos 2 letras"));
     for (campo, ruim, recado) in [
@@ -529,13 +536,7 @@ fn dado_invalido_e_recusado_no_campo(cx: &mut TestAppContext) {
         p.ate("o foco no campo recusado", |w, _| {
             w.find(campo).focused() == Some(true)
         });
-        let inicio = Instant::now();
-        while !p.textos().contains(recado) {
-            assert!(
-                inicio.elapsed() < Duration::from_secs(10),
-                "sem recado: {recado}"
-            );
-        }
+        p.ate_texto(recado);
         p.digitar(campo, "");
     }
     // o que passa do limite fica inteiro, com o aviso, e nao se grava cortado
@@ -543,10 +544,7 @@ fn dado_invalido_e_recusado_no_campo(cx: &mut TestAppContext) {
     assert_eq!(p.valor("cidade").chars().count(), 121);
     assert!(p.textos().contains("até 120 letras, e aqui há 121"));
     p.tecla("ctrl-s");
-    let inicio = Instant::now();
-    while !p.textos().contains("Este campo pode ter até 120 letras.") {
-        assert!(inicio.elapsed() < Duration::from_secs(10), "sem a recusa");
-    }
+    p.ate_texto("Este campo pode ter até 120 letras.");
     assert!(p.procurar("zz um").is_empty());
     // o espaco que veio na colagem sai ao deixar o campo
     p.digitar("cidade", "");
@@ -851,16 +849,7 @@ fn categoria_nao_repete_nem_some_em_uso(cx: &mut TestAppContext) {
     p.ate("a ficha", |w, _| w.try_find("nome").is_some());
     p.digitar("nome", &em_uso.to_uppercase());
     p.tecla("ctrl-s");
-    let inicio = Instant::now();
-    while !p
-        .textos()
-        .contains("Já existe uma categoria com esse nome.")
-    {
-        assert!(
-            inicio.elapsed() < Duration::from_secs(10),
-            "aceitou repetida"
-        );
-    }
+    p.ate_texto("Já existe uma categoria com esse nome.");
     p.digitar("nome", "");
     p.tecla("escape");
     p.ate("a lista", |w, _| w.try_find(("linha", 0usize)).is_some());
@@ -971,14 +960,7 @@ fn os_parametros_mudam_a_janela(cx: &mut TestAppContext) {
         .block_on(parametro::gravar(&p.banco, &[nome]))
         .unwrap();
     p.tecla("f5");
-    let inicio = Instant::now();
-    while !p.textos().contains("Zz Outra") {
-        assert!(
-            inicio.elapsed() < Duration::from_secs(10),
-            "o nome novo nao chegou"
-        );
-        std::thread::sleep(Duration::from_millis(5));
-    }
+    p.ate_texto("Zz Outra");
     assert!(p.com(|_, cx| tema(cx).escuro));
 }
 
@@ -994,16 +976,7 @@ fn o_cep_preenche_o_endereco(cx: &mut TestAppContext) {
     assert_eq!(p.valor("uf"), "SP");
     assert_ne!(p.valor("logradouro"), "");
     p.digitar("cep", "99999999");
-    let inicio = Instant::now();
-    while !p
-        .textos()
-        .contains("CEP não encontrado na tabela de exemplo.")
-    {
-        assert!(
-            inicio.elapsed() < Duration::from_secs(10),
-            "sem aviso do CEP"
-        );
-    }
+    p.ate_texto("CEP não encontrado na tabela de exemplo.");
     // nao inventa nem apaga
     assert_eq!(p.valor("cidade"), "Campinas");
 }

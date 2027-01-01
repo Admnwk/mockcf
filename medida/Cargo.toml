@@ -1,0 +1,45 @@
+# Workspace proprio: o medidor pede um Rust mais novo que o servidor, e quem compila o servidor nao precisa dele.
+[workspace]
+resolver = "3"
+
+[package]
+name = "mockcf-medida"
+description = "Mede duas implementacoes do mockcf, intercaladas, e diz quando ha' vencedor."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MPL-2.0"
+authors = ["Os autores do mockcf"]
+repository = "https://github.com/Admnwk/mockcf"
+publish = false
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+mockcf-core = { path = "../crates/core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk"] }
+tempfile = "3"
+thiserror = "2.0.21"
+tokio = { version = "1.54", features = ["rt"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+overflow-checks = true
+lto = "thin"
