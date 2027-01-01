@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "./mundo";
 
 test.describe("páginas", () => {
@@ -118,6 +119,41 @@ test.describe("busca", () => {
     // o Quasar soma os recados iguais num só, com a conta ao lado
     await expect(tela.pg.locator(".q-notification__badge")).toHaveCount(0);
     await expect(tela.recado("do filtro")).toHaveCount(1);
+  });
+});
+
+test.describe("relatório", () => {
+  test("baixa o PDF do filtro, com o texto que a lista ainda não mostra", async ({ tela }) => {
+    await tela.ir("/contatos");
+    await tela.pg.getByRole("switch", { name: "Só ativos" }).click();
+    await expect(tela.pg).toHaveURL(/so_ativos=true/);
+    const pedido = tela.pg.waitForRequest("**/api/v1/relatorios/contatos?**");
+    const arquivo = tela.pg.waitForEvent("download");
+    await tela.busca.fill("zeca");
+    await tela.botao("Relatório").click();
+    const consulta = new URL((await pedido).url()).searchParams;
+    expect(Object.fromEntries(consulta)).toEqual({ q: "zeca", so_ativos: "true" });
+    const baixado = await arquivo;
+    expect(baixado.suggestedFilename()).toBe("contatos.pdf");
+    const inicio = readFileSync(await baixado.path()).subarray(0, 5).toString();
+    expect(inicio).toBe("%PDF-");
+    await expect(tela.recado("Relatório pronto")).toBeVisible();
+  });
+
+  test("o que falha se diz, e dá para tentar de novo", async ({ tela }) => {
+    await tela.ir("/contatos");
+    await tela.pg.context().setOffline(true);
+    await tela.botao("Relatório").click();
+    await expect(tela.recado("O relatório não saiu. Sem resposta do programa")).toBeVisible();
+    await tela.pg.context().setOffline(false);
+    const arquivo = tela.pg.waitForEvent("download");
+    await tela.botao("Relatório").click();
+    await arquivo;
+  });
+
+  test("só os contatos têm relatório", async ({ tela }) => {
+    await tela.ir("/categorias");
+    await expect(tela.botao("Relatório")).toHaveCount(0);
   });
 });
 

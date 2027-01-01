@@ -28,6 +28,8 @@ const cobertura = {
   '10_quem_chama.json':
       'não se aplica: sem HTTP, nenhum outro programa alcança o aplicativo',
   '11_descricao.json': 'a tela tem todo campo do dicionário',
+  '12_relatorio.json':
+      'não se aplica: o relatório é dos servidores, o aplicativo ainda não tem',
 };
 
 String contatoNovo(String nome, {int? rev}) => jsonEncode({

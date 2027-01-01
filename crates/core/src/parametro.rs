@@ -248,10 +248,22 @@ pub async fn listar(banco: &Banco) -> Resultado<Vec<Parametro>> {
     ler_todos(&mut tx).await
 }
 
-async fn valor(banco: &Banco, chave: &str) -> Resultado<String> {
+async fn valor_em(con: &mut SqliteConnection, chave: &str) -> Resultado<String> {
     let v = verbete(chave)?;
-    let (gravado, _) = v.gravado(&mut *banco.pool().acquire().await?).await?;
+    let (gravado, _) = v.gravado(con).await?;
     Ok(v.conhecido(&gravado))
+}
+
+async fn valor(banco: &Banco, chave: &str) -> Resultado<String> {
+    valor_em(&mut *banco.pool().acquire().await?, chave).await
+}
+
+pub(crate) async fn empresa(con: &mut SqliteConnection) -> Resultado<String> {
+    valor_em(con, EMPRESA).await
+}
+
+pub(crate) async fn mascara_telefone(con: &mut SqliteConnection) -> Resultado<bool> {
+    Ok(valor_em(con, MASCARA).await? == SIM)
 }
 
 /// O valor de um parametro cujas opcoes sao todas numeros.

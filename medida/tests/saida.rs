@@ -17,7 +17,7 @@ fn medir(saida: &Path, mais: &[&str]) -> (bool, String) {
     let este = env!("CARGO_BIN_EXE_mockcf-medida");
     let r = Command::new(este)
         .args([
-            "medir", "--rust", este, "--blood", este, "--tela", "x", "--saida",
+            "medir", "--rust", este, "--blood", este, "--tela", "x", "--fontes", "x", "--saida",
         ])
         .arg(saida)
         .args(mais)

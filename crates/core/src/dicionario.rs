@@ -56,6 +56,8 @@ pub struct Cadastro {
     pub busca: &'static str,
     /// O campo de liga e desliga que o filtro "so' ativos" usa.
     pub campo_ativo: &'static str,
+    /// Ha' um relatorio em PDF deste cadastro, em `/relatorios/{nome}`, com o filtro da lista.
+    pub relatorio: bool,
     /// Os campos que filtram a lista, alem da busca.
     pub filtros: Vec<&'static str>,
     pub campos: Vec<Campo>,
@@ -104,6 +106,7 @@ pub fn cadastros() -> Vec<Cadastro> {
             vazio: "Nenhum contato ainda.",
             busca: "nome, cidade, telefone ou CEP",
             campo_ativo: "ativo",
+            relatorio: true,
             filtros: vec!["categoria_id"],
             campos: vec![
                 Campo {
@@ -160,6 +163,7 @@ pub fn cadastros() -> Vec<Cadastro> {
             vazio: "Nenhuma categoria ainda.",
             busca: "nome",
             campo_ativo: "ativa",
+            relatorio: false,
             filtros: vec![],
             campos: vec![
                 Campo {

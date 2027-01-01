@@ -71,6 +71,25 @@ A cópia diária do banco, que é um parâmetro do programa, fica desligada nos 
 Cada pessoa só pede de novo depois de receber a resposta, como numa tela. Este método não mostra o que aconteceria se os pedidos
 chegassem num ritmo fixo, sem esperar o servidor.
 
+## O relatório em PDF
+
+O botão Relatório da lista gera um PDF com todos os contatos do filtro. Mede-se o cadastro inteiro, com 1 mil e com 50 mil contatos:
+
+1. **Um relatório atrás do outro, uma pessoa:** tempo até o último byte do arquivo, processador por relatório, memória no pico e
+   tamanho do arquivo. Por rodada, um de aquecimento e depois 5 segundos, com pelo menos 3 relatórios.
+2. **Uma ficha, com um relatório saindo:** enquanto uma pessoa pede relatórios sem parar, outra abre a mesma ficha, com 50 ms entre uma e
+   outra, também por 5 segundos e pelo menos 3 vezes.
+
+**O que não é igual aqui:** a biblioteca. O servidor em Rust desenha a página direto com o [krilla](https://github.com/LaurenzV/krilla); o
+de Blood monta HTML, e o [bloodpdf](https://github.com/ilyasakin/bloodpdf) lê o HTML e o CSS e faz a página. É menos trabalho no Rust para
+a máquina e mais para quem escreve. Cada servidor usa o que lhe é natural, e o resultado compara os dois caminhos, não as linguagens.
+
+**O que tem de ser igual:** a fonte, as medidas da folha e das colunas, e o texto. Antes de cronometrar, o medidor lê os dois arquivos, sem
+contar a hora, o título das colunas e o número da página: as letras têm de ser as mesmas, e o número de cada nome e cada telefone têm de
+vir na mesma ordem, o que põe cada nome na mesma linha e com o mesmo telefone. A ordem do texto dentro do arquivo pode mudar: tabela
+comprida o bloodpdf grava por coluna, e a folha sai igual. A quantidade de páginas pode diferir em até 3%.
+Durante a medida confere que cada arquivo veio inteiro, e no fim da rodada lê o último de novo.
+
 ## Como se conta
 
 * **p50, p95 e p99:** o tempo que metade, 95% e 99% dos pedidos não passou. O valor é o do pedido nessa posição, sem média entre dois.
@@ -142,4 +161,4 @@ aceito e medido de novo.
 
 ## Mudanças nesta página
 
-Nenhuma até agora.
+* **1º de janeiro de 2027, antes de medir o relatório em PDF:** entrou a seção dele. Os outros testes não mudaram.

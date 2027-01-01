@@ -128,6 +128,7 @@ rede. Veja [SECURITY.md](SECURITY.md).
 | `crates/server` | a API em `/api/v1`, a tela embutida em `/app` e a janela |
 | `crates/contrato` | o programa que roda os casos contra qualquer implementação |
 | `web/` | a tela, em Vue e Quasar |
+| `fontes/` | a fonte do relatório em PDF, a mesma nos dois servidores |
 | `gpui/` | a janela nativa, em GPUI, num workspace separado |
 | `app/` | o aplicativo de celular, em Flutter; `app/ponte` o liga ao `crates/core` |
 | `blood/` | o servidor em Blood, uma linguagem pré-alfa |

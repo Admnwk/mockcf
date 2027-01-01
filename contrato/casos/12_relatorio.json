@@ -1,0 +1,406 @@
+{
+  "nome": "o relatorio em PDF traz todo contato do filtro",
+  "passos": [
+    {
+      "faz": "o cadastro inteiro, por categoria e por nome",
+      "pede": "GET /relatorios/contatos",
+      "status": 200,
+      "confere": {
+        "/paginas": {
+          "$minimo": 1
+        },
+        "/texto/0": {
+          "$em_ordem": [
+            "Relatório de contatos",
+            "Mock CF · ",
+            "Total: 45 contatos",
+            "Nome",
+            "Telefone",
+            "Cidade",
+            "UF"
+          ],
+          "$contem": "Página 1 de "
+        },
+        "/tudo": {
+          "$em_ordem": [
+            "Cliente (8)",
+            "Abel Jatobá",
+            "Caio Cedro",
+            "Érico Imbuia",
+            "Hilda Cajueiro",
+            "Lauro Xisto",
+            "Noel Pequizeiro",
+            "Raul Arenito",
+            "Vítor Babaçu",
+            "Colaborador (8)",
+            "Alice Peroba",
+            "Dario Granito",
+            "Flora Umbuzeiro",
+            "Ivo Mogno",
+            "Luís Feldspato",
+            "Otto Jequitibá (desativado)",
+            "Sílvia Granada",
+            "Zeca Cambuci",
+            "Fornecedor (8)",
+            "Ágata Quartzo",
+            "Célia Ametista",
+            "Fábio Ardósia",
+            "Íris Topázio",
+            "Lia Goiabeira",
+            "Olga Citrino",
+            "Rita Carnaúba",
+            "Yara Cristal (desativado)",
+            "Interessado (7)",
+            "Bento Ipê",
+            "Edu Mármore (desativado)",
+            "Glória Opala",
+            "Júlio Angico",
+            "Mário Gnaisse",
+            "Pedro Buriti",
+            "Úrsula Araucária",
+            "Outros (7)",
+            "Bia Turmalina",
+            "Elis Jabuticaba",
+            "Heitor Calcário",
+            "Kátia Turquesa",
+            "Nina Aquamarina",
+            "Quitéria Jade",
+            "Vera Obsidiana",
+            "Parceiro (7)",
+            "Artur Basalto",
+            "Dora Pitangueira",
+            "Gil Aroeira",
+            "Joana Safira (desativado)",
+            "Mara Sucupira",
+            "Paula Malaquita",
+            "Tito Pau-Ferro"
+          ],
+          "$nenhum": [
+            "Filtro:",
+            "Sem categoria"
+          ]
+        }
+      },
+      "confere_cabecalhos": {
+        "content-type": "application/pdf",
+        "content-disposition": "attachment; filename=\"contatos.pdf\""
+      }
+    },
+    {
+      "faz": "so' os ativos",
+      "pede": "GET /relatorios/contatos?so_ativos=true",
+      "status": 200,
+      "confere": {
+        "/tudo": {
+          "$em_ordem": [
+            "Filtro: só ativos",
+            "Total: 41 contatos",
+            "Cliente (8)",
+            "Abel Jatobá",
+            "Caio Cedro",
+            "Érico Imbuia",
+            "Hilda Cajueiro",
+            "Lauro Xisto",
+            "Noel Pequizeiro",
+            "Raul Arenito",
+            "Vítor Babaçu",
+            "Colaborador (7)",
+            "Alice Peroba",
+            "Dario Granito",
+            "Flora Umbuzeiro",
+            "Ivo Mogno",
+            "Luís Feldspato",
+            "Sílvia Granada",
+            "Zeca Cambuci",
+            "Fornecedor (7)",
+            "Ágata Quartzo",
+            "Célia Ametista",
+            "Fábio Ardósia",
+            "Íris Topázio",
+            "Lia Goiabeira",
+            "Olga Citrino",
+            "Rita Carnaúba",
+            "Interessado (6)",
+            "Bento Ipê",
+            "Glória Opala",
+            "Júlio Angico",
+            "Mário Gnaisse",
+            "Pedro Buriti",
+            "Úrsula Araucária",
+            "Outros (7)",
+            "Bia Turmalina",
+            "Elis Jabuticaba",
+            "Heitor Calcário",
+            "Kátia Turquesa",
+            "Nina Aquamarina",
+            "Quitéria Jade",
+            "Vera Obsidiana",
+            "Parceiro (6)",
+            "Artur Basalto",
+            "Dora Pitangueira",
+            "Gil Aroeira",
+            "Mara Sucupira",
+            "Paula Malaquita",
+            "Tito Pau-Ferro"
+          ],
+          "$nenhum": [
+            "(desativado)"
+          ]
+        }
+      }
+    },
+    {
+      "faz": "o filtro da lista vale aqui, com a mascara do telefone",
+      "pede": "GET /relatorios/contatos?q=ursula",
+      "status": 200,
+      "confere": {
+        "/paginas": 1,
+        "/tudo": {
+          "$em_ordem": [
+            "Filtro: busca \"ursula\"",
+            "Total: 1 contato",
+            "Interessado (1)",
+            "Úrsula Araucária",
+            "(41) 90000-0041",
+            "Curitiba",
+            "PR"
+          ],
+          "$nenhum": [
+            "Abel",
+            "1 contatos"
+          ]
+        },
+        "/texto/0": {
+          "$contem": "Página 1 de 1"
+        }
+      }
+    },
+    {
+      "faz": "acha a categoria",
+      "pede": "GET /categorias?q=cliente",
+      "status": 200,
+      "confere": {
+        "/total": 1
+      },
+      "guarda": {
+        "cliente": "/itens/0/id"
+      }
+    },
+    {
+      "faz": "uma categoria",
+      "pede": "GET /relatorios/contatos?categoria_id={cliente}",
+      "status": 200,
+      "confere": {
+        "/tudo": {
+          "$em_ordem": [
+            "Filtro: categoria Cliente",
+            "Total: 8 contatos",
+            "Cliente (8)",
+            "Abel Jatobá",
+            "Vítor Babaçu"
+          ],
+          "$nenhum": [
+            "Fornecedor",
+            "Ágata"
+          ]
+        }
+      }
+    },
+    {
+      "faz": "ninguem no filtro ainda e' um relatorio",
+      "pede": "GET /relatorios/contatos?q=nao-existe",
+      "status": 200,
+      "confere": {
+        "/paginas": 1,
+        "/tudo": {
+          "$em_ordem": [
+            "Total: 0 contatos",
+            "Nenhum contato neste filtro."
+          ],
+          "$nenhum": [
+            "Telefone"
+          ]
+        }
+      }
+    },
+    {
+      "faz": "cria um com sinais de HTML, um acento fora do latim basico e sem categoria",
+      "pede": "POST /contatos",
+      "corpo": {
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "Água & <i>Sal</i>",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "nome": "Zz <b>Ñandú</b> & \"Čapek\" &amp; Filhos"
+      },
+      "status": 201,
+      "guarda": {
+        "a": "/id",
+        "ra": "/rev"
+      }
+    },
+    {
+      "faz": "cria um de nome comprido, que nao cabe numa linha",
+      "pede": "POST /contatos",
+      "corpo": {
+        "telefone": "",
+        "cep": "",
+        "logradouro": "",
+        "bairro": "",
+        "cidade": "Água & <i>Sal</i>",
+        "uf": "",
+        "categoria_id": null,
+        "ativo": true,
+        "nome": "Zz Comprido Comprido Comprido Comprido Comprido Comprido Comprido Comprido Comprido Comprido Comprido Comprido Fim"
+      },
+      "status": 201,
+      "guarda": {
+        "b": "/id",
+        "rb": "/rev"
+      }
+    },
+    {
+      "faz": "o texto sai como foi digitado, e quem nao tem categoria vem no fim",
+      "pede": "GET /relatorios/contatos?q=zz",
+      "status": 200,
+      "confere": {
+        "/tudo": {
+          "$em_ordem": [
+            "Total: 2 contatos",
+            "Sem categoria (2)",
+            "Zz <b>Ñandú</b> & \"Čapek\" &amp; Filhos",
+            "Água & <i>Sal</i>",
+            "Zz",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Comprido",
+            "Fim"
+          ]
+        }
+      }
+    },
+    {
+      "faz": "no relatorio inteiro tambem",
+      "pede": "GET /relatorios/contatos",
+      "status": 200,
+      "confere": {
+        "/tudo": {
+          "$em_ordem": [
+            "Total: 47 contatos",
+            "Parceiro (7)",
+            "Sem categoria (2)",
+            "Zz Comprido"
+          ]
+        }
+      }
+    },
+    {
+      "faz": "le a mascara",
+      "pede": "GET /parametros",
+      "status": 200,
+      "confere": {
+        "/0/chave": "empresa_nome",
+        "/2/chave": "mascara_telefone"
+      },
+      "guarda": {
+        "r0": "/0/rev",
+        "r2": "/2/rev"
+      }
+    },
+    {
+      "faz": "troca a empresa e desliga a mascara",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "empresa_nome",
+          "valor": "Zz & Cia",
+          "rev": "$r0"
+        },
+        {
+          "chave": "mascara_telefone",
+          "valor": "nao",
+          "rev": "$r2"
+        }
+      ],
+      "status": 200,
+      "guarda": {
+        "r0": "/0/rev",
+        "r2": "/2/rev"
+      }
+    },
+    {
+      "faz": "o relatorio segue os parametros",
+      "pede": "GET /relatorios/contatos?q=ursula",
+      "status": 200,
+      "confere": {
+        "/tudo": {
+          "$em_ordem": [
+            "Zz & Cia · ",
+            "41900000041"
+          ],
+          "$nenhum": [
+            "(41)",
+            "Mock CF"
+          ]
+        }
+      }
+    },
+    {
+      "faz": "volta os parametros",
+      "pede": "PUT /parametros",
+      "corpo": [
+        {
+          "chave": "empresa_nome",
+          "valor": "",
+          "rev": "$r0"
+        },
+        {
+          "chave": "mascara_telefone",
+          "valor": "sim",
+          "rev": "$r2"
+        }
+      ],
+      "status": 200
+    },
+    {
+      "faz": "exclui o primeiro",
+      "pede": "DELETE /contatos/{a}?rev={ra}",
+      "status": 204
+    },
+    {
+      "faz": "exclui o segundo",
+      "pede": "DELETE /contatos/{b}?rev={rb}",
+      "status": 204
+    },
+    {
+      "faz": "filtro que nao existe e' recusado, e nao vira o cadastro inteiro",
+      "pede": "GET /relatorios/contatos?pagina=1",
+      "status": 400,
+      "confere": {
+        "/erro/codigo": "pedido_invalido"
+      }
+    },
+    {
+      "faz": "so' se le",
+      "pede": "POST /relatorios/contatos",
+      "corpo": {},
+      "status": 405,
+      "confere": {
+        "/erro/codigo": "metodo_recusado"
+      }
+    }
+  ]
+}

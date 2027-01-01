@@ -96,9 +96,14 @@ priv fn conhecido(p: Parametro, gravado: str) -> str {
 
 /// O valor em uso de um parametro do catalogo.
 pub fn valor_em_uso(chave: str) -> str needs { sql.Db } fails { sql.Error } {
+    sql.tx { mut tx => valor_na(tx, chave)? }?
+}
+
+/// O mesmo, dentro de uma transacao ja' aberta.
+pub fn valor_na(tx: sql.Tx, chave: str) -> str needs { sql.Db } fails { sql.Error } {
     let todos = catalogo()
     let .Some(i) = todos.find_index({ p => p.chave == chave }) else { fail sql.Error.NotFound }
-    conhecido(todos[i], sql"SELECT valor FROM parametros WHERE chave = $chave".scalar<str>()?)
+    conhecido(todos[i], tx.scalar<str>(sql"SELECT valor FROM parametros WHERE chave = $chave")?)
 }
 
 /// Quantas copias do dia guardar. `.None`: o valor gravado nao e' deste programa. O de fabrica nao serve aqui, porque

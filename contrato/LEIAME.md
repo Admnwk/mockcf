@@ -27,7 +27,7 @@ O executor confere em cada passo, sem o cenário pedir:
 - Todo erro (4xx e 5xx) tem o corpo `Envelope`, até o de uma rota que não existe. O `id` do erro é o mesmo do cabeçalho
   `x-request-id`, e a `mensagem` é uma frase para a pessoa: começa com maiúscula ou número, termina com ponto e
   não traz as palavras mais comuns de erro de banco e de programa. Essa última conferência é parcial.
-- O corpo vem como `application/json`.
+- O corpo vem como `application/json`, menos onde o `openapi.json` diz `application/pdf`. Erro é sempre JSON.
 - Os cabeçalhos de proteção vêm sempre, no erro também: `content-security-policy` com `frame-ancestors 'none'`,
   `x-content-type-options`, `x-frame-options`, `referrer-policy`, `cross-origin-opener-policy`,
   `cross-origin-resource-policy`, `cache-control: no-store` e `x-request-id`, com um número diferente a cada pedido.
@@ -54,6 +54,18 @@ A resposta pode se perder no caminho, e quem pediu tenta de novo. Repetir não p
 - **Alterar** com os dados que já estão gravados devolve o registro, com 200 e sem subir a `rev`, se a `rev` do pedido é a
   atual ou a anterior. Fora disso, `rev` diferente da atual é `rev_antiga`.
 - **Excluir** de novo é `nao_encontrado`. A tela trata como excluído.
+
+## Relatório em PDF
+
+`GET /relatorios/contatos` aceita o filtro da lista e devolve um PDF com **todos** os contatos dele, sem limite de linhas:
+
+- No alto: o título, o nome da empresa com a data e a hora, o filtro (quando há um) e o total.
+- Um grupo por categoria, em ordem de nome, com a quantidade ao lado. Quem não tem categoria vem no fim, em "Sem categoria".
+- As colunas Nome, Telefone, Cidade e UF se repetem em toda página, que termina com "Página 1 de 3". Texto comprido quebra a linha,
+  e não é cortado.
+- O telefone segue o parâmetro `mascara_telefone`, e o contato desativado diz "(desativado)".
+
+O desenho é livre; o que o cenário confere é o texto.
 
 ## Falha do banco
 
@@ -103,8 +115,10 @@ sem resposta.
 - `confere` e `guarda`: a chave ou o valor é um ponteiro JSON (RFC 6901).
 - `"$nome"` num valor vira o valor guardado, com o tipo dele. Nome que nenhum passo guardou reprova o cenário.
 - `{"$repete": ["a", 120]}` vira o texto repetido, para provar limite de tamanho.
-- Regras no lugar do valor: `{"$contem": "texto"}`, `{"$tamanho": 3}`, `{"$minimo": 1}` e `{"$existe": false}`. Com mais
-  de uma no mesmo valor, todas contam.
+- Regras no lugar do valor: `{"$contem": "texto"}`, `{"$em_ordem": ["um", "depois"]}`, `{"$nenhum": ["este", "nem este"]}`,
+  `{"$tamanho": 3}`, `{"$minimo": 1}` e `{"$existe": false}`. Com mais de uma no mesmo valor, todas contam.
+- De um PDF se confere `/paginas` (quantas), `/texto/0` (o texto de cada página) e `/tudo` (o texto inteiro, na ordem de leitura).
+  Entre uma célula e outra pode não vir espaço: confira cada uma à parte, com `$em_ordem`.
 
 Cada cenário funciona sozinho num banco novo e também depois dos outros: ele cria o que altera e só conta com os dados de
 exemplo que nenhum outro muda.

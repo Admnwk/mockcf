@@ -29,7 +29,7 @@ use super::{Raiz, abrir_janela, iniciar};
 use crate::servicos::{Falha, Qual, Registro, Salvo, Servicos};
 
 /// Cenario do contrato e o teste que o prova nesta janela, ou por que ele nao se aplica.
-const COBERTURA: [(&str, &str); 11] = [
+const COBERTURA: [(&str, &str); 12] = [
     ("01_paginas.json", "a_lista_anda_pagina_por_pagina"),
     (
         "02_busca.json",
@@ -50,6 +50,10 @@ const COBERTURA: [(&str, &str); 11] = [
         "nao se aplica: sem HTTP, nenhum outro site alcanca a janela",
     ),
     ("11_descricao.json", "a_ficha_tem_todo_campo_do_dicionario"),
+    (
+        "12_relatorio.json",
+        "nao se aplica: o relatorio e' dos servidores, a janela ainda nao tem",
+    ),
 ];
 
 #[test]

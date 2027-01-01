@@ -18,8 +18,8 @@ blood build mockcf.main -o mockcf-blood.exe
 ./mockcf-blood.exe
 ```
 
-Abra <http://127.0.0.1:8641/app/>. Opções: `--porta`, `--dados PASTA` (o padrão é `dados`, ao lado do programa) e
-`--tela PASTA` (o padrão é `../web/dist`, a partir do programa). O build completo leva alguns minutos; com `--dev`, menos de um.
+Abra <http://127.0.0.1:8641/app/>. Opções: `--porta`, `--dados PASTA` (o padrão é `dados`, ao lado do programa),
+`--tela PASTA` (o padrão é `../web/dist`, a partir do programa) e `--fontes PASTA`, as do relatório em PDF (o padrão é `../fontes`). O build completo leva alguns minutos; com `--dev`, menos de um.
 
 Para conferir contra o contrato, com o servidor no ar e um banco novo, na raiz do repositório:
 
@@ -34,6 +34,7 @@ cargo run -p mockcf-contrato -- http://127.0.0.1:8641
 | `contato`, `categoria`, `parametro`, `banco`, `copia` | as regras, o SQL e as cópias do banco |
 | `texto`, `pagina`, `erro`, `dicionario`, `semente` | as regras puras, a descrição dos campos e os dados de exemplo |
 | `unicode`, `unicode_tabelas` | NFC e NFD, que a biblioteca padrão não tem; as tabelas saem de `contrato/gerar_unicode.py` |
+| `relatorio` | o relatório em PDF: monta a página em HTML, e o pacote [bloodpdf](https://github.com/ilyasakin/bloodpdf) faz o arquivo |
 | `borda`, `api`, `tela`, `main` | o HTTP, as rotas, os arquivos da tela e o programa |
 
 ## O que é diferente da implementação em Rust
@@ -53,7 +54,8 @@ cargo run -p mockcf-contrato -- http://127.0.0.1:8641
   arquivo. A data no nome é a local (a de Greenwich, se o sistema não disser o fuso). Para voltar uma cópia, feche o
   programa, tire o `mockcf-blood.db` e os arquivos `-wal` e `-shm` dele, e ponha a cópia no lugar. Sem o banco e com cópia
   dele na pasta, o programa não abre.
-* **Chamado só pelo nome e achado no `PATH`**, o programa não sabe em que pasta está e pede `--dados` e `--tela`.
+* **Chamado só pelo nome e achado no `PATH`**, o programa não sabe em que pasta está e pede `--dados`, `--tela` e `--fontes`.
+* **Enquanto faz um relatório, o servidor não atende mais ninguém.** Ele trabalha num laço só. O Rust desenha à parte.
 * **Duas cópias abrindo juntas um banco novo**, no Linux: uma pode sair dizendo que o banco está ocupado. Abra de novo. O
   Rust faz a segunda esperar.
 * **Acentos do Unicode 15.** As tabelas saem do Python que as gerou; o Rust usa as do Unicode 18. A diferença são letras de

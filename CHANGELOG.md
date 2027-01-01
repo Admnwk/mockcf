@@ -1,5 +1,24 @@
 # Mudanças
 
+## Ainda não publicado
+
+### Para quem usa
+
+* A lista de contatos ganha o botão **Relatório**: um PDF com todos os contatos do filtro, agrupados por categoria.
+
+### Para quem escreve uma implementação
+
+**Quem passava no contrato da 0.4.0 precisa acrescentar duas coisas.**
+
+* `GET /relatorios/contatos`, que devolve `application/pdf`. O que ele tem de trazer está em `contrato/LEIAME.md`, e o cenário 12 confere
+  o texto do arquivo.
+* `GET /dicionario`: todo cadastro traz `relatorio`, que diz se há esse endereço para ele.
+
+### No código-fonte, fora do pacote
+
+* O servidor em Blood lê as fontes do relatório na pasta `fontes`; em outro lugar, diga com `--fontes`.
+* `docs/BENCHMARK.md`: qual servidor responde mais rápido, Rust ou Blood, com a metodologia e o dado bruto.
+
 ## 0.4.0
 
 O contrato diz tudo o que uma implementação precisa saber: limites, opções e códigos de erro. Para quem só usa, muda pouco.

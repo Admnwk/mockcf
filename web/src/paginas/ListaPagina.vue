@@ -39,6 +39,15 @@
           @update:model-value="(v) => filtrar({ soAtivos: !!v })"
         />
         <q-space />
+        <q-btn
+          v-if="cad.relatorio"
+          outline
+          :icon="matPictureAsPdf"
+          label="Relatório"
+          title="Baixa um PDF com tudo que passa neste filtro"
+          :loading="gerando"
+          @click="baixarRelatorio"
+        />
         <q-btn unelevated color="primary" :icon="matAdd" :label="cad.novo" title="Insert" :to="paraNovo" />
       </div>
 
@@ -113,12 +122,13 @@ import {
   matFirstPage,
   matLastPage,
   matMoreVert,
+  matPictureAsPdf,
   matSearch,
 } from "@quasar/extras/material-icons";
 import { Notify, type QInput } from "quasar";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter, type RouteLocationRaw } from "vue-router";
-import { excluirRegistro, foiCancelado, pedir, textoDoErro, type Lista, type Registro } from "@/api/cliente";
+import { baixar, excluirRegistro, foiCancelado, pedir, textoDoErro, type Lista, type Registro } from "@/api/cliente";
 import Aviso from "@/componentes/Aviso.vue";
 import CampoRelacao from "@/componentes/CampoRelacao.vue";
 import EtiquetaCor from "@/componentes/EtiquetaCor.vue";
@@ -326,6 +336,31 @@ async function excluir(r: Registro): Promise<void> {
   }
   if (nestaLista()) await ler();
   saindo.value.delete(r.id);
+}
+
+const gerando = ref(false);
+
+/** O PDF do filtro que está na caixa e nos botões, mesmo que a lista dele ainda não tenha chegado. */
+async function baixarRelatorio(): Promise<void> {
+  if (gerando.value) return;
+  buscar();
+  const f = filtro.value;
+  const consulta = { ...f.campos, q: textoDaBusca(), so_ativos: f.soAtivos };
+  gerando.value = true;
+  try {
+    const endereco = URL.createObjectURL(await baixar(`/relatorios/${meuCadastro}`, { consulta }));
+    const link = document.createElement("a");
+    link.href = endereco;
+    link.download = `${meuCadastro}.pdf`;
+    link.click();
+    // o navegador ainda lê o arquivo depois do clique
+    window.setTimeout(() => URL.revokeObjectURL(endereco), 60_000);
+    Notify.create({ type: "positive", message: `Relatório pronto: ${meuCadastro}.pdf, na pasta de downloads.` });
+  } catch (e) {
+    Notify.create({ type: "negative", message: `O relatório não saiu. ${textoDoErro(e)}` });
+  } finally {
+    gerando.value = false;
+  }
 }
 
 function escolher(i: number, focar = false): void {

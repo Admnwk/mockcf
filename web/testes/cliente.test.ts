@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ErroApi, ESPERA_MS, foiCancelado, pedir } from "../src/api/cliente";
+import { baixar, ErroApi, ESPERA_DO_ARQUIVO_MS, ESPERA_MS, foiCancelado, pedir } from "../src/api/cliente";
 
 /** Como o `fetch` de verdade: só sai da espera se alguém desistir. */
 function mudo(_: unknown, opcoes?: RequestInit): Promise<Response> {
@@ -49,6 +49,17 @@ describe("programa que não responde", () => {
     );
     const erro = erroDe(pedir("GET", "/contatos"));
     await vi.advanceTimersByTimeAsync(ESPERA_MS);
+    expect(await erro).toMatchObject({ codigo: "sem_resposta" });
+  });
+
+  it("o arquivo espera mais, e também desiste", async () => {
+    vi.stubGlobal("fetch", mudo);
+    const erro = erroDe(baixar("/relatorios/contatos"));
+    let saiu = false;
+    void erro.then(() => (saiu = true));
+    await vi.advanceTimersByTimeAsync(ESPERA_DO_ARQUIVO_MS - 1);
+    expect(saiu).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     expect(await erro).toMatchObject({ codigo: "sem_resposta" });
   });
 

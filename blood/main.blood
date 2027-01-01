@@ -10,6 +10,7 @@ priv struct Opcoes {
     @cli.Command(default: "8641", value_name: "PORTA", help: "porta em 127.0.0.1 (0 escolhe uma livre)") porta: u16,
     @cli.Command(value_name: "PASTA", help: "pasta do banco (padrao: `dados`, ao lado do programa)") dados: Option<str>,
     @cli.Command(value_name: "PASTA", help: "a tela ja' montada (padrao: `../web/dist`, a partir do programa)") tela: Option<str>,
+    @cli.Command(value_name: "PASTA", help: "as fontes do relatorio (padrao: `../fontes`, a partir do programa)") fontes: Option<str>,
 }
 
 /// O banco desta implementacao. Outro nome, para nunca abrir por engano o do programa em Rust: cada um anota do seu jeito
@@ -30,15 +31,15 @@ pub fn pasta_do_programa(chamado: str) -> Option<str> needs { std.sys.Fs } {
     if aqui { .Some(".") } else { .None }
 }
 
-priv fn atender_no(ouvinte: std.os.Fd, tela: Tela, copias: Copias) needs { sql.Db, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError, http.RouteConflict } {
+priv fn atender_no(ouvinte: std.os.Fd, tela: Tela, copias: Copias, fontes: Fontes) needs { sql.Db, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError, http.RouteConflict } {
     let sinais = std.sys.Signals.open([.Int, .Term])?
     defer { sinais.close() ?? () }
     std.sys.Stdio.eprintln("mockcf em http://127.0.0.1:${std.sys.Net.local_port(ouvinte)?}/app/ (Ctrl+C para parar)")
-    provide { App.Mock(tela, copias) } { http.serve_on_signals(ouvinte, sinais, http.ServeOptions {}, { _ => .Continue })? }
+    provide { App.Mock(tela, copias, fontes) } { http.serve_on_signals(ouvinte, sinais, http.ServeOptions {}, { _ => .Continue })? }
 }
 
 /// Abre o banco e atende ate' Ctrl+C. Devolve o codigo de saida.
-priv fn abrir(copias: Copias, ouvinte: std.os.Fd, tela: Tela) -> u8 needs { std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { sql.Error } {
+priv fn abrir(copias: Copias, ouvinte: std.os.Fd, tela: Tela, fontes: Fontes) -> u8 needs { std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Signals, std.sys.Stdio } fails { sql.Error } {
     // antes de abrir: nem o arquivo do banco se cria
     try {
         if banco_sumiu(copias)? {
@@ -69,7 +70,7 @@ priv fn abrir(copias: Copias, ouvinte: std.os.Fd, tela: Tela) -> u8 needs { std.
                 _ => ?,
             } } catch { e => recado("a copia do dia nao saiu ($e)") }
         }
-        try { try { atender_no(ouvinte, tela, copias)?; 0 } catch {
+        try { try { atender_no(ouvinte, tela, copias, fontes)?; 0 } catch {
             std.sys.IoError { kind, .. } => { recado("parei de atender por uma falha de rede ($kind)"); 1 },
             _ => ?,
         } } catch { e => { recado("a tabela de rotas tem erro ($e)"); 1 } }
@@ -81,9 +82,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
     provide { std.sys.Host } {
         let chamado = if std.sys.Env.arg0_bytes() is .Some(b) { b.to_str() ?? "" } else { "" }
         let casa = pasta_do_programa(chamado)
-        // as duas: com uma so', a outra sairia calada da pasta atual
-        if casa is .None && (o.dados is .None || o.tela is .None) {
-            recado("nao sei em que pasta o programa esta'. Diga onde fica o banco, com --dados PASTA, e a tela, com --tela PASTA")
+        // todas: com uma so', as outras sairiam caladas da pasta atual
+        if casa is .None && (o.dados is .None || o.tela is .None || o.fontes is .None) {
+            recado("nao sei em que pasta o programa esta'. Diga onde fica o banco, com --dados PASTA, a tela, com --tela PASTA, e as fontes do relatorio, com --fontes PASTA")
             return 2
         }
         let base = casa ?? "."
@@ -96,8 +97,13 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
         let tela = try { std.sys.Fs.make_dir_all(dados)?; Tela.ler(o.tela ?? std.path.join(base, "../web/dist"))? } catch {
             std.sys.IoError { kind, .. } => { recado("nao consegui usar as pastas pedidas ($kind)"); return 1 },
         }
+        // ao abrir, e nao no primeiro relatorio: quem instalou descobre na hora que falta a pasta
+        let pasta_das_fontes = o.fontes ?? std.path.join(base, "../fontes")
+        let fontes = try { Fontes.ler(pasta_das_fontes)? } catch {
+            std.sys.IoError { kind, .. } => { recado("nao achei as fontes do relatorio em $pasta_das_fontes ($kind). Diga onde estao com --fontes PASTA"); return 1 },
+        }
         let copias = Copias { banco: std.path.join(dados, ARQUIVO), pasta: std.path.join(dados, "copias"), nome: NOME_DAS_COPIAS }
-        try { try { abrir(copias, ouvinte, tela)? } catch {
+        try { try { abrir(copias, ouvinte, tela, fontes)? } catch {
             sql.Error.Busy => { recado("o banco esta' aberto em outro programa"); 1 },
             sql.Error.MigrationMismatch { version } => {
                 // acima do que se conhece: programa velho. Senao, a estrutura anotada nao e' a deste programa
