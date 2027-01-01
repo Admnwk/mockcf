@@ -6,6 +6,8 @@ janela nativa em GPUI, sem servidor nem navegador; o servidor existe também em 
 há um aplicativo para Android, em Flutter, com o núcleo em Rust dentro. As regras puras estão também em
 [Rattle](rattle/LEIAME.md), com prova.
 
+O que cada uma tem, quanto pesa e onde para: [docs/COMPARATIVO.md](docs/COMPARATIVO.md).
+
 A ideia não é o que o programa faz (contatos, categorias e parâmetros), e sim o que ele **não erra**: dois cliques que
 criam um registro só, duas pessoas na mesma ficha sem uma apagar a outra, busca que acha com e sem acento, "Último" que
 vai mesmo ao último, erro que aparece na tela em português e não vaza o banco.
