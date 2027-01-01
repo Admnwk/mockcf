@@ -37,8 +37,8 @@ use windows_sys::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
-    PostMessageW, WM_CLOSE,
+    EnumWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsWindow,
+    IsWindowVisible, PostMessageW, WM_CLOSE,
 };
 use windows_sys::core::BOOL;
 
@@ -312,7 +312,13 @@ impl Janela {
         self.atributo(DWMWA_EXTENDED_FRAME_BOUNDS, RECT::default())
     }
 
-    pub(crate) fn na_tela(self) -> bool {
+    /// Minimizada ou coberta ainda existe; fechada, nao.
+    pub(crate) fn existe(self) -> bool {
+        // SAFETY: so' pergunta
+        unsafe { IsWindow(self.0) != 0 }
+    }
+
+    fn na_tela(self) -> bool {
         let r = self.contorno();
         // SAFETY: so' pergunta
         let visivel = unsafe { IsWindowVisible(self.0) } != 0;

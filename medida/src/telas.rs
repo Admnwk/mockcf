@@ -160,25 +160,32 @@ pub const NO_RITMO: &str = "quadros no ritmo da tela (%)";
 
 /// Ao trocar a janela da frente, o Windows fica um instante sem nenhuma.
 const TROCA: Duration = Duration::from_millis(300);
+/// O prazo para a janela que acabou de aparecer passar a' frente.
+const CHEGAR: Duration = Duration::from_secs(1);
 
 /// Se a janela ficou na frente do comeco ao fim, olhada de instante em instante.
 #[derive(Debug, Default)]
 struct Frente {
-    vista: Option<Instant>,
+    /// A ultima vez em que estava na frente; antes da primeira, quando se comecou a olhar.
+    desde: Option<Instant>,
+    chegou: bool,
     perdeu: bool,
 }
 
 impl Frente {
     fn olhar(&mut self, na_frente: bool, agora: Instant) {
+        let folga = if self.chegou { TROCA } else { CHEGAR };
+        let desde = *self.desde.get_or_insert(agora);
         if na_frente {
-            self.vista = Some(agora);
-        } else if self.vista.is_some_and(|v| agora - v > TROCA) {
+            self.chegou = true;
+            self.desde = Some(agora);
+        } else if agora - desde > folga {
             self.perdeu = true;
         }
     }
 
     fn valeu(&self) -> bool {
-        self.vista.is_some() && !self.perdeu
+        self.chegou && !self.perdeu
     }
 }
 
@@ -333,10 +340,6 @@ mod no_windows {
                 break;
             }
             if grupo.inicio.elapsed() > ESPERA {
-                // coberta desde o comeco: o que muda na foto e' a outra janela
-                if !frente.valeu() {
-                    return Ok(Rodada::Atras);
-                }
                 return Err(Falha::Servidor("a janela nao para de mudar".to_owned()));
             }
         }
@@ -571,7 +574,7 @@ mod no_windows {
             while grupo.saiu()?.is_none() {
                 // a janela some um pouco antes de o programa sair, e ai' ja' nao ha' quadro
                 let na_frente = grupo.na_frente()?;
-                if janela.na_tela() {
+                if janela.existe() {
                     frente.olhar(na_frente, Instant::now());
                 }
                 if grupo.inicio.elapsed() > ESPERA {
@@ -794,6 +797,8 @@ mod testes {
         ]));
         assert!(!olhada(&[(true, 0), (false, 400)]));
         assert!(!olhada(&[(false, 0), (false, 50)]));
+        // rodou atras de outra, e so' apareceu no fim
+        assert!(!olhada(&[(false, 0), (false, 6_000), (true, 6_020)]));
     }
 
     fn escrita(primeira: &str, quadros: &[u32]) -> String {
