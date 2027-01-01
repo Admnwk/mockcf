@@ -71,6 +71,30 @@ A cópia diária do banco, que é um parâmetro do programa, fica desligada nos 
 Cada pessoa só pede de novo depois de receber a resposta, como numa tela. Este método não mostra o que aconteceria se os pedidos
 chegassem num ritmo fixo, sem esperar o servidor.
 
+## As regras no navegador
+
+As mesmas regras puras, compiladas para WebAssembly, rodam dentro do Chrome. É o que faria uma tela que conferisse o que se digita com o
+código do servidor, sem perguntar a ele. Mede-se:
+
+1. **O tamanho do módulo**, inteiro e comprimido com gzip, que é como um site o manda.
+2. **O tempo de cada regra**, com os mesmos casos e as mesmas 200 mil voltas.
+
+Cada lado sai em duas compilações: a comum, com nível 3, e uma "menor", que troca velocidade por tamanho (`z`). LTO "thin", conta que
+estoura é erro e instruções de 128 bits, nos dois. Nenhum passa por um otimizador a mais depois de compilado.
+
+* **O código** é o do cadastro. Em Rust, o módulo usa os próprios arquivos do núcleo, `texto.rs` e `recorte.rs`, sem o banco. Em Blood,
+  as funções são chamadas direto.
+* **As funções de fora:** nenhuma, nos dois; o módulo que pedir alguma, ou que trouxer o nome das funções, é recusado.
+* **O relógio** é o do navegador, e fica fora do módulo: ele marca antes e depois de uma chamada só, que faz todas as voltas.
+* **Aquecimento:** um segundo por regra. O navegador começa com uma versão rápida de montar e troca pela boa enquanto o código roda.
+* **Cada rodada abre um navegador novo**, sem nada guardado do anterior, intercalado como nos outros testes.
+* **A soma** do que cada regra devolveu tem de ser a do programa em Rust fora do navegador. Se não for, a regra sai como "anulada".
+
+**O que não é igual:** a tabela de acentos, que no Rust vem de uma biblioteca, com formas do Unicode que o cadastro não usa, e no Blood é
+nossa, só com as que usa; e quem reparte a memória, que é o de cada linguagem. As duas coisas pesam no tamanho.
+
+**O que fica de fora:** o tempo de baixar e abrir o módulo, e o de passar o texto do JavaScript para ele.
+
 ## O relatório em PDF
 
 O botão Relatório da lista gera um PDF com todos os contatos do filtro. Mede-se o cadastro inteiro, com 1 mil e com 50 mil contatos:
@@ -168,3 +192,7 @@ aceito e medido de novo.
 * **1º de janeiro de 2027, ainda antes da medida oficial do PDF:** um ensaio mostrou que, no Blood, ninguém mais era atendido enquanto um
   relatório saía. Era defeito do nosso servidor, que não usava o que a biblioteca oferece, e foi corrigido. Como a mudança é na base do
   servidor, **todos os testes são medidos de novo**, e não só o do PDF.
+* **1º de janeiro de 2027, antes de medir as regras no navegador:** entrou a seção delas.
+* **1º de janeiro de 2027, defeito do medidor:** na conta de páginas das regras puras, o programa em Rust escondia do compilador o número
+  que entrava, para a conta não ser pulada, e o de Blood, não. Isso custava de 20% a 30% só ao Rust. Nenhum dos dois esconde mais nada, e
+  o grupo das regras puras é medido de novo. Os outros grupos não passam por ali.

@@ -7,6 +7,7 @@
 use serde::Serialize;
 use sqlx::{FromRow, QueryBuilder, Sqlite, SqliteConnection};
 
+pub use crate::recorte::{Recorte, recortar};
 use crate::{Erro, Resultado};
 
 pub const TAMANHOS: [i64; 3] = [10, 20, 50];
@@ -33,13 +34,6 @@ pub struct Vizinhos {
     pub total: i64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Recorte {
-    pub pagina: i64,
-    pub paginas: i64,
-    pub pular: i64,
-}
-
 pub fn por_pagina(n: i64) -> Resultado<i64> {
     if TAMANHOS.contains(&n) {
         Ok(n)
@@ -61,17 +55,6 @@ pub fn numero(n: i64) -> Resultado<i64> {
             "pagina_invalida",
             "A primeira página é a 1.",
         ))
-    }
-}
-
-/// Pagina depois do fim vira a ultima (a lista encolheu enquanto a pessoa olhava); lista vazia tem uma pagina.
-pub fn recortar(total: i64, por_pagina: i64, pedida: i64) -> Recorte {
-    let paginas = ((total + por_pagina - 1) / por_pagina).max(1);
-    let pagina = pedida.clamp(1, paginas);
-    Recorte {
-        pagina,
-        paginas,
-        pular: (pagina - 1) * por_pagina,
     }
 }
 

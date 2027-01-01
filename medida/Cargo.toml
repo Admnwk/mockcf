@@ -1,6 +1,7 @@
 # Workspace proprio: o medidor pede um Rust mais novo que o servidor, e quem compila o servidor nao precisa dele.
 [workspace]
 resolver = "3"
+members = ["navegador"]
 
 [package]
 name = "mockcf-medida"
@@ -14,7 +15,9 @@ repository = "https://github.com/Admnwk/mockcf"
 publish = false
 
 [dependencies]
+base64 = "0.22.1"
 clap = { version = "4.6", features = ["derive"] }
+flate2 = "1.2"
 lopdf = { version = "0.48", default-features = false }
 mockcf-core = { path = "../crates/core" }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -38,9 +41,18 @@ todo = "deny"
 unimplemented = "deny"
 unwrap_used = "deny"
 
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.dev.package."*"]
 debug = false
 
 [profile.release]
 overflow-checks = true
 lto = "thin"
+strip = true
+
+# o modulo do navegador compilado para ocupar pouco, e nao para correr
+[profile.menor]
+inherits = "release"
+opt-level = "z"

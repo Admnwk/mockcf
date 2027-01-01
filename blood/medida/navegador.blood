@@ -1,0 +1,46 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// As mesmas regras em WebAssembly, para o navegador. O par em Rust e' `medida/navegador/src/lib.rs`.
+namespace mockcf.medida
+
+priv fn somar(textos: [str], voltas: u32, regra: str -> u64) -> u64 {
+    let soma: u64 = 0
+    for _ in 0..voltas {
+        for t in textos { soma += regra(t) }
+    }
+    soma
+}
+
+/// `casos`: textos em UTF-8 separados por um byte 0xff, que texto nenhum tem. A regra `regra` em todos eles, `voltas` vezes.
+/// Devolve a soma do tamanho do que saiu, ou 0 se nao entendeu o pedido.
+pub fn somar_regra(regra: u32, casos: [u8], voltas: u32) -> u64 {
+    let textos: Vec<str> = []
+    let de: u64 = 0
+    for i in 0..casos.len() + 1 {
+        if i < casos.len() && casos[i] != 0xff { continue }
+        textos.push(try { casos[de..i].to_str()? } catch { std.Malformed { .. } => return 0 })
+        de = i + 1
+    }
+    match regra {
+        0 => somar(textos, voltas) { s => mockcf.limpar(s).len() },
+        1 => somar(textos, voltas) { s => mockcf.chave_busca(s).len() },
+        2 => somar(textos, voltas) { s => peso(try mockcf.nome_valido(s, 120)) },
+        3 => somar(textos, voltas) { s => peso(try mockcf.telefone_valido(s)) },
+        4 => somar(textos, voltas) { s => peso(try mockcf.cep_valido(s)) },
+        5 => {
+            let soma: i64 = 0
+            let contas: i64 = 1000
+            for _ in 0..voltas {
+                for total in 0..contas { soma += mockcf.recortar(total, 20, total).pular }
+            }
+            soma.to_u64()
+        },
+        _ => 0,
+    }
+}
+
+/// A funcao que a pagina chama.
+@export("medir")
+pub fn no_navegador(regra: u32, casos: [u8], voltas: u32) -> u64 { somar_regra(regra, casos, voltas) }
