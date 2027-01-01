@@ -548,3 +548,27 @@ test "o gerador aceita a pagina sem nenhum aviso" {
         assert pdf.len() > 1000 && pdf[0] == '%' && pdf[1] == 'P'
     }
 }
+
+/// Quantas folhas ocupa um grupo de `contatos` linhas, todas com esta cidade. `mais` e' estilo posto depois do nosso.
+fn folhas(fontes: Fontes, categoria: str, cidade: str, contatos: u64, mais: str) -> u32 {
+    let linhas = "<tr><td>Ana</td><td>(11) 90000-0001</td><td>$cidade</td><td>SP</td></tr>".repeat(contatos)
+    let colunas = "<colgroup><col style=\"width: 50%\"><col style=\"width: 18%\"><col style=\"width: 26%\"><col style=\"width: 6%\"></colgroup>"
+    desenhar("<html><head><style>$ESTILO$mais</style></head><body><h2>$categoria</h2><table>$colunas<tbody>$linhas</tbody></table></body></html>", fontes).page_count
+}
+
+test "o contato nao se parte entre duas folhas" {
+    provide { std.sys.SystemFs } {
+        let fontes = Fontes.ler("../fontes")?
+        // linha de oito alturas, inteira, deixa um vao no fim de cada folha: o mesmo cadastro ocupa mais folhas do que partido
+        let cidade = "M".repeat(120)
+        assert folhas(fontes, "Cliente", cidade, 65, "") > folhas(fontes, "Cliente", cidade, 65, " tr { break-inside: auto }")
+    }
+}
+
+test "categoria de nome comprido nao encolhe a folha inteira" {
+    provide { std.sys.SystemFs } {
+        let fontes = Fontes.ler("../fontes")?
+        // o gerador diminui tudo ate' caber o que passa da largura, e a letra menor ocupa menos folhas
+        assert folhas(fontes, "W".repeat(60), "Santos", 150, "") == folhas(fontes, "Cliente", "Santos", 150, "")
+    }
+}
