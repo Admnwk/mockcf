@@ -1,0 +1,3898 @@
+{
+  "ambiente": {
+    "sistema": "Linux (Ubuntu 26.04)",
+    "processador": "AMD EPYC 9V45 96-Core Processor",
+    "nucleos": 4,
+    "memoria_gb": 16,
+    "disco": "Unknown ext4"
+  },
+  "executaveis": [
+    {
+      "nome": "Rust",
+      "sha256": "2cc699311aa30079f1a4a8ce413fc0270b3b268000158e9fa9d528ecb755d26a",
+      "bytes": 14314616
+    },
+    {
+      "nome": "Blood",
+      "sha256": "0005b08bc2e84b1a06199cc12953a3cef17c6179619119134e4e151b61569bfd",
+      "bytes": 6209424
+    },
+    {
+      "nome": "Rust de novo",
+      "sha256": "2cc699311aa30079f1a4a8ce413fc0270b3b268000158e9fa9d528ecb755d26a",
+      "bytes": 14314616
+    }
+  ],
+  "medidas": {
+    "ensaio": false,
+    "rodadas": 10,
+    "aquecer": 30,
+    "pedidos": 300,
+    "limite": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos_aquecer": {
+      "secs": 1,
+      "nanos": 0
+    },
+    "pausa": {
+      "secs": 0,
+      "nanos": 200000000
+    },
+    "descanso": {
+      "secs": 10,
+      "nanos": 0
+    },
+    "lote": 2000,
+    "voltas": 200000
+  },
+  "linhas": [
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.028503,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.035573,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.041903,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.034441,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.044056,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.051406999999999994,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.098678,
+      "pedidos": 676357
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.188854,
+      "pedidos": 676357
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.48054199999999997,
+      "pedidos": 676357
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 135271.4,
+      "pedidos": 676357
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.017061995366352386,
+      "pedidos": 676357
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.136044,
+      "pedidos": 511058
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.234212,
+      "pedidos": 511058
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.504518,
+      "pedidos": 511058
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 102211.6,
+      "pedidos": 511058
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.02682670068759319,
+      "pedidos": 511058
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.023392,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.024855,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.035503,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.026457,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.028161,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.038779,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.147071,
+      "pedidos": 473470
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.28761200000000003,
+      "pedidos": 473470
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.307532,
+      "pedidos": 473470
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 94694.0,
+      "pedidos": 473470
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.010560331171985553,
+      "pedidos": 473470
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.19288000000000002,
+      "pedidos": 361587
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.37901900000000005,
+      "pedidos": 361587
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.405189,
+      "pedidos": 361587
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 72317.4,
+      "pedidos": 361587
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.013827930760785095,
+      "pedidos": 361587
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.030746,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.035783,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.041312,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.036485000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.041972999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.052088,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.097797,
+      "pedidos": 682842
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.185198,
+      "pedidos": 682842
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.47342199999999995,
+      "pedidos": 682842
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 136568.4,
+      "pedidos": 682842
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.016826732977760595,
+      "pedidos": 682842
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.135572,
+      "pedidos": 527859
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.220963,
+      "pedidos": 527859
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.351169,
+      "pedidos": 527859
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 105571.8,
+      "pedidos": 527859
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.026692734233952627,
+      "pedidos": 527859
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.030127,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.031189,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.040534,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.036566999999999995,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.039091,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.050800000000000005,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.098929,
+      "pedidos": 683227
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.189467,
+      "pedidos": 683227
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.403581,
+      "pedidos": 683227
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 136645.4,
+      "pedidos": 683227
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.016363521933413054,
+      "pedidos": 683227
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.135876,
+      "pedidos": 516509
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.228636,
+      "pedidos": 516509
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.45508899999999997,
+      "pedidos": 516509
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 103301.8,
+      "pedidos": 516509
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.026988881123078203,
+      "pedidos": 516509
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.023465,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.025168,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.031968,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.02643,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.027602,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.03304,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.15046800000000002,
+      "pedidos": 463325
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.295037,
+      "pedidos": 463325
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.31256300000000004,
+      "pedidos": 463325
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 92665.0,
+      "pedidos": 463325
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.010791560999298549,
+      "pedidos": 463325
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.19117900000000002,
+      "pedidos": 365757
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.37385599999999997,
+      "pedidos": 365757
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.398202,
+      "pedidos": 365757
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 73151.4,
+      "pedidos": 365757
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.013670278354207848,
+      "pedidos": 365757
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.027030000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.028763,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.036455,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.032580000000000005,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.042064000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.050457,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.100222,
+      "pedidos": 668598
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.193112,
+      "pedidos": 668598
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.462399,
+      "pedidos": 668598
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 133719.6,
+      "pedidos": 668598
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.017230084445361785,
+      "pedidos": 668598
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.135975,
+      "pedidos": 514477
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.22983699999999999,
+      "pedidos": 514477
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.48049699999999995,
+      "pedidos": 514477
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 102895.4,
+      "pedidos": 514477
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.026803919320008474,
+      "pedidos": 514477
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.027282,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.030617000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.037737,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.032289000000000005,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.034493,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.042564,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.098228,
+      "pedidos": 685977
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.185841,
+      "pedidos": 685977
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.427907,
+      "pedidos": 685977
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 137195.4,
+      "pedidos": 685977
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.01674983272033902,
+      "pedidos": 685977
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.133602,
+      "pedidos": 528026
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.220864,
+      "pedidos": 528026
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.41664,
+      "pedidos": 528026
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 105605.2,
+      "pedidos": 528026
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.026760045906830347,
+      "pedidos": 528026
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.022813999999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.023776000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.030697000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.027923,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.029475,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.040151,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.148705,
+      "pedidos": 469529
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.291622,
+      "pedidos": 469529
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.308787,
+      "pedidos": 469529
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 93905.8,
+      "pedidos": 469529
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.010648969499221561,
+      "pedidos": 469529
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.188625,
+      "pedidos": 369656
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.37078099999999997,
+      "pedidos": 369656
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.39367599999999997,
+      "pedidos": 369656
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 73931.2,
+      "pedidos": 369656
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.013526089120695998,
+      "pedidos": 369656
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.029124,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.035894,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.042935,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.034672999999999995,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.039099,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.047632,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.100993,
+      "pedidos": 663488
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.195386,
+      "pedidos": 663488
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.440697,
+      "pedidos": 663488
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 132697.6,
+      "pedidos": 663488
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.01682019870743706,
+      "pedidos": 663488
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.13854899999999998,
+      "pedidos": 510490
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.23007799999999998,
+      "pedidos": 510490
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.41630900000000004,
+      "pedidos": 510490
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 102098.0,
+      "pedidos": 510490
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.027424631236654978,
+      "pedidos": 510490
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.029915,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.031448000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.040832,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.035363,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.038819,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.050246,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.100442,
+      "pedidos": 666374
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.194084,
+      "pedidos": 666374
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.46080699999999997,
+      "pedidos": 666374
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 133274.8,
+      "pedidos": 666374
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.016732345499674357,
+      "pedidos": 666374
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.132481,
+      "pedidos": 531412
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.220974,
+      "pedidos": 531412
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.434257,
+      "pedidos": 531412
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 106282.4,
+      "pedidos": 531412
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.02628845415609734,
+      "pedidos": 531412
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.023235,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.024236999999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.033521,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.02604,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.027421,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.036143999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.145139,
+      "pedidos": 480046
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.285462,
+      "pedidos": 480046
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.301116,
+      "pedidos": 480046
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 96009.2,
+      "pedidos": 480046
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.010415668498435567,
+      "pedidos": 480046
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.191589,
+      "pedidos": 365755
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.373855,
+      "pedidos": 365755
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.399144,
+      "pedidos": 365755
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 73151.0,
+      "pedidos": 365755
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.013670353105220709,
+      "pedidos": 365755
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.02685,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.030215000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.035784,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.03277,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.034392,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.040631,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.09640599999999999,
+      "pedidos": 692933
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.187123,
+      "pedidos": 692933
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.444922,
+      "pedidos": 692933
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 138586.6,
+      "pedidos": 692933
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.016466238438636923,
+      "pedidos": 692933
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.132961,
+      "pedidos": 531254
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.220924,
+      "pedidos": 531254
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.404962,
+      "pedidos": 531254
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 106250.8,
+      "pedidos": 531254
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.026503329857281075,
+      "pedidos": 531254
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.026930000000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.16442900000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.285612,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.032579000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.037066,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.050105000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.096125,
+      "pedidos": 695830
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.18748399999999998,
+      "pedidos": 695830
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.447116,
+      "pedidos": 695830
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 139166.0,
+      "pedidos": 695830
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.01664199588980067,
+      "pedidos": 695830
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.13368200000000002,
+      "pedidos": 531682
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.220333,
+      "pedidos": 531682
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.41024099999999997,
+      "pedidos": 531682
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 106336.4,
+      "pedidos": 531682
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.026444378406641565,
+      "pedidos": 531682
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.023275,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.024156,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.032869,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.02604,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.027512,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.035474,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.145711,
+      "pedidos": 477930
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.287215,
+      "pedidos": 477930
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.301696,
+      "pedidos": 477930
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 95586.0,
+      "pedidos": 477930
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.01046178310631264,
+      "pedidos": 477930
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.188615,
+      "pedidos": 368991
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.370911,
+      "pedidos": 368991
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.393615,
+      "pedidos": 368991
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 73798.2,
+      "pedidos": 368991
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.013550466000525759,
+      "pedidos": 368991
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.030506,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.035704,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.041483,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.035934,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.042515000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.051148,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.09669599999999999,
+      "pedidos": 688322
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.187844,
+      "pedidos": 688322
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.46106800000000003,
+      "pedidos": 688322
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 137664.4,
+      "pedidos": 688322
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.016547487948954123,
+      "pedidos": 688322
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.133101,
+      "pedidos": 525165
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.225972,
+      "pedidos": 525165
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.45728199999999997,
+      "pedidos": 525165
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 105033.0,
+      "pedidos": 525165
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.02641074709853094,
+      "pedidos": 525165
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.028572999999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.030095,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.040401,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.034131999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.035624,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.044727,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.09718700000000001,
+      "pedidos": 690317
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.185391,
+      "pedidos": 690317
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.43762199999999996,
+      "pedidos": 690317
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 138063.4,
+      "pedidos": 690317
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.01647069389860021,
+      "pedidos": 690317
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.137067,
+      "pedidos": 524164
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.222407,
+      "pedidos": 524164
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.329639,
+      "pedidos": 524164
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 104832.8,
+      "pedidos": 524164
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.027147991849879045,
+      "pedidos": 524164
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.024406999999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.025799000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.035012999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.027422,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.028954,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.034523,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.14557,
+      "pedidos": 477820
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.287825,
+      "pedidos": 477820
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.301847,
+      "pedidos": 477820
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 95564.0,
+      "pedidos": 477820
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.010443263153488761,
+      "pedidos": 477820
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.189867,
+      "pedidos": 365144
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.373645,
+      "pedidos": 365144
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.398113,
+      "pedidos": 365144
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 73028.8,
+      "pedidos": 365144
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.013693227877221041,
+      "pedidos": 365144
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.026701,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.028834,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.035113,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.0326,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.034471999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.044988,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.102495,
+      "pedidos": 667374
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.19186999999999999,
+      "pedidos": 667374
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.342127,
+      "pedidos": 667374
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 133474.8,
+      "pedidos": 667374
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.016107909508012,
+      "pedidos": 667374
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.136166,
+      "pedidos": 527570
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.221305,
+      "pedidos": 527570
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.345102,
+      "pedidos": 527570
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 105514.0,
+      "pedidos": 527570
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.02699167882934966,
+      "pedidos": 527570
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.027321,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.028353,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.036756,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.033731,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.035724,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.042914,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.10155299999999999,
+      "pedidos": 662912
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.191119,
+      "pedidos": 662912
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.47049199999999997,
+      "pedidos": 662912
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 132582.4,
+      "pedidos": 662912
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.01740804209306816,
+      "pedidos": 662912
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.140603,
+      "pedidos": 507410
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.229747,
+      "pedidos": 507410
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.394296,
+      "pedidos": 507410
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 101482.0,
+      "pedidos": 507410
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.028064090183480814,
+      "pedidos": 507410
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.024938000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.026531,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.032769,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.027861999999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.029144,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.037366,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.151619,
+      "pedidos": 459205
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.29750000000000004,
+      "pedidos": 459205
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.314826,
+      "pedidos": 459205
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 91841.0,
+      "pedidos": 459205
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.010910159950348972,
+      "pedidos": 459205
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.194404,
+      "pedidos": 356421
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.38342,
+      "pedidos": 356421
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.406124,
+      "pedidos": 356421
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 71284.2,
+      "pedidos": 356421
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.014028354109325769,
+      "pedidos": 356421
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.028454,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.031257,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.035423,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.034482,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.041022,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.044858,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.10055199999999999,
+      "pedidos": 666870
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.19734900000000002,
+      "pedidos": 666870
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.418763,
+      "pedidos": 666870
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 133374.0,
+      "pedidos": 666870
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.016674914151183887,
+      "pedidos": 666870
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.136827,
+      "pedidos": 521612
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.224079,
+      "pedidos": 521612
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.37577900000000003,
+      "pedidos": 521612
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 104322.4,
+      "pedidos": 521612
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.027223300077452207,
+      "pedidos": 521612
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.027842,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.028884,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.039921,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.037507,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.041632999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.052199,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.095825,
+      "pedidos": 700107
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.182616,
+      "pedidos": 700107
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.457302,
+      "pedidos": 700107
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 140021.4,
+      "pedidos": 700107
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.016740298268693214,
+      "pedidos": 700107
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.13495400000000002,
+      "pedidos": 524586
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.223658,
+      "pedidos": 524586
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.43736200000000003,
+      "pedidos": 524586
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 104917.2,
+      "pedidos": 524586
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.02672583713633227,
+      "pedidos": 524586
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.023456,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.024347,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.030985999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.0265,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.028924,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.035604,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.145741,
+      "pedidos": 476824
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.28730500000000003,
+      "pedidos": 476824
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.30332200000000004,
+      "pedidos": 476824
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 95364.8,
+      "pedidos": 476824
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.010486049359931547,
+      "pedidos": 476824
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.19159,
+      "pedidos": 354078
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.380185,
+      "pedidos": 354078
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.42663500000000004,
+      "pedidos": 354078
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 70815.6,
+      "pedidos": 354078
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.014121182338354826,
+      "pedidos": 354078
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.026851,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.029855,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.035184,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.03299,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.036485000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.043306000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.096596,
+      "pedidos": 694957
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.18461899999999998,
+      "pedidos": 694957
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.44719600000000004,
+      "pedidos": 694957
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 138991.4,
+      "pedidos": 694957
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.01663412268672738,
+      "pedidos": 694957
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.136877,
+      "pedidos": 521596
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.22440900000000003,
+      "pedidos": 521596
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.375418,
+      "pedidos": 521596
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 104319.2,
+      "pedidos": 521596
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.027013243966594835,
+      "pedidos": 521596
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.028072000000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.030235,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.037797,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.034362000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.037777,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.042774,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.099781,
+      "pedidos": 658226
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.197659,
+      "pedidos": 658226
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.5022,
+      "pedidos": 658226
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 131645.2,
+      "pedidos": 658226
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.016817931834962458,
+      "pedidos": 658226
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.134493,
+      "pedidos": 524617
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.22398900000000002,
+      "pedidos": 524617
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.44148800000000005,
+      "pedidos": 524617
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 104923.4,
+      "pedidos": 524617
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.026667073312530855,
+      "pedidos": 524617
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.023635,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.025198,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.034082,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.02627,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.027781999999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.036765,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.147633,
+      "pedidos": 466548
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.291901,
+      "pedidos": 466548
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.31067999999999996,
+      "pedidos": 466548
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 93309.6,
+      "pedidos": 466548
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.01071701089705668,
+      "pedidos": 466548
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.190859,
+      "pedidos": 365399
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.373915,
+      "pedidos": 365399
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.399234,
+      "pedidos": 365399
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 73079.8,
+      "pedidos": 365399
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.013711039165405487,
+      "pedidos": 365399
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.026900999999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.029234000000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.039089,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.032569,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.037276000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.044787,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.096727,
+      "pedidos": 695385
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.18513000000000002,
+      "pedidos": 695385
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.444502,
+      "pedidos": 695385
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 139077.0,
+      "pedidos": 695385
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.016738928794840267,
+      "pedidos": 695385
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.13610599999999998,
+      "pedidos": 528305
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.220533,
+      "pedidos": 528305
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.331461,
+      "pedidos": 528305
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 105661.0,
+      "pedidos": 528305
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.026802699198379725,
+      "pedidos": 528305
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.026920999999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.030747000000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.037527000000000005,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.032659,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.038287999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.043395,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.097026,
+      "pedidos": 692275
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.184389,
+      "pedidos": 692275
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.44708699999999996,
+      "pedidos": 692275
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 138455.0,
+      "pedidos": 692275
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.016669676068036546,
+      "pedidos": 692275
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.136366,
+      "pedidos": 518803
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.226022,
+      "pedidos": 518803
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.419755,
+      "pedidos": 518803
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 103760.6,
+      "pedidos": 518803
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.027081570461234803,
+      "pedidos": 518803
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.023185,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.024277,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.031778,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.026098999999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.027902000000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.034462000000000007,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.149355,
+      "pedidos": 465156
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.291601,
+      "pedidos": 465156
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.315447,
+      "pedidos": 465156
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 93031.2,
+      "pedidos": 465156
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.010749082028394774,
+      "pedidos": 465156
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.19191,
+      "pedidos": 363476
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.375949,
+      "pedidos": 363476
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.400816,
+      "pedidos": 363476
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 72695.2,
+      "pedidos": 363476
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.013756066425293555,
+      "pedidos": 363476
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.029825,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.035594,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.043697,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.035223,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.040602,
+      "pedidos": 300
+    },
+    {
+      "teste": "dicionário [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.049766,
+      "pedidos": 300
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.09657600000000001,
+      "pedidos": 689061
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.187734,
+      "pedidos": 689061
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.464853,
+      "pedidos": 689061
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 137812.2,
+      "pedidos": 689061
+    },
+    {
+      "teste": "saúde [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.01671840374074284,
+      "pedidos": 689061
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.134173,
+      "pedidos": 530800
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.219913,
+      "pedidos": 530800
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.373515,
+      "pedidos": 530800
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "pedidos por segundo",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 106160.0,
+      "pedidos": 530800
+    },
+    {
+      "teste": "dicionário [50000], 15 pessoas sem pausa",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.02658251695553881,
+      "pedidos": 530800
+    }
+  ],
+  "anulados": [],
+  "falha": null
+}
