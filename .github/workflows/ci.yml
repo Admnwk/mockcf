@@ -65,7 +65,7 @@ jobs:
         if: runner.os == 'Linux'
         run: >
           sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends
-          libxkbcommon-x11-dev libfontconfig-dev libxcb1-dev mesa-vulkan-drivers xvfb openbox wmctrl imagemagick
+          libxkbcommon-x11-dev libfontconfig-dev libxcb1-dev mesa-vulkan-drivers xvfb openbox wmctrl x11-utils imagemagick
       - name: Formatação
         run: cargo fmt --check
       - name: Clippy
@@ -82,19 +82,22 @@ jobs:
           openbox & sleep 1
           dados="$RUNNER_TEMP/dados"
           ./target/debug/mockcf-gpui --dados "$dados" & programa=$!
+          # o `wmctrl -l` cai ao listar esta janela
           for _ in $(seq 120); do
-            if wmctrl -l | grep -q ' mockcf$'; then break; fi
+            janela=$(xwininfo -root -tree | awk '/"mockcf":/ { print $1; exit }')
+            if [ -n "$janela" ]; then break; fi
             sleep 0.5
           done
           sleep 5
-          wmctrl -lG
           cat "$dados/janela.log"
+          [ -n "$janela" ] || { echo 'a janela nao apareceu'; xwininfo -root -tree; exit 1; }
+          xwininfo -id "$janela" | grep -E 'Width|Height|Map State'
           import -window root "$RUNNER_TEMP/janela.png"
           cores=$(identify -format %k "$RUNNER_TEMP/janela.png")
           echo "a foto tem $cores cores"
           [ "$cores" -gt 100 ]
           [ -f "$dados/mockcf.db" ]
-          wmctrl -c mockcf
+          wmctrl -i -c "$janela"
           for _ in $(seq 40); do
             if ! kill -0 "$programa" 2> /dev/null; then wait "$programa"; exit; fi
             sleep 0.5
