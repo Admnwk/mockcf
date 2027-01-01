@@ -63,15 +63,17 @@ priv fn atender_no(mut vaga: Option<http.BoundServer>, porta: u16, tela: Tela, c
             defer { trabalho.close(); fila.close() }
             let caiu: Option<str> = provide { http.WorkerLane.FromPool(trabalho), http.Exchange.FromApp, http.Ticker.None, http.PipeLane.None } {
                 try {
-                    match std.mem.replace<Option<http.BoundServer>>(mut vaga, .None) {
-                        .Some(servidor) => servidor.run_on_signals(sinais)?,
-                        .None => (),
+                    try {
+                        match std.mem.replace<Option<http.BoundServer>>(mut vaga, .None) {
+                            .Some(servidor) => servidor.run_on_signals(sinais)?,
+                            .None => (),
+                        }
+                        .None
+                    } catch {
+                        std.sys.IoError { kind, .. } => .Some("parei de atender por uma falha de rede ($kind)"),
+                        _ => ?,
                     }
-                    .None
-                } catch {
-                    std.sys.IoError { kind, .. } => .Some("parei de atender por uma falha de rede ($kind)"),
-                    _ => .Some("a tabela de rotas tem erro"),
-                }
+                } catch { e => .Some("a tabela de rotas tem erro ($e)") }
             }
             // os relatorios em curso terminam antes de o banco fechar
             trabalho.close()
