@@ -66,7 +66,8 @@ impl Sorteio {
     }
 
     pub fn ate(&mut self, n: usize) -> usize {
-        usize::try_from(self.proximo() % (n.max(1) as u64)).unwrap_or_default()
+        // menor que `n`, que ja' e' usize: sempre cabe
+        usize::try_from(self.proximo() % (n.max(1) as u64)).unwrap_or(0)
     }
 
     fn um<T: Copy>(&mut self, lista: &[T], padrao: T) -> T {
@@ -87,6 +88,7 @@ pub async fn encher(arquivo: &Path, quantos: u32) -> Result<(), Falha> {
         .fetch_all(&mut con)
         .await?;
     let mut s = Sorteio::novo(1);
+    // GRAVA-OK: banco temporario que o medidor acabou de criar, com o servidor fechado
     let mut tx = con.begin().await?;
     sqlx::query("DELETE FROM contatos")
         .execute(&mut *tx)

@@ -5,7 +5,6 @@
 //! O que se guarda de uma execucao e a tabela que sai dela.
 
 use std::collections::BTreeSet;
-use std::fmt::Write as _;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -60,11 +59,8 @@ impl Executavel {
         let conteudo = std::fs::read(&p.exe)?;
         let sha256 = Sha256::digest(&conteudo)
             .iter()
-            .fold(String::new(), |mut s, b| {
-                // escrever numa String nao falha
-                let _ = write!(s, "{b:02x}");
-                s
-            });
+            .map(|b| format!("{b:02x}"))
+            .collect();
         Ok(Self {
             nome: p.nome.clone(),
             sha256,
@@ -139,9 +135,8 @@ pub fn tabela(e: &Execucao) -> String {
                 }
             }
         };
-        let _ = writeln!(
-            s,
-            "| {teste} | {medida} | {} | {} | {resultado} |",
+        s += &format!(
+            "| {teste} | {medida} | {} | {} | {resultado} |\n",
             texto(fa),
             texto(fb)
         );
@@ -151,9 +146,8 @@ pub fn tabela(e: &Execucao) -> String {
         .iter()
         .filter(|x| !vistos.iter().any(|(t, _)| *t == x.teste))
     {
-        let _ = writeln!(
-            s,
-            "| {} | | | | anulado: {} |",
+        s += &format!(
+            "| {} | | | | anulado: {} |\n",
             x.teste,
             x.motivo.replace('|', "/")
         );

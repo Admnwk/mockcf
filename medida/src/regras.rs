@@ -57,6 +57,7 @@ impl Cronometro {
 fn ler(linha: &str) -> Option<Cronometrada> {
     let mut partes = linha.split(' ');
     let regra = partes.next()?.to_owned();
+    // CALADO-OK: linha torta vira None, e `rodar` mostra a saida inteira do programa
     let mut numero = || partes.next()?.parse().ok();
     Some(Cronometrada {
         regra,
