@@ -403,11 +403,12 @@ impl<'a> Medidor<'a> {
         }
     }
 
-    /// Le' de volta: o que o servidor disse que gravou tem de estar na lista.
+    /// Le' de volta: o que o servidor disse que gravou tem de estar na lista. Por uma conexao nova: a que ficou parada durante a
+    /// carga o servidor pode ter fechado.
     fn gravou_tudo(
         &mut self,
         p: &Programa,
-        cliente: &Cliente,
+        base: &str,
         contatos: u32,
         novos: u64,
         testes: &[String],
@@ -427,7 +428,7 @@ impl<'a> Medidor<'a> {
             return Ok(false);
         }
         let antes = total(&self.quer(p, "/contatos", contatos)?)?;
-        let agora = certo(cliente.ler("/contatos"), 200).and_then(|r| total(&r.corpo));
+        let agora = certo(Cliente::novo(base).ler("/contatos"), 200).and_then(|r| total(&r.corpo));
         let bate = agora.as_ref().is_ok_and(|a| *a == antes + novos);
         if !bate {
             let motivo = format!(
@@ -595,7 +596,7 @@ impl<'a> Medidor<'a> {
                 self.anular(&teste, &format!("{}: {e}", p.nome));
             }
         }
-        inteiro = self.gravou_tudo(p, &cliente, contatos, novos, &testes, inteiro)?;
+        inteiro = self.gravou_tudo(p, &servidor.base, contatos, novos, &testes, inteiro)?;
         self.anotar_memoria(
             (&nome("depois da entrada", contatos), "banco no disco (MB)"),
             p,
@@ -667,9 +668,8 @@ impl<'a> Medidor<'a> {
                 // servidor que caiu fica com 0, e a memoria dele sai anulada
                 depois = consumo(servidor.pid()).map_or(0, |c| c.memoria);
             }
-            let cliente = Cliente::novo(&servidor.base);
             let novos = novos.load(Ordering::Relaxed);
-            inteiro = self.gravou_tudo(p, &cliente, contatos, novos, &testes, inteiro)?;
+            inteiro = self.gravou_tudo(p, &servidor.base, contatos, novos, &testes, inteiro)?;
             if !um_nucleo {
                 let teste = nome("com gente usando", contatos);
                 self.anotar_memoria((&teste, "memória no pico (MB)"), p, rodada, pico, inteiro);
@@ -1029,19 +1029,18 @@ mod provas {
             (p.nome.clone(), chave("/contatos", 7)),
             br#"{"total":7}"#.to_vec(),
         );
-        let c = Cliente::novo(&base);
         assert!(
-            m.gravou_tudo(&p, &c, 7, 3, &["criar".to_owned()], true)
+            m.gravou_tudo(&p, &base, 7, 3, &["criar".to_owned()], true)
                 .unwrap()
         );
         assert!(m.anulados.is_empty());
         assert!(
-            !m.gravou_tudo(&p, &c, 7, 4, &["criar".to_owned()], true)
+            !m.gravou_tudo(&p, &base, 7, 4, &["criar".to_owned()], true)
                 .unwrap()
         );
         // a conta bate, mas outra etapa falhou: sai anulado do mesmo jeito
         assert!(
-            !m.gravou_tudo(&p, &c, 7, 3, &["outro".to_owned()], false)
+            !m.gravou_tudo(&p, &base, 7, 3, &["outro".to_owned()], false)
                 .unwrap()
         );
         let nomes: Vec<_> = m.anulados.iter().map(|a| a.teste.as_str()).collect();

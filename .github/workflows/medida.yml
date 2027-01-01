@@ -163,8 +163,12 @@ jobs:
           ./mockcf-medida.exe medir --rust ./mockcf.exe --blood ./mockcf-blood.exe --tela ./tela \
             --regras-blood ./regras-blood.exe --casos ./regras.json \
             --grupos ${{ matrix.grupo }} --rodadas "$RODADAS" $ENSAIO --saida resultado.json | tee tabela.md
-          cat tabela.md >> "$GITHUB_STEP_SUMMARY"
+      # com falha no meio, o que ja' foi medido fica guardado, com o motivo
+      - name: Mostrar a tabela
+        if: ${{ !cancelled() }}
+        run: if [ -f tabela.md ]; then cat tabela.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
         with:
           name: resultado-${{ runner.os }}-${{ matrix.grupo }}
           path: |
