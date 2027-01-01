@@ -64,6 +64,18 @@ fn candidatos(variavel: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
         .collect()
 }
 
+#[cfg(windows)]
+fn e_programa(arquivo: &Path) -> bool {
+    arquivo.is_file()
+}
+
+#[cfg(not(windows))]
+fn e_programa(arquivo: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    std::fs::metadata(arquivo).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
 /// `existe` confere o arquivo (de fora, para o teste).
 fn navegador(
     variavel: impl Fn(&str) -> Option<OsString>,
@@ -72,8 +84,10 @@ fn navegador(
     candidatos(variavel).into_iter().find(|p| existe(p))
 }
 
+const PERFIL: &str = "--user-data-dir=";
+
 fn argumentos(url: &str, perfil: &Path, impressao: Option<&str>) -> Vec<OsString> {
-    let mut pasta = OsString::from("--user-data-dir=");
+    let mut pasta = OsString::from(PERFIL);
     pasta.push(perfil);
     let mut a = vec![
         format!("--app={url}").into(),
@@ -129,21 +143,33 @@ fn navegador_usa(perfil: &Path) -> bool {
 }
 
 /// Fora do Windows, o navegador deixa no perfil o atalho `SingletonLock`, que aponta para `MAQUINA-PROCESSO`. O que sobrou de uma
-/// queda de energia aponta para um processo que ja' nao existe. De outra maquina (a pasta veio num pendrive), o navegador recusa o
-/// perfil, e por isso ele conta como usado.
+/// queda de energia se apaga aqui: se a maquina trocou de nome, o navegador nao o apagaria sozinho.
 #[cfg(not(windows))]
 fn navegador_usa(perfil: &Path) -> bool {
-    let alvo = match std::fs::read_link(perfil.join("SingletonLock")) {
+    let trava = perfil.join("SingletonLock");
+    let alvo = match std::fs::read_link(&trava) {
         Ok(a) => a,
         Err(e) => return e.kind() != io::ErrorKind::NotFound,
     };
     let alvo = alvo.to_string_lossy();
-    let Some((maquina, processo)) = alvo.rsplit_once('-') else {
-        return true;
+    let processo = alvo.rsplit_once('-').map(|(_, numero)| numero);
+    processo.is_some_and(|p| processo_usa(p, perfil)) || std::fs::remove_file(trava).is_err()
+}
+
+/// O numero do processo pode ja' ser de outro programa: so' conta quem foi aberto com este perfil.
+#[cfg(not(windows))]
+fn processo_usa(numero: &str, perfil: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let linha = match std::fs::read(Path::new("/proc").join(numero).join("cmdline")) {
+        Ok(l) => l,
+        Err(e) => return e.kind() != io::ErrorKind::NotFound,
     };
-    let desta = std::fs::read_to_string("/proc/sys/kernel/hostname")
-        .is_ok_and(|nome| nome.trim_end() == maquina);
-    !desta || Path::new("/proc").join(processo).exists()
+    let este = std::fs::canonicalize(perfil).ok();
+    linha
+        .split(|b| *b == 0)
+        .filter_map(|a| a.strip_prefix(PERFIL.as_bytes()))
+        .any(|p| std::fs::canonicalize(std::ffi::OsStr::from_bytes(p)).ok() == este)
 }
 
 /// A janela aberta, com o perfil reservado para ela.
@@ -161,7 +187,7 @@ impl Janela {
 
 /// Abre a janela com um perfil proprio, dentro de `dados`, separado do navegador do dia a dia. `None`: nenhum navegador com janela de aplicativo neste computador.
 pub fn abrir(url: &str, dados: &Path, impressao: Option<&str>) -> io::Result<Option<Janela>> {
-    let Some(programa) = navegador(|v| std::env::var_os(v), Path::is_file) else {
+    let Some(programa) = navegador(|v| std::env::var_os(v), e_programa) else {
         return Ok(None);
     };
     // o navegador nao roda na mesma pasta que este programa
@@ -209,25 +235,56 @@ mod testes {
 
     #[cfg(not(windows))]
     #[test]
+    fn arquivo_que_nao_se_executa_nao_e_navegador() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let pasta = tempfile::tempdir().unwrap();
+        let (a, b) = (pasta.path().join("a"), pasta.path().join("b"));
+        for (onde, modo) in [(&a, 0o644), (&b, 0o755)] {
+            std::fs::create_dir(onde).unwrap();
+            let programa = onde.join("google-chrome-stable");
+            std::fs::write(&programa, "").unwrap();
+            std::fs::set_permissions(programa, std::fs::Permissions::from_mode(modo)).unwrap();
+        }
+        std::fs::create_dir(a.join("google-chrome")).unwrap();
+        let path = |_: &str| std::env::join_paths([&a, &b]).ok();
+        let achou = navegador(path, e_programa).unwrap();
+        assert_eq!(achou, b.join("google-chrome-stable"));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
     fn o_perfil_que_o_navegador_ainda_usa_fica_para_ele() {
         let pasta = tempfile::tempdir().unwrap();
         let (um, dois) = (pasta.path().join("janela"), pasta.path().join("janela-2"));
         std::fs::create_dir(&um).unwrap();
-        let nome = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap();
-        let nome = nome.trim_end();
+        let trava = um.join("SingletonLock");
         let com = |alvo: String| {
-            let atalho = um.join("SingletonLock");
-            if atalho.is_symlink() {
-                std::fs::remove_file(&atalho).unwrap();
-            }
-            std::os::unix::fs::symlink(alvo, atalho).unwrap();
+            std::os::unix::fs::symlink(alvo, &trava).unwrap();
             reservar_perfil(pasta.path()).unwrap().0
         };
-        assert_eq!(com(format!("{nome}-{}", std::process::id())), dois);
-        // queda de energia: nenhum processo chega a este numero
-        assert_eq!(com(format!("{nome}-99999999")), um);
-        assert_eq!(com("outra-maquina-99999999".to_owned()), dois);
-        assert_eq!(com("sem numero".to_owned()), dois);
+        // o que sobrou se apaga: processo que nao existe, numero que ja' e' de outro programa, maquina com outro nome
+        for alvo in [
+            "maquina-99999999".to_owned(),
+            format!("maquina-{}", std::process::id()),
+            "sem numero".to_owned(),
+        ] {
+            assert_eq!(com(alvo.clone()), um, "{alvo}");
+            assert!(!trava.is_symlink(), "{alvo}");
+        }
+        // um processo aberto com este perfil, como o navegador; o `:` segura o `sh`, que senao viraria o `sleep`
+        let mut navegador = std::process::Command::new("sh")
+            .args(["-c", "sleep 30; :"])
+            .arg(format!("{PERFIL}{}", um.display()))
+            .spawn()
+            .unwrap();
+        let achou = com(format!("maquina-{}", navegador.id()));
+        navegador.kill().unwrap();
+        navegador.wait().unwrap();
+        assert_eq!(achou, dois);
+        assert!(trava.is_symlink());
+        // ele fechou sem apagar a trava
+        assert_eq!(reservar_perfil(pasta.path()).unwrap().0, um);
     }
 
     #[test]
