@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 360" role="img" aria-label="Pedidos por segundo em Rust e em Blood com 1, 5, 15 e 50 pessoas, no Linux e no Windows; os números estão no texto" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<rect width="880" height="360" rx="8" fill="#ffffff"/>
+<text x="24.0" y="31.0" font-size="17" text-anchor="start" font-weight="600" fill="#191919">Pedidos atendidos por segundo, com gente ao mesmo tempo</text>
+<text x="24.0" y="52.0" font-size="12.5" text-anchor="start" font-weight="400" fill="#666666">50 mil contatos, 9 leituras para cada gravação, sem pausa entre os pedidos. Mais alto é melhor.</text>
+<circle cx="730" cy="26" r="5" fill="#257de0"/>
+<text x="741.0" y="30.0" font-size="13" text-anchor="start" font-weight="400" fill="#191919">Rust</text>
+<circle cx="800" cy="26" r="5" fill="#f47230"/>
+<text x="811.0" y="30.0" font-size="13" text-anchor="start" font-weight="400" fill="#191919">Blood</text>
+<text x="62.0" y="84.0" font-size="14" text-anchor="start" font-weight="600" fill="#191919">Linux</text>
+<line x1="62" x2="422" y1="320.0" y2="320.0" stroke="#e6e6e6"/>
+<text x="52.0" y="324.0" font-size="11" text-anchor="end" font-weight="400" fill="#666666">0</text>
+<line x1="62" x2="422" y1="253.3" y2="253.3" stroke="#e6e6e6"/>
+<text x="52.0" y="257.3" font-size="11" text-anchor="end" font-weight="400" fill="#666666">100</text>
+<line x1="62" x2="422" y1="186.7" y2="186.7" stroke="#e6e6e6"/>
+<text x="52.0" y="190.7" font-size="11" text-anchor="end" font-weight="400" fill="#666666">200</text>
+<line x1="62" x2="422" y1="120.0" y2="120.0" stroke="#e6e6e6"/>
+<text x="52.0" y="124.0" font-size="11" text-anchor="end" font-weight="400" fill="#666666">300</text>
+<text x="107.0" y="340.0" font-size="12" text-anchor="middle" font-weight="400" fill="#666666">1 pessoa</text>
+<path d="M82 320V251.9q0 -4 4 -4h16q4 0 4 4V320z" fill="#257de0"/>
+<text x="94.0" y="241.9" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">108</text>
+<path d="M108 320V285.7q0 -4 4 -4h16q4 0 4 4V320z" fill="#f47230"/>
+<text x="120.0" y="275.7" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">58</text>
+<text x="197.0" y="340.0" font-size="12" text-anchor="middle" font-weight="400" fill="#666666">5 pessoas</text>
+<path d="M172 320V133.3q0 -4 4 -4h16q4 0 4 4V320z" fill="#257de0"/>
+<text x="184.0" y="123.3" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">286</text>
+<path d="M198 320V285.8q0 -4 4 -4h16q4 0 4 4V320z" fill="#f47230"/>
+<text x="210.0" y="275.8" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">57</text>
+<text x="287.0" y="340.0" font-size="12" text-anchor="middle" font-weight="400" fill="#666666">15 pessoas</text>
+<path d="M262 320V171.6q0 -4 4 -4h16q4 0 4 4V320z" fill="#257de0"/>
+<text x="274.0" y="161.6" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">229</text>
+<path d="M288 320V283.2q0 -4 4 -4h16q4 0 4 4V320z" fill="#f47230"/>
+<text x="300.0" y="273.2" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">61</text>
+<text x="377.0" y="340.0" font-size="12" text-anchor="middle" font-weight="400" fill="#666666">50 pessoas</text>
+<path d="M352 320V153.1q0 -4 4 -4h16q4 0 4 4V320z" fill="#257de0"/>
+<text x="364.0" y="143.1" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">256</text>
+<path d="M378 320V286.6q0 -4 4 -4h16q4 0 4 4V320z" fill="#f47230"/>
+<text x="390.0" y="276.6" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">56</text>
+<text x="482.0" y="84.0" font-size="14" text-anchor="start" font-weight="600" fill="#191919">Windows</text>
+<line x1="482" x2="842" y1="320.0" y2="320.0" stroke="#e6e6e6"/>
+<line x1="482" x2="842" y1="253.3" y2="253.3" stroke="#e6e6e6"/>
+<line x1="482" x2="842" y1="186.7" y2="186.7" stroke="#e6e6e6"/>
+<line x1="482" x2="842" y1="120.0" y2="120.0" stroke="#e6e6e6"/>
+<text x="527.0" y="340.0" font-size="12" text-anchor="middle" font-weight="400" fill="#666666">1 pessoa</text>
+<path d="M502 320V272.3q0 -4 4 -4h16q4 0 4 4V320z" fill="#257de0"/>
+<text x="514.0" y="262.3" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">78</text>
+<path d="M528 320V296.5q0 -4 4 -4h16q4 0 4 4V320z" fill="#f47230"/>
+<text x="540.0" y="286.5" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">41</text>
+<text x="617.0" y="340.0" font-size="12" text-anchor="middle" font-weight="400" fill="#666666">5 pessoas</text>
+<path d="M592 320V216.3q0 -4 4 -4h16q4 0 4 4V320z" fill="#257de0"/>
+<text x="604.0" y="206.3" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">162</text>
+<path d="M618 320V295.9q0 -4 4 -4h16q4 0 4 4V320z" fill="#f47230"/>
+<text x="630.0" y="285.9" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">42</text>
+<text x="707.0" y="340.0" font-size="12" text-anchor="middle" font-weight="400" fill="#666666">15 pessoas</text>
+<path d="M682 320V211.3q0 -4 4 -4h16q4 0 4 4V320z" fill="#257de0"/>
+<text x="694.0" y="201.3" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">169</text>
+<path d="M708 320V294.5q0 -4 4 -4h16q4 0 4 4V320z" fill="#f47230"/>
+<text x="720.0" y="284.5" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">44</text>
+<text x="797.0" y="340.0" font-size="12" text-anchor="middle" font-weight="400" fill="#666666">50 pessoas</text>
+<path d="M772 320V194.6q0 -4 4 -4h16q4 0 4 4V320z" fill="#257de0"/>
+<text x="784.0" y="184.6" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">194</text>
+<path d="M798 320V297.1q0 -4 4 -4h16q4 0 4 4V320z" fill="#f47230"/>
+<text x="810.0" y="287.1" font-size="11.5" text-anchor="middle" font-weight="400" fill="#191919">40</text>
+</svg>

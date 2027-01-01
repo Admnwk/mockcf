@@ -1,7 +1,7 @@
 # O mesmo cadastro em cada tecnologia
 
 O que cada implementação do mockcf entrega, quanto pesa e onde para. Números da versão 0.4.0, de 1º de janeiro de 2027; como
-cada um foi medido está no fim. **Velocidade não está aqui:** ainda não foi medida de um jeito que permita comparar.
+cada um foi medido está no fim. A velocidade dos dois servidores, Rust e Blood, está em [BENCHMARK.md](BENCHMARK.md).
 
 ## O que cada uma tem
 
