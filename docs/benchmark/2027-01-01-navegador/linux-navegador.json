@@ -1,0 +1,3898 @@
+{
+  "ambiente": {
+    "sistema": "Linux (Ubuntu 26.04)",
+    "processador": "AMD EPYC 9V74 80-Core Processor",
+    "nucleos": 4,
+    "memoria_gb": 16,
+    "disco": "Unknown ext4"
+  },
+  "executaveis": [
+    {
+      "nome": "Rust",
+      "sha256": "cbea119cc0a6c0fb847b3be6e9027432924a34a7f8aa43f2aa233a0e13615056",
+      "bytes": 17282552
+    },
+    {
+      "nome": "Blood",
+      "sha256": "34d5eb96d1917d00b576720d65e59a711e912c4eea8f9575cdd2e67c9d2b2041",
+      "bytes": 10052856
+    },
+    {
+      "nome": "Rust de novo",
+      "sha256": "cbea119cc0a6c0fb847b3be6e9027432924a34a7f8aa43f2aa233a0e13615056",
+      "bytes": 17282552
+    }
+  ],
+  "medidas": {
+    "ensaio": false,
+    "rodadas": 10,
+    "aquecer": 30,
+    "pedidos": 300,
+    "limite": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos_aquecer": {
+      "secs": 1,
+      "nanos": 0
+    },
+    "pausa": {
+      "secs": 0,
+      "nanos": 200000000
+    },
+    "descanso": {
+      "secs": 10,
+      "nanos": 0
+    },
+    "lote": 2000,
+    "voltas": 200000
+  },
+  "linhas": [
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 104.3173828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 39.1103515625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 193.7998046875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 90.0712890625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 195.22222222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 451.6111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 125.625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 735.5833333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 485.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 1.5075,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 765.7222222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1730.2777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 400.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 2538.8611111111113,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1605.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1.5925,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 195.77777777777777,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 470.05555555555554,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 126.1875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 735.0555555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 471.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 1.5065,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 193.72222222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 464.6666666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 131.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 727.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 480.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 1.5055,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 787.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 1812.8333333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 460.8125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 2993.9444444444443,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 1851.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 1.59,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 191.33333333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 448.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 124.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 718.4444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 474.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 1.5065,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 194.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 445.3333333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 129.0625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 731.0833333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 484.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 1.5055,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 765.9444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 1707.111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 399.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 2589.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 1636.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 1.5915,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 195.05555555555554,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 456.94444444444446,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 126.9375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 731.9166666666666,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 473.625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 1.5245,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 196.44444444444446,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 461.27777777777777,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 125.8125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 729.6388888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 479.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 1.521,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 764.4444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 1731.5555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 407.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 2589.3055555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 1625.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 1.587,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 193.11111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 465.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 127.1875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 734.6666666666666,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 476.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 1.5305,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 194.61111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 460.22222222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 129.6875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 743.9444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 497.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 1.5355,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 790.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 1742.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 404.3125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 2602.3888888888887,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 1637.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 1.5905,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 192.77777777777777,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 475.44444444444446,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 134.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 752.8055555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 477.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 1.5205,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 191.83333333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 457.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 123.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 756.6944444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 482.625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 1.5515,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 758.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 1708.5555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 391.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 2573.6944444444443,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 1621.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 1.619,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 202.38888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 451.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 126.1875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 736.2222222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 474.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 1.5135,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 193.05555555555554,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 453.72222222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 124.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 722.7777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 477.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 1.509,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 765.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 1724.0555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 402.8125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 2567.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 1619.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 1.6,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 196.27777777777777,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 446.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 127.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 740.4444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 491.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 1.5075,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 193.11111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 462.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 125.6875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 737.6944444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 489.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 1.5095,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 767.7222222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 1707.7777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 413.625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 2604.5833333333335,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 1635.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 1.589,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 193.83333333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 456.77777777777777,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 139.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 742.8611111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 478.625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 1.5405,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 196.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 455.1111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 139.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 729.0833333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 485.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 1.521,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 770.6666666666666,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 1714.8333333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 400.4375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 2580.5555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 1636.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 1.586,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 198.61111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 474.22222222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 134.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 756.2222222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 484.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 1.5375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 199.61111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 455.72222222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 129.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 738.8611111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 491.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 1.509,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 763.3333333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 1701.5555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 394.3125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 2526.3611111111113,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 1594.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 1.5935,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 203.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 455.1111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 125.9375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 726.7777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 477.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 1.519,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 95.0302734375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 36.751953125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "arquivo (KB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 185.548828125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, tamanho",
+      "medida": "com gzip (KB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 88.310546875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 476.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 1010.0555555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 279.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 1519.8055555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 993.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 8.5375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 978.6666666666666,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1800.611111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 531.5625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 3198.4166666666665,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1986.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1.757,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 406.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 947.1111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 276.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 1470.7222222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 961.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 8.545,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 457.22222222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 1044.2777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 267.9375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 1508.6944444444443,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 1002.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 8.4775,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 917.1111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 1767.3333333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 522.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 3133.472222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 2003.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 1.708,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 409.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 1003.2222222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 271.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 1485.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 1006.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 8.5565,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 418.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 994.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 272.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 1490.6944444444443,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 969.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 8.435,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 946.9444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 1788.8333333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 527.6875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 3141.6666666666665,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 2000.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 1.7085,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 394.44444444444446,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 936.3333333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 265.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 1461.4166666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 947.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 8.4035,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 399.05555555555554,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 947.4444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 269.4375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 1455.4166666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 955.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 8.5375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 924.4444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 1754.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 527.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 3095.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 2002.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 1.725,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 405.44444444444446,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 938.7777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 270.4375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 1475.7777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 986.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 8.408,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 405.3888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 935.3888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 267.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 1461.7777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 958.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 8.3885,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 921.9444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 1773.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 526.8125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 3161.472222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 2015.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 1.71,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 397.1666666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 962.4444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 268.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 1472.5555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 978.25,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 8.4895,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 399.6666666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 933.7777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 273.0625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 1448.861111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 954.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 8.412,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 927.2222222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 1762.388888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 527.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 3180.1944444444443,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 2103.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 1.7315,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 428.8888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 979.1111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 275.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 1524.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 1024.625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 8.507,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 394.72222222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 936.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 259.5625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 1446.638888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 963.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 8.979,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 926.0555555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 1783.888888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 533.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 3172.8888888888887,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 2093.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 1.72,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 405.1666666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 1003.9444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 268.8125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 1500.1944444444443,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 992.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 8.5025,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 403.77777777777777,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 964.9444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 264.9375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 1453.388888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 949.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 8.439,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 929.3333333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 1762.0555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 540.3125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 3184.6111111111113,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 2122.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 1.739,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 411.8333333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 993.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 269.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 1500.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 975.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 8.4515,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 396.0,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 925.4444444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 273.1875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 1544.7222222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 967.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 8.4135,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 922.5555555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 1764.9444444444443,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 517.1875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 3147.5555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 2063.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 1.7655,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 415.05555555555554,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 975.8333333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 262.0625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 1512.5555555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 989.625,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 8.3745,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 399.1111111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 941.0555555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 268.125,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 1492.8055555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 1021.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 8.6215,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 1001.2777777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 1862.611111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 555.75,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 3200.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 2054.375,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 1.716,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 400.1666666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 944.3333333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 271.875,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 1461.8055555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 962.5,
+      "pedidos": 0
+    },
+    {
+      "teste": "navegador, módulo menor, recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 8.395,
+      "pedidos": 0
+    }
+  ],
+  "anulados": [],
+  "falha": null
+}

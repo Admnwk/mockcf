@@ -1,0 +1,9 @@
+rustc 1.101.0 (4fe83d837 2026-12-22)
+blood 0.0.30 (#29ac5249, store vintage #0a10e4f8)
+RUSTFLAGS: -C target-cpu=x86-64-v3 -C target-feature=+crt-static
+commit: 94050dc76f0ebba28477d5cd9dba23a21322543a
+Chrome: 159.0.8154.59
+048baab02743ef505f9872795a4287934a3ce066f709fb6a9e21df7f3274c606  ./blood-menor.wasm
+6fc0cbc70c8ed9fd333149e2a4ada57d89e42d6f146af49eabb46ccc29fe94d6  ./blood.wasm
+5ec4e5dcc004ebb43cb30450567886f9fde43eae2dc860aaace4d247e3c26f1d  ./rust-menor.wasm
+04a8802529186ecc2086614dc077c6d5ce719722522d35f6219a6aaa7ae0dc75  ./rust.wasm
