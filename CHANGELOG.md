@@ -1,12 +1,19 @@
 # Mudanças
 
-## Ainda não publicado
+## 0.4.0
+
+O contrato diz tudo o que uma implementação precisa saber: limites, opções e códigos de erro. Para quem só usa, muda pouco.
+
+**Ao atualizar:** troque os arquivos do programa e deixe a pasta `dados` onde está. O banco é o mesmo da 0.3.0, nos dois sentidos.
 
 ### Para quem usa
 
 * Na tela web, telefone e CEP colados com um caractere invisível no meio são aceitos, como já eram na janela e no celular.
+* A tela web e a janela nativa saem com as bibliotecas de desenho em versões novas.
 
 ### Para quem escreve uma implementação
+
+**Quem passava no contrato da 0.3.0 precisa acrescentar `opcoes` e `maximo`.**
 
 * `GET /dicionario`: todo campo traz `opcoes`, os valores aceitos com o nome de cada um. Só a cor da etiqueta tem alguma.
 * `GET /parametros`: todo parâmetro traz `maximo`, o tamanho do texto livre.
