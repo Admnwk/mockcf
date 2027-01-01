@@ -15,7 +15,7 @@ from pathlib import Path
 
 PASTA = Path(sys.argv[1])
 SISTEMAS = ["linux", "windows"]
-GRUPOS = ["regras", "navegador", "http", "leitura", "entrada", "pessoas", "relatorio"]
+GRUPOS = ["regras", "navegador", "http", "leitura", "entrada", "pessoas", "relatorio", "janelas", "grafico"]
 TEMAS = {
     "claro": {"fundo": "#ffffff", "texto": "#191919", "fraco": "#666666", "grade": "#e6e6e6", "Rust": "#257de0", "Blood": "#f47230"},
     "escuro": {"fundo": "#191919", "texto": "#efefef", "fraco": "#9c9c9c", "grade": "#333333", "Rust": "#338ced", "Blood": "#e76624"},
@@ -123,6 +123,11 @@ if len(sys.argv) > 2:
     for sistema in SISTEMAS:
         for grupo in (g for g in GRUPOS if (PASTA / f"{sistema}-{g}.json").exists()):
             saida = subprocess.run([str(Path(sys.argv[2]).resolve()), "tabela", str(PASTA / f"{sistema}-{grupo}.json")], capture_output=True, text=True, encoding="utf-8", check=True)
-            maquina = json.loads((PASTA / f"{sistema}-{grupo}.json").read_text(encoding="utf-8"))["ambiente"]
-            partes.append(f"## {sistema.capitalize()}, {grupo}\n\n{maquina['sistema']}, {maquina['processador']}, {maquina['nucleos']} núcleos, {maquina['memoria_gb']} GB.\n\n{saida.stdout.strip()}")
+            bruto = json.loads((PASTA / f"{sistema}-{grupo}.json").read_text(encoding="utf-8"))
+            maquina, tela = bruto["ambiente"], bruto.get("tela")
+            onde = f"{maquina['sistema']}, {maquina['processador']}, {maquina['nucleos']} núcleos, {maquina['memoria_gb']} GB."
+            if tela:
+                onde += (f" Tela de {tela['largura']} x {tela['altura']} a {tela['por_segundo']} Hz, escala de {tela['escala']}%, na placa {tela['placa']}."
+                         f" Uma foto a cada {tela['entre_fotos']} ms; {tela['repetidas']} rodadas repetidas por outra janela ter passado à frente.")
+            partes.append(f"## {sistema.capitalize()}, {grupo}\n\n{onde}\n\n{saida.stdout.strip()}")
     (PASTA / "TABELAS.md").write_text("\n\n".join(partes) + "\n", encoding="utf-8", newline="\n")
