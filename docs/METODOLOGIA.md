@@ -43,20 +43,25 @@ SQLite escrito em Blood. Uma diferença que só aparece na terceira camada é do
 
 ## O que se mede
 
-Com 1 mil e com 50 mil contatos no banco:
+1. **Leitura, uma pessoa**, com 1 mil e com 50 mil contatos no banco: primeira página, última página, busca por nome, por telefone e
+   sem resultado, uma ficha, os vizinhos dela e o resumo.
 
-1. **Leitura, uma pessoa:** primeira página, última página, busca por nome, por telefone e sem resultado, uma ficha, os vizinhos dela
-   e o resumo.
-2. **Entrada:** criar um contato por vez; 8 pessoas criando juntas; alterar um contato; e o tempo total para entrar com 10 mil contatos
-   pela API.
+O resto, só com 50 mil:
+
+2. **Entrada:** criar um contato por vez, alterar um contato, e o tempo total para 8 pessoas juntas entrarem com 2 mil contatos pela API.
 3. **Uso real:** 1, 5, 15 e 50 pessoas ao mesmo tempo, com 9 leituras para cada gravação e uma pausa de 200 ms entre um pedido e
    o seguinte de cada pessoa.
 4. **No limite:** as mesmas pessoas sem pausa, para achar quantos pedidos por segundo cada servidor entrega.
-5. **Consumo:** memória parado, no pico e um minuto depois da carga; tempo de processador; tamanho do banco; tempo entre abrir o
+5. **Consumo:** memória parado, no pico e 10 segundos depois da carga; tempo de processador; tamanho do banco; tempo entre abrir o
    programa e a primeira resposta.
 
+Com um núcleo só se medem 15 pessoas, com e sem pausa. Memória é a que o processo ocupa de fato, olhada de 50 em 50 ms.
+
 Cada leitura é pedida 300 vezes por rodada, ou durante 5 segundos, o que vier primeiro, depois de um aquecimento de 30 pedidos que
-não conta. Cada teste com várias pessoas dura 10 segundos, depois de 2 de aquecimento.
+não conta. Cada teste com várias pessoas dura 5 segundos, depois de 1 de aquecimento. Cada rodada abre o servidor de novo, sobre uma
+cópia do mesmo banco.
+
+A cópia diária do banco, que é um parâmetro do programa, fica desligada nos dois: ela gravaria no meio da medida.
 
 Cada pessoa só pede de novo depois de receber a resposta, como numa tela. Este método não mostra o que aconteceria se os pedidos
 chegassem num ritmo fixo, sem esperar o servidor.
@@ -65,11 +70,12 @@ chegassem num ritmo fixo, sem esperar o servidor.
 
 * **p50, p95 e p99:** o tempo que metade, 95% e 99% dos pedidos não passou. O valor é o do pedido nessa posição, sem média entre dois.
   Rodada com menos de 100 pedidos não tem p99.
-* **Rodadas:** 10 de cada, na ordem Rust, Blood, Blood, Rust, e assim por diante. O número publicado é a mediana das 10, com a menor e
-  a maior ao lado.
+* **Rodadas:** 10 de cada, intercaladas: Rust, Blood e a cópia do Rust; na rodada seguinte, a ordem inversa. O número publicado é a
+  mediana das 10, com a menor e a maior ao lado.
 * **Todas as rodadas contam.** Nenhuma se descarta por ser lenta.
-* **Resposta errada anula.** O medidor confere o status de toda resposta e, nas leituras, o total e a lista de contatos. Se os dois
-  servidores não deram a mesma coisa, aquele teste sai como "anulado", com o motivo, e não como tempo.
+* **Resposta errada anula.** Antes de cronometrar, o medidor pede cada leitura aos dois servidores e compara as respostas campo a campo.
+  Durante a medida, cada resposta tem de ser igual, byte a byte, à primeira do mesmo servidor; nos testes que gravam ou misturam
+  pedidos, confere o status. O que não bate sai como "anulado", com o motivo, e não como tempo.
 
 ## Quando há vencedor
 

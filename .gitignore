@@ -1,5 +1,6 @@
 /target
 /gpui/target
+/medida/target
 /dados
 node_modules/
 /web/dist/
