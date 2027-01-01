@@ -66,7 +66,8 @@ pub fn comparar(a: Faixa, b: Faixa, menor_ganha: bool) -> Veredito {
         (b, a)
     };
     let separados = baixo.q3 < alto.q1;
-    if baixo.mediana <= 0.0 || !separados || alto.mediana / baixo.mediana <= 1.0 + EMPATE {
+    // contra zero a razao e' infinita, e a tabela diz isso em palavras
+    if !separados || alto.mediana <= baixo.mediana * (1.0 + EMPATE) {
         return Veredito::Empate;
     }
     let vezes = alto.mediana / baixo.mediana;
@@ -111,6 +112,13 @@ mod testes {
         let dobro = f(&[20.4, 20.4, 20.4, 20.4, 20.4]);
         assert_eq!(comparar(base, dobro, true), Veredito::Primeiro(2.0));
         assert_eq!(comparar(dobro, base, true), Veredito::Segundo(2.0));
+        // zero contra alguma coisa nao e' empate
+        let zero = f(&[0.0; 5]);
+        assert_eq!(
+            comparar(zero, base, true),
+            Veredito::Primeiro(f64::INFINITY)
+        );
+        assert_eq!(comparar(zero, zero, true), Veredito::Empate);
         // pedidos por segundo: o maior ganha
         assert_eq!(comparar(base, dobro, false), Veredito::Segundo(2.0));
     }

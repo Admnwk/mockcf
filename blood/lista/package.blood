@@ -1,0 +1,10 @@
+/// So' para o benchmark (`docs/METODOLOGIA.md`): a lista de contatos desenhada pelo `ui` do Blood, sem banco. Pacote a' parte porque o
+/// `ui` traz codigo em C, que o servidor nao precisa compilar.
+Package {
+    name: "lista"
+    entry: "lista.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}

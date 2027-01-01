@@ -6,6 +6,8 @@
 
 pub mod conferencia;
 pub mod conta;
+#[cfg(windows)]
+mod janela;
 pub mod massa;
 pub mod navegador;
 pub mod pedido;
@@ -13,6 +15,7 @@ pub mod prazo;
 pub mod regras;
 pub mod relatorio;
 pub mod servidor;
+pub mod telas;
 pub mod testes;
 
 use thiserror::Error;

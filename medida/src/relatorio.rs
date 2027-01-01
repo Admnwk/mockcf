@@ -14,6 +14,7 @@ use sysinfo::{Disks, System};
 use crate::Falha;
 use crate::conta::{Faixa, Veredito, comparar};
 use crate::servidor::Programa;
+use crate::telas::{NO_RITMO, QUADROS, Tela};
 use crate::testes::{Anulado, Linha, Medidas};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -80,6 +81,9 @@ pub struct Execucao {
     /// O que interrompeu a execucao, se algo interrompeu. O que ja' estava medido fica.
     #[serde(default)]
     pub falha: Option<String>,
+    /// So' nas medidas de janela.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tela: Option<Tela>,
 }
 
 impl Execucao {
@@ -96,8 +100,8 @@ impl Execucao {
     }
 }
 
-/// O maior e' melhor so' nesta; nas outras (tempo, memoria, disco), o menor.
-const MAIOR_GANHA: &str = "pedidos por segundo";
+/// O maior e' melhor so' nestas; nas outras (tempo, memoria, disco), o menor.
+const MAIOR_GANHA: [&str; 3] = ["pedidos por segundo", QUADROS, NO_RITMO];
 
 /// A tabela em Markdown. Os tres primeiros executaveis sao os dois comparados e a copia do primeiro, que serve de prova de
 /// ruido; sem a copia, a tabela sai dizendo que a prova nao foi feita.
@@ -117,6 +121,9 @@ pub fn tabela(e: &Execucao) -> String {
     let mut s = e.ressalva().map_or_else(String::new, |r| {
         format!("**Não serve para publicar:** {r}.\n\n")
     });
+    if e.tela.as_ref().and_then(|t| t.mesma_placa) == Some(false) {
+        s += "**Placas de vídeo diferentes:** cada programa desenhou numa, e a diferença entre eles é também a das placas.\n\n";
+    }
     s += &format!("| teste | medida | {a} | {b} | resultado |\n|---|---|---:|---:|---|\n");
     for (teste, medida) in ordem {
         let valores = |programa: &str| -> Vec<f64> {
@@ -142,7 +149,7 @@ pub fn tabela(e: &Execucao) -> String {
             .filter(|(_, tem)| *tem < e.medidas.rodadas as usize)
             .map(|(n, tem)| format!("{n} {tem}"))
             .collect();
-        let menor = medida != MAIOR_GANHA;
+        let menor = !MAIOR_GANHA.contains(&medida);
         let (fa, fb) = (faixa(a), faixa(b));
         let anulado = e.anulados.iter().find(|x| x.teste == teste);
         let ruido = nomes
@@ -159,7 +166,7 @@ pub fn tabela(e: &Execucao) -> String {
             ),
             (_, None, _) => "faltou medida".to_owned(),
             (_, _, Some(Veredito::Primeiro(v) | Veredito::Segundo(v))) => {
-                format!("não vale: {a} contra ele mesmo deu {}x", numero(v))
+                format!("não vale: {a} contra ele mesmo deu {}", vezes(v))
             }
             (_, Some((fa, fb)), r) => {
                 let sem_prova = if r.is_none() {
@@ -169,8 +176,8 @@ pub fn tabela(e: &Execucao) -> String {
                 };
                 match comparar(fa, fb, menor) {
                     Veredito::Empate => format!("empate{sem_prova}"),
-                    Veredito::Primeiro(v) => format!("**{a}**, {}x{sem_prova}", numero(v)),
-                    Veredito::Segundo(v) => format!("**{b}**, {}x{sem_prova}", numero(v)),
+                    Veredito::Primeiro(v) => format!("**{a}**, {}{sem_prova}", vezes(v)),
+                    Veredito::Segundo(v) => format!("**{b}**, {}{sem_prova}", vezes(v)),
                 }
             }
         };
@@ -205,9 +212,19 @@ fn texto(f: Option<Faixa>) -> String {
     })
 }
 
+/// Quem gastou zero nao gastou tantas vezes menos.
+fn vezes(v: f64) -> String {
+    if v.is_finite() {
+        format!("{}x", numero(v))
+    } else {
+        "zero contra algum".to_owned()
+    }
+}
+
 /// Com virgula, e tantas casas quantas dizem alguma coisa.
 fn numero(v: f64) -> String {
     let casas = match v.abs() {
+        0.0 => 0,
         x if x >= 100.0 => 0,
         x if x >= 10.0 => 1,
         x if x >= 1.0 => 2,
@@ -254,6 +271,7 @@ mod testes {
             linhas,
             anulados,
             falha: None,
+            tela: None,
         }
     }
 
@@ -302,6 +320,25 @@ mod testes {
             ruido.contains("não vale: Rust contra ele mesmo deu 1,50x"),
             "{ruido}"
         );
+        let mut zero = execucao(
+            &[("Rust", 0.0), ("Blood", 1.0), ("Rust de novo", 0.0)],
+            vec![],
+        );
+        zero.linhas
+            .iter_mut()
+            .for_each(|l| l.valor = l.valor.floor());
+        assert!(tabela(&zero).contains("**Rust**, zero contra algum |"));
+        let mut placas = execucao(&[("Rust", 2.0), ("Blood", 1.0)], vec![]);
+        for (mesma, avisa) in [(None, false), (Some(true), false), (Some(false), true)] {
+            placas.tela = Some(Tela {
+                mesma_placa: mesma,
+                ..Tela::default()
+            });
+            assert_eq!(
+                tabela(&placas).contains("**Placas de vídeo diferentes:**"),
+                avisa
+            );
+        }
         let sem = tabela(&execucao(&[("Rust", 2.0), ("Blood", 1.0)], vec![]));
         assert!(sem.contains("(sem prova de ruído)"), "{sem}");
         let fora = Anulado {

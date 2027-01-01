@@ -1,0 +1,38 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+namespace lista
+
+test "le os contatos e recusa linha incompleta" {
+    let .Some(c) = ler("Íris Ipê\t(11) 9\tCliente\t4ade80\tBelém\tPA\n") else { assert false; return }
+    assert c.len() == 1
+    assert c[0].nome == "Íris Ipê" && c[0].cor == 0x4ade80 && c[0].uf == "PA"
+    assert ler("Íris Ipê\t(11) 9\n") is .None
+    assert ler("Íris Ipê\t(11) 9\tCliente\tverde\tBelém\tPA\n") is .None
+    assert ler("") is .None
+}
+
+test "rolar sem saida nao comeca" {
+    assert pedido(["--contatos", "x", "--rolar", "3"]) is .None
+    assert pedido(["--contatos", "x", "--xyz", "3"]) is .None
+    assert pedido(["--contatos"]) is .None
+    assert pedido(["--contatos", "x", "--rolar", "dez", "--saida", "y"]) is .None
+    let .Some(p) = pedido(["--contatos", "x", "--rolar", "3", "--saida", "y"]) else { assert false; return }
+    assert p.rolar_ns == 3 * SEGUNDO_NS
+}
+
+test "a tela tem so' as linhas a vista" {
+    let contatos: Vec<Contato> = []
+    for i in 0..1000u64 {
+        contatos.push(Contato { nome: "Contato $i", telefone: "1", categoria: "Cliente", cor: 0u32, cidade: "Belém", uf: "PA" })
+    }
+    let linhas = ui.VList.from(1000, 0, std.Vec.filled<i64>(1000, ui.engine.height_units(LINHA)), std.Vec.filled<bool>(1000, false), ALTURA - TITULOS, LINHA)
+    let _ = linhas.scroll_to(ui.engine.units(4200.0))
+    let l = Lista { contatos, linhas }
+    let cena = ui.Scene.open<Msg>(2048, LARGURA, ALTURA)
+    let sh = ui.FakeShell {}
+    let _ = cena.step_with(l, mut sh, ui.OutlineText {}) { a, mut v => ui.App.draw(a, mut v) }
+    let a = l.linhas.shown()
+    assert a.first <= 100 && a.end >= 118 && a.end - a.first < 24
+}

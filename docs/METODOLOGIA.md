@@ -119,6 +119,67 @@ vir na mesma ordem, o que põe cada nome na mesma linha e com o mesmo telefone. 
 comprida o bloodpdf grava por coluna, e a folha sai igual. A quantidade de páginas pode diferir em até 3%.
 Durante a medida confere que cada arquivo veio inteiro, e no fim da rodada lê o último de novo.
 
+## A abertura da janela
+
+O cadastro abre de dois jeitos no Windows: a **janela nativa**, `mockcf-gpui.exe`, que desenha com o GPUI e lê o banco direto; e a **janela
+web**, `mockcf.exe`, que sobe o servidor e abre a tela no Edge, sem abas nem barra de endereço. As duas são em Rust, com o mesmo núcleo e o
+mesmo banco. Aqui não se compara Rust com Blood, e sim uma janela com a outra.
+
+Com 1 mil e com 50 mil contatos no banco, mede-se:
+
+1. **Janela na tela:** do pedido para abrir o programa até existir uma janela visível dele.
+2. **Lista na tela:** do mesmo pedido até a janela mostrar o que vai continuar mostrando. O medidor fotografa a janela sem parar, até ela passar
+   3 segundos sem mudar. Vale o instante da primeira foto igual à última, com folga de 0,5% dos pontos, desde que nenhuma depois dela
+   seja diferente. A animação com que o Windows abre qualquer janela entra nos dois tempos.
+3. **Processador:** tudo o que o programa gastou até 5 segundos depois de a lista aparecer, com os processos do navegador junto.
+4. **Memória:** a privada em uso, no mesmo instante, também somando o navegador.
+
+Cada programa abre uma vez antes, sem contar: a primeira abertura cria o perfil do navegador, e a pessoa só passa por ela uma vez. Essa
+abertura também dá a foto de referência, depois de 6 segundos sem mudar, e alguém a olha antes de publicar. A rodada cuja última foto não
+for igual a ela sai como "anulada".
+
+**O que não é igual:** o tamanho da janela, que é o de cada uma, e o navegador, que é o do computador e vai anotado.
+
+## A mesma lista, no GPUI e no Blood
+
+A janela do cadastro em Blood não existe. Para comparar o desenho, há dois programas pequenos, só para isto: um em GPUI, `gpui/src/bin/lista.rs`,
+e um no `ui` do Blood, `blood/lista`. Cada um abre uma janela de 1180 x 780 com os mesmos 50 mil contatos, lidos do mesmo arquivo de texto, nas cinco
+colunas do cadastro, com as mesmas medidas, cores e letra. Não há banco nem rede. Os dois usam a lista virtual da sua biblioteca, que só monta as
+linhas à vista.
+
+1. **Abrir:** as mesmas quatro medidas da seção anterior.
+2. **Parada:** processador e memória durante 5 segundos, com a lista aberta e ninguém mexendo.
+3. **Rolando:** a lista desce 3.000 pontos por segundo, umas 70 linhas. A posição sai do relógio, e não da conta de quadros: quem atrasa
+   dá um salto maior, e não anda menos. Depois de 1 segundo de aquecimento, 7 segundos de quadros: quantos por segundo, o tempo entre um e outro
+   (p50, p95 e p99) e quantos em cada cem vieram no ritmo da tela, isto é, em até uma vez e meia o intervalo dela. Processador e memória,
+   em 5 desses segundos.
+
+Os quadros são contados por dentro, cada programa pelo seu relógio, e por isso há três provas, mais uma da placa de vídeo:
+
+* com um atraso plantado de 50 ms em cada quadro, os dois têm de dizer pelo menos 50 ms entre um quadro e outro;
+* no fim, cada um diz quanto desceu, e a conta tem de bater com o relógio, com folga de 2%;
+* o medidor fotografa a janela enquanto ela rola, numa execução à parte, e as fotos têm de mudar;
+* na mesma execução, ele pergunta ao Windows em que placa cada programa desenha. Num notebook com duas, o GPUI usa a da tela, e o Blood, a que
+  gasta menos: se não for a mesma, a medida não começa, porque compararia placas. Quem quiser medir assim mesmo pede, e o resultado sai à
+  parte, com isso escrito.
+
+**O que não é igual:** o GPUI desenha com Direct3D 11, e o Blood, com Direct3D 12. O `ui` do Blood para Windows é experimental, segundo os
+próprios autores. A memória da placa de vídeo não é medida.
+
+Nenhum dos dois passa do ritmo da tela, porque esperam por ela: se ambos a acompanham, o empate em quadros por segundo diz só isso, e o que separa
+um do outro é o processador.
+
+## O computador das janelas
+
+As máquinas do GitHub não têm placa de vídeo. Estes dois grupos são medidos num computador de verdade, com os outros programas fechados e
+ninguém mexendo. Vão no relatório o modelo do processador, o da placa de vídeo, a tela e quantas vezes por segundo ela se renova. Os
+programas saem do GitHub, do commit publicado, com o SHA-256 de cada um.
+
+A janela precisa ficar na frente, porque o GPUI desenha menos quando não está. A rodada em que outra janela passar à frente por mais de 0,3 segundo não
+vale, e se repete; quantas vezes isso aconteceu vai no dado bruto. É a única rodada que se repete: lenta não é motivo.
+
+O resto é como nos outros testes: 10 rodadas de cada, intercaladas, e o GPUI contra uma cópia dele mesmo como prova de ruído.
+
 ## Como se conta
 
 * **p50, p95 e p99:** o tempo que metade, 95% e 99% dos pedidos não passou. O valor é o do pedido nessa posição, sem média entre dois.
@@ -140,13 +201,15 @@ As duas condições juntas:
 2. a metade central das rodadas de um (do 25º ao 75º percentil) não encosta na do outro.
 
 Fora disso é **empate**, mesmo que um número seja menor.
+Quando um dos dois deu zero, não existe "tantas vezes": a tabela diz "zero contra algum".
 
 **Prova de ruído:** em cada execução, o servidor em Rust também é medido contra uma cópia dele mesmo. Se dali sair um vencedor, a
 máquina estava instável, e nenhum resultado daquele teste vale.
 
 ## Onde
 
-O número oficial sai do GitHub Actions, em Windows e em Linux, por um fluxo disparado à mão. São máquinas virtuais compartilhadas, e o
+O número oficial sai do GitHub Actions, em Windows e em Linux, por um fluxo disparado à mão. Só as
+[janelas](#o-computador-das-janelas) são medidas fora dele. São máquinas virtuais compartilhadas, e o
 medidor roda na mesma máquina que o servidor: os tempos absolutos seriam melhores num computador dedicado. A comparação continua
 válida porque os dois sofrem o mesmo, intercalados, e porque a prova de ruído barra a execução ruim.
 
@@ -198,3 +261,5 @@ aceito e medido de novo.
 * **1º de janeiro de 2027, defeito do medidor:** na conta de páginas das regras puras, o programa em Rust escondia do compilador o número
   que entrava, para a conta não ser pulada, e o de Blood, não. Isso custava de 20% a 30% só ao Rust. Nenhum dos dois esconde mais nada, e
   o grupo das regras puras é medido de novo. Os outros grupos não passam por ali.
+* **1º de janeiro de 2027, antes de medir as janelas:** entraram as seções da abertura, da lista no GPUI e no Blood, e do computador em que
+  elas são medidas.
