@@ -67,9 +67,11 @@ impl Letra {
 
     /// O desenho da letra e a largura dele, no tamanho 1. A que a fonte nao tem sai como um quadrado vazio, e nao some.
     fn da(&self, c: char) -> (u32, f32) {
+        // CALADO-OK: a letra que a fonte nao tem aparece no papel como um quadrado vazio
         let qual = self.mapa.map(c).unwrap_or_default();
         (
             qual.to_u32(),
+            // CALADO-OK: todo desenho da fonte tem largura, o do quadrado tambem; sem ela, as letras se encostariam
             self.larguras.advance_width(qual).unwrap_or_default(),
         )
     }
