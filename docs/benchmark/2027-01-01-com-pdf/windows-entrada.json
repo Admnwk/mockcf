@@ -1,0 +1,1978 @@
+{
+  "ambiente": {
+    "sistema": "Windows Server 2025 Datacenter",
+    "processador": "AMD EPYC 9V74 80-Core Processor",
+    "nucleos": 4,
+    "memoria_gb": 16,
+    "disco": "SSD NTFS"
+  },
+  "executaveis": [
+    {
+      "nome": "Rust",
+      "sha256": "845328c30ae3916189ba7480a32933adfb67f977331043a595515afbc0cb00a2",
+      "bytes": 16655360
+    },
+    {
+      "nome": "Blood",
+      "sha256": "ab907056b0d8163254bacb347909a2ba01a3f62106fbb2a5583bcbb4a3e75ec0",
+      "bytes": 10502656
+    },
+    {
+      "nome": "Rust de novo",
+      "sha256": "845328c30ae3916189ba7480a32933adfb67f977331043a595515afbc0cb00a2",
+      "bytes": 16655360
+    }
+  ],
+  "medidas": {
+    "ensaio": false,
+    "rodadas": 10,
+    "aquecer": 30,
+    "pedidos": 300,
+    "limite": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos_aquecer": {
+      "secs": 1,
+      "nanos": 0
+    },
+    "pausa": {
+      "secs": 0,
+      "nanos": 200000000
+    },
+    "descanso": {
+      "secs": 10,
+      "nanos": 0
+    },
+    "lote": 2000,
+    "voltas": 200000
+  },
+  "linhas": [
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 3.3609999999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 5.492,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 12.012,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 3.3629,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 5.2383999999999995,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 15.8044,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 8.9157597,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 14.339530944824219,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 3.0482,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 4.3755,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 6.7228,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 3.0178000000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 5.186299999999999,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 16.2037,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 7.4787364,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 11.006729125976562,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 3.5114,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 12.2459,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 59.207,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 3.2916999999999996,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 5.0153,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 19.492099999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 8.7653937,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 14.316001892089844,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 3.2950000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 5.2838,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 14.4505,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 3.1376,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 4.3127,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 7.4606,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 7.6779919,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 14.323883056640625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 3.0869999999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 5.4272,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 18.5928,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 2.9524999999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 4.3242,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 6.2184,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 7.1771069,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 11.026374816894531,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 3.3213,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 6.077800000000001,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 77.80969999999999,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 3.1228,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 5.188,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 20.480600000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 8.000825,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 14.331718444824219,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 3.3533999999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 5.8688,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 15.9178,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 3.1144,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 4.6185,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 7.1767,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 7.9567171,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 14.31597900390625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 3.0915,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 5.0455,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 12.3837,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 2.9843,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 4.277,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 5.1665,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 7.4979890000000005,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 11.002822875976562,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 3.4599,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 5.2222,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 16.1444,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 3.3132,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 5.7929,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 69.9632,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 8.0869768,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 14.323837280273438,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 3.382,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 4.8909,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 22.3805,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 3.196,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 4.3613,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 7.7596,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 7.8772656,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 14.331695556640625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 3.1310000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 4.6577,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 8.9155,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 3.0466,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 4.5252,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 5.8746,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 7.119504,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 10.987083435058594,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 3.4061,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 11.43,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 92.92110000000001,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 3.1603999999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 7.2223,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 78.0087,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 8.3776311,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 14.319953918457031,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 3.397,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 5.4767,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 10.1265,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 3.1869,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 4.4224,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 9.5089,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 7.7114205,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 14.327789306640625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 3.1729000000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 4.6383,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 14.092600000000001,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 3.0303,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 4.5017,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 20.388199999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 7.4385746,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 11.006729125976562,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 3.4481,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 12.113000000000001,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 63.4927,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 3.2084,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 4.8041,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 45.428999999999995,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 13.4748249,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 14.331695556640625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 3.4091,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 55.0798,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 112.4254,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 3.2603,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 9.5638,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 42.7721,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 9.7692878,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 14.327766418457031,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 3.1391999999999998,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 21.839100000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 95.25359999999999,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 3.0256,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 14.5657,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 88.56410000000001,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 11.19772,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 11.006729125976562,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 3.3495,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 4.8739,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 9.851,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 3.2123999999999997,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 4.5336,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 7.6271,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 13.2583204,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 14.31597900390625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 3.2681,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 5.4247000000000005,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 10.4641,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 3.1098,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 4.5457,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 7.4942,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 9.0975193,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 14.327789306640625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 3.0111,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 4.9028,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 32.9773,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 2.9922,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 4.4758000000000004,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 7.4799999999999995,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 7.3414853,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 10.987083435058594,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 3.368,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 5.2446,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 31.266000000000002,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 3.1645000000000003,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 5.7623,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 100.986,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 7.6189908,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 14.31207275390625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 3.3779,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 4.9575000000000005,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 16.9549,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 3.1756,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 4.402200000000001,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 13.7183,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 7.8382613,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 14.331741333007812,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 3.2686,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 5.8485000000000005,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 20.3891,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 3.0531,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 4.2867,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 5.5428,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 7.4667056,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 10.987083435058594,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 3.3083,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 4.9774,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 23.1707,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 3.1875,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 4.483,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 16.7761,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 21.3491992,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 14.319953918457031,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 4.8845,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 17.9726,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 29.5135,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 3.2872,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 6.0520000000000005,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 33.3291,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 9.0484985,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 14.312095642089844,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 3.0549,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 4.4523,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 7.1711,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 3.0612,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 4.6217999999999995,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 7.2009,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 7.2330723,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 10.987083435058594,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 3.4435,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 5.5184,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 17.477,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 3.255,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 4.7759,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 7.814099999999999,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 7.8778369999999995,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 14.31207275390625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 3.3863,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 6.8834,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 79.7132,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 3.2519,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 5.18,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 99.0686,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 9.0145201,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 14.327789306640625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 3.1231,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 5.0531999999999995,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 20.315,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 3.0527,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 4.8281,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 6.7222,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 7.1732379,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 10.967437744140625,
+      "pedidos": 0
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 3.418,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 6.7104,
+      "pedidos": 300
+    },
+    {
+      "teste": "criar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 16.0594,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 3.2616,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 5.6613,
+      "pedidos": 300
+    },
+    {
+      "teste": "alterar, uma pessoa [50000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 14.771700000000001,
+      "pedidos": 300
+    },
+    {
+      "teste": "entrar com 2000 contatos [50000], 8 pessoas",
+      "medida": "total (s)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 7.9975039,
+      "pedidos": 2000
+    },
+    {
+      "teste": "depois da entrada [50000]",
+      "medida": "banco no disco (MB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 14.343460083007812,
+      "pedidos": 0
+    }
+  ],
+  "anulados": [],
+  "falha": null
+}

@@ -1,0 +1,1498 @@
+{
+  "ambiente": {
+    "sistema": "Windows Server 2025 Datacenter",
+    "processador": "AMD EPYC 9V74 80-Core Processor",
+    "nucleos": 4,
+    "memoria_gb": 16,
+    "disco": "SSD NTFS"
+  },
+  "executaveis": [
+    {
+      "nome": "Rust",
+      "sha256": "845328c30ae3916189ba7480a32933adfb67f977331043a595515afbc0cb00a2",
+      "bytes": 16655360
+    },
+    {
+      "nome": "Blood",
+      "sha256": "ab907056b0d8163254bacb347909a2ba01a3f62106fbb2a5583bcbb4a3e75ec0",
+      "bytes": 10502656
+    },
+    {
+      "nome": "Rust de novo",
+      "sha256": "845328c30ae3916189ba7480a32933adfb67f977331043a595515afbc0cb00a2",
+      "bytes": 16655360
+    }
+  ],
+  "medidas": {
+    "ensaio": false,
+    "rodadas": 10,
+    "aquecer": 30,
+    "pedidos": 300,
+    "limite": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos_aquecer": {
+      "secs": 1,
+      "nanos": 0
+    },
+    "pausa": {
+      "secs": 0,
+      "nanos": 200000000
+    },
+    "descanso": {
+      "secs": 10,
+      "nanos": 0
+    },
+    "lote": 2000,
+    "voltas": 200000
+  },
+  "linhas": [
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 198.41188888888888,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 464.98344444444444,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 170.2293125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 870.5766111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 552.6675,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 1.299579,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 303.4952777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 567.1701666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 135.3883125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1003.5612777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 617.848625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.8501545,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 194.39005555555556,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 461.99483333333336,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 169.5148125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 868.6658611111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 549.927875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 1.286989,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 194.96205555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 462.57061111111113,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 168.3606875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 881.6100277777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 555.45475,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 1.2839545,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 302.0143888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 562.8021111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 136.6944375,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 1000.8498333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 622.261375,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.8505055,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 194.90377777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 461.3064444444444,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 169.2175625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 869.6710555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 551.902875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 1.2849795,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 193.56005555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 460.3973888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 168.6096875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 877.6518611111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 568.15275,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 1.2843315,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 308.0465,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 563.0423333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 135.1875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 1001.9746388888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 625.955875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.851133,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 196.3471111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 466.313,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 169.5188125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 875.2363055555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 561.257625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 1.2832945,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 194.30794444444444,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 463.62805555555553,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 168.3963125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 868.4681944444444,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 549.960875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 1.288332,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 306.44377777777777,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 561.2681111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 135.491875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 997.1881944444444,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 617.044875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.8505805,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 194.05933333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 458.1452777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 168.142875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 868.7048333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 556.809875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 1.2847905,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 204.64283333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 487.5202777777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 168.1850625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 994.0624444444444,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 623.644375,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 1.282821,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 306.2108333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 565.8704444444444,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 135.7101875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 1000.6356666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 640.275375,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.8496255,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 193.38711111111112,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 466.55188888888887,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 168.4174375,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 871.5709722222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 553.053,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 1.311976,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 193.497,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 458.9513333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 168.3455625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 863.8243055555556,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 551.04325,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 1.281888,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 304.9956111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 570.847,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 135.95525,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 997.5180555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 618.4995,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.8507405,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 193.80455555555557,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 461.2341666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 170.8201875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 868.4797222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 551.6205,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 1.2838855,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 193.57672222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 465.52733333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 169.395625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 875.6471666666666,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 564.173125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 1.315805,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 303.29777777777775,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 569.1901111111112,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 135.3101875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 1008.3158333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 629.38275,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.8488445,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 197.26594444444444,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 464.63272222222224,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 168.5439375,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 871.5813333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 554.68575,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 1.284705,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 193.9268888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 459.5836111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 168.5615625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 875.23325,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 553.279,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 1.283065,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 302.496,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 564.7612222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 139.5288125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 1001.4609722222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 632.702625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.8501995,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 197.1108888888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 467.10555555555555,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 170.9933125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 871.2726388888889,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 558.872125,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 1.2874215,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 193.6472222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 461.27116666666666,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 172.424375,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 868.4978333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 552.936,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 1.3074245,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 304.84516666666667,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 565.5252222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 135.8241875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 1002.4429166666666,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 616.29025,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.850341,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 194.04283333333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 460.81494444444445,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 168.39825,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 864.0640277777778,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 551.033625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 1.283857,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 194.6737222222222,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 469.0645,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 170.549625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 878.5645,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 568.847875,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 1.2841015,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 307.8816111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 579.5787222222223,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 135.5144375,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 1003.4923611111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 622.459625,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.8489955,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra limpar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 193.55683333333334,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra chave_busca",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 462.7801111111111,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra nome",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 174.45925,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra telefone",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 870.8035833333333,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra cep",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 558.215,
+      "pedidos": 0
+    },
+    {
+      "teste": "regra recortar",
+      "medida": "cada chamada (ns)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 1.301366,
+      "pedidos": 0
+    }
+  ],
+  "anulados": [],
+  "falha": null
+}

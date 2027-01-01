@@ -1,0 +1,4 @@
+rustc 1.101.0 (4fe83d837 2026-12-22)
+blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)
+RUSTFLAGS: -C target-cpu=x86-64-v3
+commit: 5ed5f370ba39bbf96951506cd6bfa9b8b5590b9a

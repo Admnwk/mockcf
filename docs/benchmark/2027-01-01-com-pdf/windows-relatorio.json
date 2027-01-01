@@ -1,0 +1,3642 @@
+{
+  "ambiente": {
+    "sistema": "Windows Server 2025 Datacenter",
+    "processador": "AMD EPYC 9V74 80-Core Processor",
+    "nucleos": 4,
+    "memoria_gb": 16,
+    "disco": "SSD NTFS"
+  },
+  "executaveis": [
+    {
+      "nome": "Rust",
+      "sha256": "845328c30ae3916189ba7480a32933adfb67f977331043a595515afbc0cb00a2",
+      "bytes": 16655360
+    },
+    {
+      "nome": "Blood",
+      "sha256": "ab907056b0d8163254bacb347909a2ba01a3f62106fbb2a5583bcbb4a3e75ec0",
+      "bytes": 10502656
+    },
+    {
+      "nome": "Rust de novo",
+      "sha256": "845328c30ae3916189ba7480a32933adfb67f977331043a595515afbc0cb00a2",
+      "bytes": 16655360
+    }
+  ],
+  "medidas": {
+    "ensaio": false,
+    "rodadas": 10,
+    "aquecer": 30,
+    "pedidos": 300,
+    "limite": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos": {
+      "secs": 5,
+      "nanos": 0
+    },
+    "juntos_aquecer": {
+      "secs": 1,
+      "nanos": 0
+    },
+    "pausa": {
+      "secs": 0,
+      "nanos": 200000000
+    },
+    "descanso": {
+      "secs": 10,
+      "nanos": 0
+    },
+    "lote": 2000,
+    "voltas": 200000
+  },
+  "linhas": [
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 23.4042,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 26.9602,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 29.8526,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 26.167464114832537,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 14.09765625,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.09545612335205078,
+      "pedidos": 209
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.3709,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.5039,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.532,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 63.966300000000004,
+      "pedidos": 75
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 87.72760000000001,
+      "pedidos": 75
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 66.66666666666667,
+      "pedidos": 75
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 19.52734375,
+      "pedidos": 75
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 0.0874032974243164,
+      "pedidos": 75
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 8.8865,
+      "pedidos": 85
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 14.2886,
+      "pedidos": 85
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 23.359,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 27.403,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 31.5173,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 25.492822966507177,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 14.19140625,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.09545612335205078,
+      "pedidos": 209
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.4193,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.8231999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 2.0646,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 23.102899999999998,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 26.684099999999997,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 27.6014,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 25.504716981132077,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 14.02734375,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.09545612335205078,
+      "pedidos": 212
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.3766,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.495,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.5923,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 59.2718,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 63.4658,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 59.333333333333336,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 19.42578125,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 0.0874032974243164,
+      "pedidos": 84
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 8.7089,
+      "pedidos": 85
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 13.4707,
+      "pedidos": 85
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 23.2348,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 26.8332,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 29.103,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 25.175355450236967,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 14.078125,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.09550189971923828,
+      "pedidos": 211
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.3742,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.5119,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.6292,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 23.087799999999998,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 26.288,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 27.7939,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 26.629107981220656,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 14.00390625,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.09550189971923828,
+      "pedidos": 213
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.3762,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.4834,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.5929000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 59.5196,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 64.3438,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 59.142857142857146,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 19.46875,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 0.08790779113769531,
+      "pedidos": 84
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 8.182,
+      "pedidos": 86
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 12.7613,
+      "pedidos": 86
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 23.1143,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 26.5613,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 27.1799,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 25.600938967136152,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 14.11328125,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.09550189971923828,
+      "pedidos": 213
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.3769,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.49269999999999997,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.5479,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 23.1857,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 26.387,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 27.5089,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 25.278301886792452,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 14.015625,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.09550189971923828,
+      "pedidos": 212
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.37589999999999996,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.515,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.662,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 59.0631,
+      "pedidos": 85
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 63.9821,
+      "pedidos": 85
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 59.0,
+      "pedidos": 85
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 19.74609375,
+      "pedidos": 85
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 0.08808708190917969,
+      "pedidos": 85
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 8.440700000000001,
+      "pedidos": 86
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 12.749,
+      "pedidos": 86
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 23.142599999999998,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 26.2079,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 26.9166,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 25.96713615023474,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 14.12890625,
+      "pedidos": 213
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.09551715850830078,
+      "pedidos": 213
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.38,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.5115000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.5569000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 23.0379,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 26.5033,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 28.8122,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 26.235849056603772,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 14.28125,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.09551715850830078,
+      "pedidos": 212
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.382,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.5218,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.5818000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 59.1137,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 62.5661,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 59.333333333333336,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 19.5703125,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 0.08808708190917969,
+      "pedidos": 84
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 8.4206,
+      "pedidos": 86
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 12.924700000000001,
+      "pedidos": 86
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 22.921799999999998,
+      "pedidos": 214
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 26.501299999999997,
+      "pedidos": 214
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 27.9086,
+      "pedidos": 214
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 25.481308411214954,
+      "pedidos": 214
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 14.12890625,
+      "pedidos": 214
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.09551715850830078,
+      "pedidos": 214
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.3852,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.5042,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.5573,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 23.2988,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 26.4889,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 27.2514,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 26.900943396226417,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 14.0625,
+      "pedidos": 212
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.09545516967773438,
+      "pedidos": 212
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.3767,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.48519999999999996,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.5051,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 59.616099999999996,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 64.0571,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 59.70238095238095,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 19.86328125,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 0.08740806579589844,
+      "pedidos": 84
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 8.9038,
+      "pedidos": 85
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 13.8137,
+      "pedidos": 85
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 23.5212,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 27.348399999999998,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 30.803,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 27.870192307692307,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 14.3203125,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.09545516967773438,
+      "pedidos": 208
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.4407,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.5809,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 1.1055,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 23.5893,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 26.814999999999998,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 28.6624,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 26.167464114832537,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 14.03125,
+      "pedidos": 209
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.09545516967773438,
+      "pedidos": 209
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.4437,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.603,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 1.1343,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 60.944900000000004,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 66.8053,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 61.353658536585364,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 20.24609375,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 0.08740806579589844,
+      "pedidos": 82
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 9.905000000000001,
+      "pedidos": 83
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 14.8919,
+      "pedidos": 83
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 23.741000000000003,
+      "pedidos": 206
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 26.8791,
+      "pedidos": 206
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 28.470200000000002,
+      "pedidos": 206
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 25.936893203883496,
+      "pedidos": 206
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 14.078125,
+      "pedidos": 206
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.09545516967773438,
+      "pedidos": 206
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.4634,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.5918,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.6428999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 23.3384,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 26.896900000000002,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 27.2671,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 25.696682464454977,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 14.125,
+      "pedidos": 211
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.09545612335205078,
+      "pedidos": 211
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.4157,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.5678000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 1.6871,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 59.7815,
+      "pedidos": 83
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 64.45819999999999,
+      "pedidos": 83
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 60.80722891566265,
+      "pedidos": 83
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 19.58984375,
+      "pedidos": 83
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 0.08740425109863281,
+      "pedidos": 83
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 8.7837,
+      "pedidos": 85
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 14.360299999999999,
+      "pedidos": 85
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 23.7427,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 26.7476,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 27.743299999999998,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 25.841346153846153,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 14.10546875,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.09545612335205078,
+      "pedidos": 208
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.46030000000000004,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.5809,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 1.0455,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 23.5287,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 27.1145,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 27.9293,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 26.971153846153847,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 14.22265625,
+      "pedidos": 208
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.09545612335205078,
+      "pedidos": 208
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.4806,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.6156,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.7595,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 60.528,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 63.4404,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 60.97560975609756,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 19.5859375,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 0.08740425109863281,
+      "pedidos": 82
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 9.1276,
+      "pedidos": 84
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 14.4736,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 23.4867,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 26.8824,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 28.4125,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 25.295238095238094,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 14.234375,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.09545516967773438,
+      "pedidos": 210
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.42660000000000003,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.5482,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.5904,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 23.3819,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 26.6808,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 27.8292,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 26.485714285714284,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 14.29296875,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.09545516967773438,
+      "pedidos": 210
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.44020000000000004,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.5528,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.5957,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 60.0302,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 63.33610000000001,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 60.58536585365854,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 19.35546875,
+      "pedidos": 82
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 0.08740711212158203,
+      "pedidos": 82
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 9.6373,
+      "pedidos": 84
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 15.497399999999999,
+      "pedidos": 84
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 23.3538,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 26.7102,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 27.668499999999998,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 25.595238095238095,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 14.1953125,
+      "pedidos": 210
+    },
+    {
+      "teste": "relatório em PDF [1000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.09545516967773438,
+      "pedidos": 210
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.4439,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.5899,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [1000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.6348,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 1266.7564,
+      "pedidos": 4
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 1375.0,
+      "pedidos": 4
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 36.94921875,
+      "pedidos": 4
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 3.731478691101074,
+      "pedidos": 4
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.5363,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.6162,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 1,
+      "valor": 0.8262999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 2986.842,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 2989.6666666666665,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 187.0625,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 3.186039924621582,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1.1665,
+      "pedidos": 21
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 1,
+      "valor": 1564.0548000000001,
+      "pedidos": 21
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 1170.0549,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 1272.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 36.75390625,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 3.731478691101074,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.5629,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 0.7065,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 1,
+      "valor": 1.6437,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 1184.4305,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 1290.8,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 37.3984375,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 3.741194725036621,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.5766,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.6059,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 2,
+      "valor": 0.6265,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 2983.7542,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 2973.6666666666665,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 187.16015625,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 3.183389663696289,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 1.1046,
+      "pedidos": 22
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 2,
+      "valor": 1516.7757,
+      "pedidos": 22
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 1167.6909,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 1265.6,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 38.140625,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 3.741194725036621,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.5599999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.6231,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 2,
+      "valor": 0.7272,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 1173.2627,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 1268.6,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 37.80859375,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 3.741194725036621,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.5717,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.6674,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 3,
+      "valor": 0.7875,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 2988.4564,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 2984.3333333333335,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 187.54296875,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 3.1707754135131836,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 1.117,
+      "pedidos": 22
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 3,
+      "valor": 1479.2037,
+      "pedidos": 22
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 1205.1632,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 1297.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 37.32421875,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 3.7363367080688477,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 0.5643999999999999,
+      "pedidos": 99
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 3,
+      "valor": 1.1938,
+      "pedidos": 99
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 1219.0494,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 1315.6,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 36.96484375,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 3.7363367080688477,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.5574,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.7019,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 4,
+      "valor": 0.9287,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 3031.0544,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 3010.3333333333335,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 187.44140625,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 3.1619348526000977,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 1.1412,
+      "pedidos": 22
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 4,
+      "valor": 1528.642,
+      "pedidos": 22
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 1166.6418,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 1278.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 36.69140625,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 3.741663932800293,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.5630999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.6336,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 4,
+      "valor": 0.7893,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 1261.3064,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 1362.6,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 37.2421875,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 3.741663932800293,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.5685,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 0.6558,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 5,
+      "valor": 1.1708,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 3159.7958999999996,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 3135.6666666666665,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 188.328125,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 3.1619348526000977,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 5,
+      "valor": 1.3834,
+      "pedidos": 12
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 1160.4846,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 1278.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 36.453125,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 3.7314796447753906,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.5173000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.5852,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 5,
+      "valor": 0.6723,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 1155.1320999999998,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 1250.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 37.3359375,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 3.7314796447753906,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.5106,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.5739,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 6,
+      "valor": 0.6692,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 2950.1322999999998,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 2943.0,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 187.48828125,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 3.1860427856445312,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 1.1211,
+      "pedidos": 23
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 6,
+      "valor": 2358.6847,
+      "pedidos": 23
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 1154.1693,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 1268.8,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 36.67578125,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 3.7418994903564453,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.5135,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.6099,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 6,
+      "valor": 0.7002999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 1164.1454,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 1271.8,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 39.66796875,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 3.7418994903564453,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.5220999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.6074999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 7,
+      "valor": 0.7601,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 2937.3589,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 2927.0,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 186.7265625,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 3.162029266357422,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 1.0679999999999998,
+      "pedidos": 23
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 7,
+      "valor": 2371.0876000000003,
+      "pedidos": 23
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 1163.8003,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 1268.8,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 41.49609375,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 3.740964889526367,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.5236999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.6880999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 7,
+      "valor": 0.9028,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 1166.0065,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 1275.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 38.7734375,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 3.740964889526367,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.5001,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.5731999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 8,
+      "valor": 0.6412,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 2934.9741,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 2922.0,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 187.63671875,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 3.164775848388672,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 1.1117,
+      "pedidos": 23
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 8,
+      "valor": 2365.8388,
+      "pedidos": 23
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 1166.6123,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 1275.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 39.41796875,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 3.740964889526367,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.5276000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.6253,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 8,
+      "valor": 0.7662,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 1156.3151,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 1275.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 37.00390625,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 3.731477737426758,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.5146999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.6011000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 9,
+      "valor": 0.7081000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 2959.2923,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 2948.0,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 187.734375,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 3.1860427856445312,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 1.1287,
+      "pedidos": 23
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 9,
+      "valor": 2389.9074,
+      "pedidos": 23
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 1155.5991999999999,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 1272.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 36.8046875,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 3.731477737426758,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.5266,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 0.675,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 9,
+      "valor": 1.1781000000000001,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 1210.4889,
+      "pedidos": 4
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 1359.5,
+      "pedidos": 4
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 40.828125,
+      "pedidos": 4
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 3.7314815521240234,
+      "pedidos": 4
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.516,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 0.5861,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust de novo",
+      "rodada": 10,
+      "valor": 1.3944999999999999,
+      "pedidos": 100
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 2939.402,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 2937.3333333333335,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 186.7890625,
+      "pedidos": 3
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 3.1860504150390625,
+      "pedidos": 3
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 1.1011,
+      "pedidos": 23
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Blood",
+      "rodada": 10,
+      "valor": 2387.4922,
+      "pedidos": 23
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 1156.698,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "processador por pedido (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 1247.0,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "memória no pico (MB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 37.24609375,
+      "pedidos": 5
+    },
+    {
+      "teste": "relatório em PDF [50000]",
+      "medida": "tamanho do arquivo (MB)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 3.7314815521240234,
+      "pedidos": 5
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p50 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.5082,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p95 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.6056,
+      "pedidos": 100
+    },
+    {
+      "teste": "uma ficha [50000], com um relatório saindo",
+      "medida": "p99 (ms)",
+      "programa": "Rust",
+      "rodada": 10,
+      "valor": 0.8784,
+      "pedidos": 100
+    }
+  ],
+  "anulados": [],
+  "falha": null
+}
