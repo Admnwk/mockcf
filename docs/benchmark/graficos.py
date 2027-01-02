@@ -5,7 +5,7 @@
 
     python docs/benchmark/graficos.py docs/benchmark/2027-01-01-com-pdf [mockcf-medida]
 
-Com o medidor no segundo argumento, refaz tambem o TABELAS.md, que e' a saida de `mockcf-medida tabela`."""
+Cada grafico sai em portugues e em ingles (`.en.svg`). Com o medidor no segundo argumento, refaz tambem o TABELAS.md, que e' a saida de `mockcf-medida tabela`."""
 import json
 import math
 import statistics
@@ -21,6 +21,39 @@ TEMAS = {
     "escuro": {"fundo": "#191919", "texto": "#efefef", "fraco": "#9c9c9c", "grade": "#333333", "Rust": "#338ced", "Blood": "#e76624"},
 }
 LARGURA = 880
+# o nome do teste, que e' a chave do dado bruto, segue em portugues: aqui so' muda o que se le
+IDIOMAS = {
+    "pt": {
+        "sufixo": "",
+        "pessoa": "pessoa",
+        "pessoas": "pessoas",
+        "leituras": ("Tempo de cada leitura, com 50 mil contatos",
+                     "Uma pessoa. Tempo do meio (p50), em ms: à esquerda é mais rápido. Cada marca do eixo vale 10 vezes a anterior.",
+                     "Tempo de cada leitura em Rust e em Blood, no Linux e no Windows; os números estão na tabela do texto"),
+        "gente": ("Pedidos atendidos por segundo, com gente ao mesmo tempo",
+                  "50 mil contatos, 9 leituras para cada gravação, sem pausa entre os pedidos. Mais alto é melhor.",
+                  "Pedidos por segundo em Rust e em Blood com 1, 5, 15 e 50 pessoas, no Linux e no Windows; os números estão no texto"),
+    },
+    "en": {
+        "sufixo": ".en",
+        "pessoa": "person",
+        "pessoas": "people",
+        "uma ficha": "one contact",
+        "resumo": "summary",
+        "primeira página": "first page",
+        "busca por nome": "search by name",
+        "busca sem resultado": "search, no match",
+        "busca por telefone": "search by phone",
+        "vizinhos da ficha": "previous and next",
+        "última página": "last page",
+        "leituras": ("Time of each read, with 50,000 contacts",
+                     "One person. Median time (p50), in ms: further left is faster. Each mark on the axis is 10 times the one before it.",
+                     "Time of each read in Rust and in Blood, on Linux and on Windows; the numbers are in the full tables"),
+        "gente": ("Requests served per second, with several people at once",
+                  "50,000 contacts, 9 reads for each write, no pause between requests. Higher is better.",
+                  "Requests per second in Rust and in Blood with 1, 5, 15 and 50 people, on Linux and on Windows; the numbers are in the text"),
+    },
+}
 
 
 def mediana(sistema, grupo, teste, medida, programa):
@@ -31,9 +64,13 @@ def mediana(sistema, grupo, teste, medida, programa):
     return statistics.median(v)
 
 
-def numero(v):
+def numero(v, idioma):
     casas = 0 if v >= 100 else 1 if v >= 10 else 2
-    return f"{v:.{casas}f}".replace(".", ",")
+    return decimal(f"{v:.{casas}f}", idioma)
+
+
+def decimal(s, idioma):
+    return s.replace(".", ",") if idioma == "pt" else s
 
 
 def texto(x, y, s, cor, tamanho=12, lado="start", peso=400):
@@ -53,8 +90,8 @@ def moldura(tema, altura, titulo, nota, corpo, descricao):
         texto(24, 31, titulo, t["texto"], 17, peso=600), texto(24, 52, nota, t["fraco"], 12.5), *legenda, *corpo, "</svg>", ""])
 
 
-def leituras(tema):
-    t = TEMAS[tema]
+def leituras(tema, idioma):
+    t, diz = TEMAS[tema], IDIOMAS[idioma]
     testes = ["uma ficha", "resumo", "primeira página", "busca por nome", "busca sem resultado", "busca por telefone", "vizinhos da ficha", "última página"]
     topo, passo, nome_ate, largo = 104, 36, 158, 310
     menor, maior = math.log10(0.02), math.log10(300)
@@ -67,11 +104,12 @@ def leituras(tema):
         for marca in (0.1, 1, 10, 100):
             x = onde(marca)
             corpo += [f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{topo - 14}" y2="{fim}" stroke="{t["grade"]}"/>',
-                      texto(x, fim + 18, f"{marca:g} ms".replace(".", ","), t["fraco"], 11, "middle")]
+                      texto(x, fim + 18, decimal(f"{marca:g} ms", idioma), t["fraco"], 11, "middle")]
         for i, teste in enumerate(testes):
             y = topo + i * passo
             if c == 0:
-                corpo.append(texto(nome_ate, y + 4, teste[0].upper() + teste[1:], t["texto"], 13, "end"))
+                nome = diz.get(teste, teste)
+                corpo.append(texto(nome_ate, y + 4, nome[0].upper() + nome[1:], t["texto"], 13, "end"))
             v = {p: mediana(sistema, "leitura", f"{teste} [50000]", "p50 (ms)", p) for p in ("Rust", "Blood")}
             perto, longe = sorted(v, key=v.get)
             corpo.append(f'<line x1="{onde(v[perto]):.1f}" x2="{onde(v[longe]):.1f}" y1="{y}" y2="{y}" stroke="{t["fraco"]}" stroke-width="2"/>')
@@ -79,14 +117,13 @@ def leituras(tema):
             desvio = 4 if onde(v[longe]) - onde(v[perto]) < 10 else 0
             for p, dy in ((longe, desvio), (perto, -desvio)):
                 corpo.append(f'<circle cx="{onde(v[p]):.1f}" cy="{y + dy}" r="6" fill="{t[p]}" stroke="{t["fundo"]}" stroke-width="2"/>')
-            corpo += [texto(onde(v[perto]) - 11, y + 4, numero(v[perto]), t["texto"], 11.5, "end"), texto(onde(v[longe]) + 11, y + 4, numero(v[longe]), t["texto"], 11.5)]
-    return moldura(tema, altura, "Tempo de cada leitura, com 50 mil contatos",
-                   "Uma pessoa. Tempo do meio (p50), em ms: à esquerda é mais rápido. Cada marca do eixo vale 10 vezes a anterior.", corpo,
-                   "Tempo de cada leitura em Rust e em Blood, no Linux e no Windows; os números estão na tabela do texto")
+            corpo += [texto(onde(v[perto]) - 11, y + 4, numero(v[perto], idioma), t["texto"], 11.5, "end"), texto(onde(v[longe]) + 11, y + 4, numero(v[longe], idioma), t["texto"], 11.5)]
+    titulo, nota, descricao = diz["leituras"]
+    return moldura(tema, altura, titulo, nota, corpo, descricao)
 
 
-def pessoas(tema):
-    t = TEMAS[tema]
+def pessoas(tema, idioma):
+    t, diz = TEMAS[tema], IDIOMAS[idioma]
     quantas = [1, 5, 15, 50]
     base, alto, largo = 320, 200, 380
     teto, corpo = 400, []
@@ -101,15 +138,14 @@ def pessoas(tema):
         for i, n in enumerate(quantas):
             meio = x0 + 45 + i * 90
             gente = "pessoa" if n == 1 else "pessoas"
-            corpo.append(texto(meio, base + 20, f"{n} {gente}", t["fraco"], 12, "middle"))
+            corpo.append(texto(meio, base + 20, f"{n} {diz[gente]}", t["fraco"], 12, "middle"))
             for k, p in enumerate(("Rust", "Blood")):
                 v = mediana(sistema, "pessoas", f"no limite, {n} {gente} [50000]", "pedidos por segundo", p)
                 h, x = v / teto * alto, meio - 25 + k * 26
                 corpo.append(f'<path d="M{x} {base}V{base - h + 4:.1f}q0 -4 4 -4h16q4 0 4 4V{base}z" fill="{t[p]}"/>')
                 corpo.append(texto(x + 12, base - h - 6, f"{v:.0f}", t["texto"], 11.5, "middle"))
-    return moldura(tema, base + 40, "Pedidos atendidos por segundo, com gente ao mesmo tempo",
-                   "50 mil contatos, 9 leituras para cada gravação, sem pausa entre os pedidos. Mais alto é melhor.", corpo,
-                   "Pedidos por segundo em Rust e em Blood com 1, 5, 15 e 50 pessoas, no Linux e no Windows; os números estão no texto")
+    titulo, nota, descricao = diz["gente"]
+    return moldura(tema, base + 40, titulo, nota, corpo, descricao)
 
 
 for tema in TEMAS:
@@ -117,9 +153,10 @@ for tema in TEMAS:
         # medida so' de alguns grupos nao tem todos os graficos
         if not all((PASTA / f"{s}-{grupo}.json").exists() for s in SISTEMAS):
             continue
-        (PASTA / f"{nome}-{tema}.svg").write_text(desenho(tema), encoding="utf-8", newline="\n")
+        for idioma, diz in IDIOMAS.items():
+            (PASTA / f"{nome}-{tema}{diz['sufixo']}.svg").write_text(desenho(tema, idioma), encoding="utf-8", newline="\n")
 if len(sys.argv) > 2:
-    partes = ["# Todas as tabelas\n\nSaída de `mockcf-medida tabela`, um grupo de testes por vez. O texto está em [BENCHMARK.md](../../BENCHMARK.md)."]
+    partes = ["# Todas as tabelas\n\nSaída de `mockcf-medida tabela`, um grupo de testes por vez. O texto está em [BENCHMARK.pt-BR.md](../../BENCHMARK.pt-BR.md)."]
     for sistema in SISTEMAS:
         for grupo in (g for g in GRUPOS if (PASTA / f"{sistema}-{g}.json").exists()):
             saida = subprocess.run([str(Path(sys.argv[2]).resolve()), "tabela", str(PASTA / f"{sistema}-{grupo}.json")], capture_output=True, text=True, encoding="utf-8", check=True)
