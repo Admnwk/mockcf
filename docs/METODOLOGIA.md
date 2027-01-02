@@ -180,6 +180,24 @@ vale, e se repete; quantas vezes isso aconteceu vai no dado bruto. É a única r
 
 O resto é como nos outros testes: 10 rodadas de cada, intercaladas, e o GPUI contra uma cópia dele mesmo como prova de ruído.
 
+## As janelas no Linux
+
+Os dois grupos de janela se medem também no Linux, com as mesmas regras e as mesmas provas, e saem em tabela própria. O computador é outro,
+e por isso **o número de um sistema não se compara com o do outro**: o que se compara é quem ganha em cada um, e por quanto.
+
+O que muda:
+
+* **A sessão é X11.** No Wayland, um programa não fotografa a janela do outro, e o GPUI desenha sem esperar pela tela. No X11, os dois esperam.
+  Numa sessão Wayland, o medidor não começa.
+* **Os dois desenham com Vulkan.** A diferença de Direct3D 11 contra 12, que existe no Windows, aqui não há.
+* **A letra** é a DejaVu Sans nos dois. Sem ela, o programa em Blood não abre, e a medida para.
+* **A placa de vídeo** sai do que o sistema conta de cada programa aberto. Se ninguém usou placa nenhuma, quem desenhou foi o processador, e a
+  medida não vale.
+* **Processador:** o do programa e o de tudo o que ele abriu, contado de 10 em 10 milissegundos por processo.
+* **Memória:** a anônima em uso (`RssAnon`), que é a mais próxima da privada do Windows: fica de fora o que é cópia de arquivo.
+* **A foto** é a da janela sem a moldura, que no Linux é do sistema.
+* **O navegador** da janela web é o primeiro que o mockcf achar, e vai anotado.
+
 ## Como se conta
 
 * **p50, p95 e p99:** o tempo que metade, 95% e 99% dos pedidos não passou. O valor é o do pedido nessa posição, sem média entre dois.
@@ -263,3 +281,4 @@ aceito e medido de novo.
   o grupo das regras puras é medido de novo. Os outros grupos não passam por ali.
 * **1º de janeiro de 2027, antes de medir as janelas:** entraram as seções da abertura, da lista no GPUI e no Blood, e do computador em que
   elas são medidas.
+* **1º de janeiro de 2027, antes de medir as janelas no Linux:** entrou a seção delas. As regras do Windows não mudaram.
