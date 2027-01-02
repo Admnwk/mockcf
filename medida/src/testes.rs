@@ -267,18 +267,18 @@ impl<'a> Medidor<'a> {
         Ok(self.abrir(p, contatos, false)?.0)
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     pub(crate) fn medidas(&self) -> Medidas {
         self.medidas
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     pub(crate) fn pasta(&self) -> &Path {
         &self.pasta
     }
 
     /// Uma pasta de dados so' com o banco, para um programa que nao se abre como servidor.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     pub(crate) fn copia_do_banco(
         &self,
         servidor: &Programa,

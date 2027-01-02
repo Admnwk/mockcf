@@ -2,10 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! As janelas: quanto demoram a mostrar a lista, quanto gastam e como ela rola. So' no Windows, num computador com placa de video.
+//! As janelas: quanto demoram a mostrar a lista, quanto gastam e como ela rola. Num computador com placa de video, com Windows ou
+//! Linux: o que se pergunta a cada sistema esta' em `janela.rs` e em `janela_linux.rs`.
 
-// fora dele ficam so' as contas, para os testes
-#![cfg_attr(not(windows), allow(dead_code))]
+// fora deles ficam so' as contas, para os testes
+#![cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 
 use std::time::{Duration, Instant};
 
@@ -158,7 +159,10 @@ impl Rolagem {
 pub const QUADROS: &str = "quadros por segundo";
 pub const NO_RITMO: &str = "quadros no ritmo da tela (%)";
 
-/// Ao trocar a janela da frente, o Windows fica um instante sem nenhuma.
+/// A "placa" de quem desenha sem placa de video nenhuma.
+pub(crate) const SEM_PLACA: &str = "nenhuma, desenha o processador";
+
+/// Ao trocar a janela da frente, o sistema fica um instante sem nenhuma.
 const TROCA: Duration = Duration::from_millis(300);
 /// O prazo para a janela que acabou de aparecer passar a' frente.
 const CHEGAR: Duration = Duration::from_secs(1);
@@ -189,23 +193,23 @@ impl Frente {
     }
 }
 
-#[cfg(windows)]
-pub use no_windows::{abertura, grafico};
+#[cfg(any(windows, target_os = "linux"))]
+pub use no_computador::{abertura, grafico};
 
-#[cfg(windows)]
-mod no_windows {
+#[cfg(any(windows, target_os = "linux"))]
+mod no_computador {
     use std::collections::BTreeSet;
     use std::path::{Path, PathBuf};
     use std::process::Command;
     use std::thread::sleep;
     use std::time::{Duration, Instant};
 
-    use super::{Foto, Frente, Rolagem, Tela, quando_ficou};
+    use super::{Foto, Frente, Rolagem, SEM_PLACA, Tela, quando_ficou};
     use crate::conta::percentil;
     use crate::janela::{Grupo, Janela, em_pontos_de_verdade, quem_esta_na_frente};
     use crate::servidor::{Consumo, Programa};
     use crate::testes::Medidor;
-    use crate::{Falha, massa, prazo};
+    use crate::{Falha, massa};
 
     const MEGA: f64 = 1024.0 * 1024.0;
     const ESPERA: Duration = Duration::from_secs(30);
@@ -380,7 +384,12 @@ mod no_windows {
         let depois = grupo.consumo()?;
         Ok(Consumo {
             memoria: depois.memoria,
-            processador_ms: depois.processador_ms - antes.processador_ms,
+            processador_ms: depois
+                .processador_ms
+                .checked_sub(antes.processador_ms)
+                .ok_or_else(|| {
+                    Falha::Servidor("um processo saiu sem deixar a conta do processador".to_owned())
+                })?,
         })
     }
 
@@ -445,6 +454,12 @@ mod no_windows {
                 ..r.tela
             };
             referencias.push((p.nome.clone(), r.foto));
+        }
+        if tela.por_segundo == 0 && !m.medidas().ensaio {
+            return Err(Falha::Servidor(
+                "a tela nao diz quantas vezes por segundo se renova; assim so' serve de ensaio"
+                    .to_owned(),
+            ));
         }
         let mut entre = Vec::new();
         for rodada in 1..=m.medidas().rodadas {
@@ -590,29 +605,6 @@ mod no_windows {
         }
     }
 
-    /// A placa de video em que cada processo destes mais desenhou no ultimo segundo, pelo numero que o Windows da' a ela.
-    fn placa(grupo: &Grupo) -> Result<String, Falha> {
-        let ids: Vec<String> = grupo.processos()?.iter().map(ToString::to_string).collect();
-        let pergunta = format!(
-            "(Get-Counter '\\GPU Engine(*engtype_3D)\\Utilization Percentage').CounterSamples | \
-             Where-Object {{ $_.InstanceName -match '^pid_({})_' }} | Sort-Object CookedValue -Descending | \
-             Select-Object -First 1 | ForEach-Object {{ if ($_.CookedValue -gt 0) {{ $_.InstanceName -replace '^.*(luid_0x\\w+_0x\\w+?)_phys.*$', '$1' }} }}",
-            ids.join("|")
-        );
-        let mut c = Command::new("powershell");
-        c.args(["-NoProfile", "-NonInteractive", "-Command", &pergunta]);
-        let saida = prazo::rodar(&mut c, Duration::from_secs(20))?;
-        let nome = String::from_utf8_lossy(&saida.stdout).trim().to_owned();
-        if nome.starts_with("luid_") {
-            Ok(nome)
-        } else {
-            Err(Falha::Servidor(format!(
-                "nao sei em que placa de video a lista desenha: {nome}{}",
-                String::from_utf8_lossy(&saida.stderr)
-            )))
-        }
-    }
-
     /// Antes de valer: um atraso plantado aparece na conta dos quadros, a janela muda enquanto rola, e todos desenham na mesma placa.
     fn provar(
         m: &Medidor<'_>,
@@ -646,7 +638,7 @@ mod no_windows {
                             vistas.push(f);
                         }
                     }
-                    Ok((vistas.len(), placa(grupo)?))
+                    Ok((vistas.len(), grupo.placa()?))
                 })
             })?;
             eprintln!(
@@ -657,6 +649,12 @@ mod no_windows {
             if diferentes < 10 {
                 return Err(Falha::Servidor(format!(
                     "{}: a janela quase nao muda enquanto rola",
+                    p.nome
+                )));
+            }
+            if qual == SEM_PLACA && !m.medidas().ensaio {
+                return Err(Falha::Servidor(format!(
+                    "{}: desenha no processador, sem placa de video; assim so' serve de ensaio",
                     p.nome
                 )));
             }

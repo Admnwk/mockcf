@@ -8,6 +8,9 @@ pub mod conferencia;
 pub mod conta;
 #[cfg(windows)]
 mod janela;
+#[cfg(target_os = "linux")]
+#[path = "janela_linux.rs"]
+mod janela;
 pub mod massa;
 pub mod navegador;
 pub mod pedido;
