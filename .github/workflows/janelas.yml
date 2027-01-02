@@ -140,9 +140,11 @@ jobs:
           mkdir blood wgpu && tar -xzf blood.tar.gz -C blood && unzip -q wgpu.zip -d wgpu
           programa="$(find "$PWD/blood" -type f -name blood | head -1)"
           test -n "$programa" && dirname "$programa" >> "$GITHUB_PATH"
-          # o Blood compila a janela com este Clang; a biblioteca vai ao lado do programa
-          printf '%s\n' '#!/bin/sh' \
-            "exec clang-19 -DUI_LINUX_HAS_WGPU=1 -I$PWD/wgpu/include -L$PWD/wgpu/lib '-Wl,-rpath,\$ORIGIN' \"\$@\"" > clang-da-janela
+          # o Blood recusa cabecalho de fora do pacote que nao esteja no caminho do sistema
+          sudo cp -r wgpu/include/webgpu /usr/local/include/
+          sudo cp wgpu/lib/libwgpu_native.so /usr/local/lib/ && sudo ldconfig
+          # o Clang que compila a janela; no pacote, a biblioteca vai ao lado do programa
+          printf '%s\n' '#!/bin/sh' "exec clang-19 -DUI_LINUX_HAS_WGPU=1 '-Wl,-rpath,\$ORIGIN' \"\$@\"" > clang-da-janela
           chmod +x clang-da-janela
           echo "BLOOD_CC=$PWD/clang-da-janela" >> "$GITHUB_ENV"
       - name: Em Blood
