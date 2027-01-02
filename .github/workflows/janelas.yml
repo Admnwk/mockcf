@@ -1,7 +1,7 @@
 name: janelas
 
-# Os programas que `docs/METODOLOGIA.md` mede num computador de verdade: as duas janelas do cadastro e a mesma lista no GPUI e no Blood. A
-# maquina do GitHub nao tem placa de video: aqui eles so' se montam, e se ve que abrem e rolam.
+# Os programas que `docs/METODOLOGIA.md` mede num computador de verdade: as duas janelas do cadastro e a mesma lista no GPUI e no
+# Blood, para Windows e Linux. A maquina do GitHub nao tem placa de video: aqui eles so' se montam, e se ve que abrem e rolam.
 
 on:
   push:
@@ -93,3 +93,102 @@ jobs:
             head -1 "$lista.txt"
             test "$(wc -l < "$lista.txt")" -gt 20
           done
+
+  linux:
+    # os programas rodam nesta e nas mais novas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTFLAGS: -C target-cpu=x86-64-v3
+      DISPLAY: ":99"
+      WGPU: v29.0.1.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Montar a tela
+        working-directory: web
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: O que as janelas pedem ao Linux, e uma tela de mentira
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends \
+            clang-19 lld-19 pkg-config libwayland-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libxcb1-dev libxcb-randr0-dev mesa-vulkan-drivers xvfb openbox fonts-dejavu-core
+          nohup Xvfb "$DISPLAY" -screen 0 1600x1000x24 > /dev/null 2>&1 & sleep 2
+          nohup openbox > /dev/null 2>&1 & sleep 1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            gpui
+            medida
+      - name: Baixar o Blood e o wgpu
+        run: |
+          baixar() { curl -sSfL -o "$2" "$1"; echo "$3  $2" | sha256sum -c -; }
+          cd "$RUNNER_TEMP"
+          baixar "https://github.com/anomalyco/blood/releases/download/v${BLOOD}/blood-${BLOOD}-linux-x86_64.tar.gz" blood.tar.gz \
+            634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab
+          baixar "https://github.com/gfx-rs/wgpu-native/releases/download/${WGPU}/wgpu-linux-x86_64-release.zip" wgpu.zip \
+            95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+          mkdir blood wgpu && tar -xzf blood.tar.gz -C blood && unzip -q wgpu.zip -d wgpu
+          programa="$(find "$PWD/blood" -type f -name blood | head -1)"
+          test -n "$programa" && dirname "$programa" >> "$GITHUB_PATH"
+          # o Blood recusa cabecalho de fora do pacote que nao esteja no caminho do sistema
+          sudo cp -r wgpu/include/webgpu /usr/local/include/
+          sudo cp wgpu/lib/libwgpu_native.so /usr/local/lib/ && sudo ldconfig
+          # o Clang que compila a janela; no pacote, a biblioteca vai ao lado do programa
+          printf '%s\n' '#!/bin/sh' "exec clang-19 -DUI_LINUX_HAS_WGPU=1 '-Wl,-rpath,\$ORIGIN' \"\$@\"" > clang-da-janela
+          chmod +x clang-da-janela
+          echo "BLOOD_CC=$PWD/clang-da-janela" >> "$GITHUB_ENV"
+      - name: Em Blood
+        working-directory: blood/lista
+        run: |
+          blood test
+          blood lint
+          blood build lista.main --release --opt 3 --lto thin -o ../../lista-blood
+      - name: Em Rust
+        run: |
+          cargo build --release --locked -p mockcf
+          cargo build --release --locked --manifest-path medida/Cargo.toml
+          cargo build --release --locked --features medida --manifest-path gpui/Cargo.toml
+      - name: Testes do medidor no Linux
+        run: |
+          cargo test --release --locked --lib --manifest-path medida/Cargo.toml
+          # estes contam os processos do programa, e por isso rodam um de cada vez
+          cargo test --release --locked --lib --manifest-path medida/Cargo.toml -- --ignored --test-threads=1
+      - name: Juntar
+        run: |
+          mkdir pronto
+          cp target/release/mockcf medida/target/release/mockcf-medida gpui/target/release/mockcf-gpui gpui/target/release/mockcf-lista \
+            lista-blood "$RUNNER_TEMP/wgpu/lib/libwgpu_native.so" pronto/
+          cd pronto
+          ldd lista-blood mockcf-lista mockcf-gpui | tee ldd.txt
+          if grep 'not found' ldd.txt; then exit 1; fi
+          rm ldd.txt
+          { rustc --version; blood --version; clang-19 --version | head -1; echo "wgpu-native: $WGPU"; echo "RUSTFLAGS: $RUSTFLAGS"; echo "commit: $GITHUB_SHA"
+            sha256sum ./mockcf* ./l*; } | tee versoes.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: janelas-linux
+          path: pronto
+          if-no-files-found: error
+      - name: O medidor do começo ao fim
+        # sem placa de video, quem desenha e' o processador: prova que tudo anda, e nenhum numero daqui se publica
+        run: |
+          mkdir ensaio
+          pronto/mockcf-medida grafico --gpui pronto/mockcf-lista --blood pronto/lista-blood --saida ensaio/grafico.json --ensaio --rodadas 1
+          pronto/mockcf-medida janelas --web pronto/mockcf --gpui pronto/mockcf-gpui --contatos 1000 --saida ensaio/janelas.json --ensaio --rodadas 1
+          # o medidor termina bem mesmo quando anula um teste
+          jq -es 'all(.[]; .anulados == [] and .falha == null)' ensaio/grafico.json ensaio/janelas.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ensaio-linux
+          path: ensaio

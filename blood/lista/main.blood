@@ -128,9 +128,10 @@ fn janela(mut l: Lista, p: Pedido) -> u8 needs { ui.WindowHost, std.sys.Fs, std.
     let sh = ui.Window.open(LARGURA, ALTURA, "mockcf lista", .Dark, .Standard {})
     if !sh.is_open() { return 2 }
     defer sh.close()
-    // a letra do outro lado: pedir pelo nome e' o que garante a mesma
-    if !sh.font(NORMAL, "Segoe UI", 0) || !sh.font(SEMINEGRITO, "Segoe UI", 2) {
-        std.sys.Stdio.eprintln("lista: falta a letra Segoe UI")
+    // a letra do outro lado, que cada sistema ja' traz: pedir pelo nome e' o que garante a mesma
+    let nome = if std.os.target() is .Linux { "DejaVu Sans" } else { "Segoe UI" }
+    if !sh.font(NORMAL, nome, 0) || !sh.font(SEMINEGRITO, nome, 2) {
+        std.sys.Stdio.eprintln("lista: falta a letra $nome")
         return 2
     }
     let cena = ui.Scene.open<Msg>(2048, LARGURA, ALTURA)

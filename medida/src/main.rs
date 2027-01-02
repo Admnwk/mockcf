@@ -14,7 +14,7 @@ use clap::{Args, Parser, Subcommand};
 use mockcf_medida::regras::{Cronometro, cronometrar};
 use mockcf_medida::relatorio::{Ambiente, Execucao, Executavel, tabela};
 use mockcf_medida::servidor::Programa;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 use mockcf_medida::telas;
 use mockcf_medida::testes::{Grupo, Medidas, Medidor};
 use mockcf_medida::{Falha, conferencia, navegador};
@@ -41,13 +41,13 @@ enum Faz {
         casos: PathBuf,
         voltas: u32,
     },
-    /// Mede a abertura da janela nativa e da janela web. So' no Windows, com mais nada aberto
-    #[cfg(windows)]
+    /// Mede a abertura da janela nativa e da janela web. No Windows ou no Linux com X11, com mais nada aberto
+    #[cfg(any(windows, target_os = "linux"))]
     Janelas {
         /// O programa com a janela web, que tambem cria os bancos
         #[arg(long)]
         web: PathBuf,
-        /// A janela nativa, `mockcf-gpui.exe`
+        /// A janela nativa, `mockcf-gpui`
         #[arg(long)]
         gpui: PathBuf,
         /// Quantos contatos no banco
@@ -56,10 +56,10 @@ enum Faz {
         #[command(flatten)]
         como: Como,
     },
-    /// Mede a mesma lista no GPUI e no Blood: abrir, parada e rolando. So' no Windows, com mais nada aberto
-    #[cfg(windows)]
+    /// Mede a mesma lista no GPUI e no Blood: abrir, parada e rolando. No Windows ou no Linux com X11, com mais nada aberto
+    #[cfg(any(windows, target_os = "linux"))]
     Grafico {
-        /// `mockcf-lista.exe`
+        /// O programa `mockcf-lista`
         #[arg(long)]
         gpui: PathBuf,
         /// O programa de `blood/lista`
@@ -75,7 +75,7 @@ enum Faz {
     Tabela { arquivo: PathBuf },
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 #[derive(Debug, Args)]
 struct Como {
     /// Onde guardar o dado bruto; as fotos de referencia vao para uma pasta ao lado
@@ -151,7 +151,7 @@ fn main() -> ExitCode {
             casos,
             voltas,
         } => navegador::cronometrar(&navegador, &modulo, &casos, voltas),
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         Faz::Janelas {
             web,
             gpui,
@@ -163,7 +163,7 @@ fn main() -> ExitCode {
                 telas::abertura(m, &servidor, &contatos, fotos)
             })
         }),
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         Faz::Grafico {
             gpui,
             blood,
@@ -355,7 +355,7 @@ fn medir(m: Medir) -> Result<(), Falha> {
 }
 
 /// Os dois programas e a copia do primeiro, que e' a prova de ruido.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn medir_janelas(
     dois: [(&str, &Path); 2],
     como: &Como,

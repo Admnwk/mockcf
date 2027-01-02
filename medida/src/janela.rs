@@ -43,6 +43,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use windows_sys::core::BOOL;
 
 use crate::Falha;
+use crate::prazo;
 use crate::servidor::Consumo;
 use crate::telas::{Foto, Tela};
 
@@ -225,6 +226,29 @@ impl Grupo {
             std::thread::sleep(Duration::from_millis(20));
         }
         Ok(false)
+    }
+
+    /// A placa de video em que cada processo destes mais desenhou no ultimo segundo, pelo numero que o Windows da' a ela.
+    pub(crate) fn placa(&self) -> Result<String, Falha> {
+        let ids: Vec<String> = self.processos()?.iter().map(ToString::to_string).collect();
+        let pergunta = format!(
+            "(Get-Counter '\\GPU Engine(*engtype_3D)\\Utilization Percentage').CounterSamples | \
+             Where-Object {{ $_.InstanceName -match '^pid_({})_' }} | Sort-Object CookedValue -Descending | \
+             Select-Object -First 1 | ForEach-Object {{ if ($_.CookedValue -gt 0) {{ $_.InstanceName -replace '^.*(luid_0x\\w+_0x\\w+?)_phys.*$', '$1' }} }}",
+            ids.join("|")
+        );
+        let mut c = Command::new("powershell");
+        c.args(["-NoProfile", "-NonInteractive", "-Command", &pergunta]);
+        let saida = prazo::rodar(&mut c, Duration::from_secs(20))?;
+        let nome = String::from_utf8_lossy(&saida.stdout).trim().to_owned();
+        if nome.starts_with("luid_") {
+            Ok(nome)
+        } else {
+            Err(Falha::Servidor(format!(
+                "nao sei em que placa de video a lista desenha: {nome}{}",
+                String::from_utf8_lossy(&saida.stderr)
+            )))
+        }
     }
 }
 

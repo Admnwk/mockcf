@@ -11,7 +11,7 @@
 
 use std::process::ExitCode;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn main() -> ExitCode {
     match programa::rodar() {
         Ok(()) => ExitCode::SUCCESS,
@@ -22,13 +22,13 @@ fn main() -> ExitCode {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn main() -> ExitCode {
-    eprintln!("mockcf-lista: esta janela so' existe para Windows.");
+    eprintln!("mockcf-lista: esta janela so' existe para Windows e Linux.");
     ExitCode::FAILURE
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod programa {
     use std::cell::RefCell;
     use std::ffi::OsString;
@@ -54,6 +54,13 @@ mod programa {
         ("Cidade", 1.7),
         ("UF", 0.8),
     ];
+
+    /// A letra, que cada sistema ja' traz, e a altura natural dela, que e' a que o outro lado usa.
+    const LETRA: (&str, f32) = if cfg!(windows) {
+        ("Segoe UI", 1.33)
+    } else {
+        ("DejaVu Sans", 1.164)
+    };
 
     /// A soma dos pesos: cada coluna leva a sua parte da largura.
     const PESOS: f32 = 8.9;
@@ -235,10 +242,9 @@ mod programa {
                 .flex_col()
                 .size_full()
                 .bg(rgb(0x101012))
-                .font_family("Segoe UI")
+                .font_family(LETRA.0)
                 .text_size(px(14.))
-                // a altura natural da letra, que e' a que o outro lado usa
-                .line_height(relative(1.33))
+                .line_height(relative(LETRA.1))
                 .text_color(rgb(0xf5f5f5))
                 .child(
                     div()
