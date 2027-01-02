@@ -301,6 +301,15 @@ mod testes {
                 .args(mais)
                 .spawn()
                 .unwrap();
+            // recem-nascido, o processo ainda mostra a linha de quem o abriu, ou nenhuma
+            let linha = format!("/proc/{}/cmdline", navegador.id());
+            for _ in 0..2_000 {
+                let mostra = std::fs::read(&linha).unwrap();
+                if mostra.windows(PERFIL.len()).any(|p| p == PERFIL.as_bytes()) {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
             let achou = com(format!("maquina-{}", navegador.id()));
             navegador.kill().unwrap();
             navegador.wait().unwrap();
