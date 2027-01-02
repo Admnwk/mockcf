@@ -318,7 +318,9 @@ impl Grupo {
     /// A placa de video em que os processos mais desenharam, pelo endereco dela no computador.
     pub(crate) fn placa(&self) -> Result<String, Falha> {
         let mut placas = Placas::default();
-        for p in self.meus()?.iter().filter(|p| !p.morto) {
+        let mut abriu_nvidia = false;
+        let meus = self.meus()?;
+        for p in meus.iter().filter(|p| !p.morto) {
             let pasta = pasta_de(p.pid);
             let fd = pasta.join("fd");
             let Some(abertos) = se_ficou(&fd, fs::read_dir(&fd))? else {
@@ -332,13 +334,17 @@ impl Grupo {
                     continue;
                 };
                 if da_nvidia(&alvo) {
-                    placas.nvidia = true;
+                    abriu_nvidia = true;
                 } else if alvo.starts_with("/dev/dri")
                     && let Some(t) = do_proc(&pasta.join("fdinfo").join(aberto.file_name()))?
                 {
-                    placas.juntar(&t);
+                    placas.juntar(&t, &alvo);
                 }
             }
+        }
+        if abriu_nvidia {
+            let la = na_nvidia()?;
+            placas.nvidia = meus.iter().any(|p| la.contains(&p.pid));
         }
         placas.qual()
     }
@@ -364,6 +370,39 @@ fn da_nvidia(alvo: &Path) -> bool {
     alvo.to_str()
         .and_then(|a| a.strip_prefix("/dev/nvidia"))
         .is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()))
+}
+
+/// Os processos que trabalham na placa da NVIDIA. Quem so' a abriu, para ver que placas ha', nao aparece.
+fn na_nvidia() -> Result<Vec<u32>, Falha> {
+    let r = Command::new("nvidia-smi")
+        .args(["-q", "-d", "PIDS"])
+        .output()
+        .map_err(|e| {
+            sistema(
+                "o programa abriu a placa da NVIDIA, e falta o nvidia-smi",
+                e,
+            )
+        })?;
+    if !r.status.success() {
+        return Err(Falha::Servidor(format!("nvidia-smi: {}", r.status)));
+    }
+    ler_nvidia(&String::from_utf8_lossy(&r.stdout))
+        .ok_or_else(|| Falha::Servidor("nao entendi o nvidia-smi".to_owned()))
+}
+
+fn ler_nvidia(texto: &str) -> Option<Vec<u32>> {
+    let mut processos = None;
+    for linha in texto.lines() {
+        let (nome, valor) = linha.split_once(':').unwrap_or((linha, ""));
+        match nome.trim() {
+            "Processes" => {
+                processos.get_or_insert_with(Vec::new);
+            }
+            "Process ID" => processos.as_mut()?.push(valor.trim().parse().ok()?),
+            _ => {}
+        }
+    }
+    processos
 }
 
 /// Quem trabalhou menos que isto so' foi aberta: uma lista rolando por um segundo pede mais.
@@ -397,12 +436,14 @@ impl Trabalho {
 struct Placas {
     trabalho: BTreeMap<String, Trabalho>,
     vistos: BTreeSet<(String, String)>,
+    /// O driver dela diz quem trabalha la', mas nao quanto.
     nvidia: bool,
 }
 
 impl Placas {
     /// Um arquivo do `fdinfo`: <https://docs.kernel.org/gpu/drm-usage-stats.html>. O mesmo cliente aparece em mais de um arquivo.
-    fn juntar(&mut self, texto: &str) {
+    /// `aberto` e' o caminho em `/dev/dri`, que vale de nome para a placa cujo driver nao escreve nada, como a nouveau.
+    fn juntar(&mut self, texto: &str, aberto: &Path) {
         let campo = |nome: &str| {
             texto
                 .lines()
@@ -413,9 +454,9 @@ impl Placas {
         let driver = campo("drm-driver");
         // a da AMD, parada, nao diz nada: as outras dizem zero
         let calada_e_parada = driver.as_deref() == Some("amdgpu");
-        let Some(placa) = campo("drm-pdev").or(driver) else {
-            return;
-        };
+        let placa = campo("drm-pdev")
+            .or(driver)
+            .unwrap_or_else(|| aberto.display().to_string());
         if let Some(cliente) = campo("drm-client-id")
             && !self.vistos.insert((placa.clone(), cliente))
         {
@@ -445,7 +486,10 @@ impl Placas {
         // tempo e ciclo nao se comparam
         let mesma_conta = desenharam.iter().all(|(_, t)| t.ns.is_some())
             || desenharam.iter().all(|(_, t)| t.ns.is_none());
-        if mesma_conta && let Some((placa, _)) = desenharam.iter().max_by_key(|(_, t)| t.quanto()) {
+        if mesma_conta
+            && !self.nvidia
+            && let Some((placa, _)) = desenharam.iter().max_by_key(|(_, t)| t.quanto())
+        {
             return Ok((*placa).clone());
         }
         if self.trabalho.values().all(|t| t.quanto() == Some(0)) {
@@ -803,11 +847,12 @@ fn placa_da_tela(pasta: &Path) -> Result<String, Falha> {
         if diz("status", "connected")? && diz("enabled", "enabled")? {
             let da_placa = saida.join("device/device");
             let numero = |arquivo: &str| {
-                fs::read_to_string(da_placa.join(arquivo))
-                    .map(|t| t.trim().trim_start_matches("0x").to_lowercase())
+                let arquivo = da_placa.join(arquivo);
+                let lido = se_ficou(&arquivo, fs::read_to_string(&arquivo))?;
+                Ok::<_, Falha>(lido.map(|t| t.trim().trim_start_matches("0x").to_lowercase()))
             };
-            nomes.insert(match (numero("vendor"), numero("device")) {
-                (Ok(fabrica), Ok(modelo)) => nome_da_placa(&fabrica, &modelo),
+            nomes.insert(match (numero("vendor")?, numero("device")?) {
+                (Some(fabrica), Some(modelo)) => nome_da_placa(&fabrica, &modelo),
                 // de maquina virtual, ou de processador que traz a placa dentro: vai o nome da saida
                 _ => saida
                     .file_name()
@@ -922,10 +967,14 @@ mod testes {
                 nvidia,
                 ..Placas::default()
             };
-            textos.iter().for_each(|t| p.juntar(t));
+            for t in textos {
+                p.juntar(t, Path::new("/dev/dri/renderD129"));
+            }
             p.qual().map_err(|e| e.to_string())
         };
-        assert_eq!(qual(&[intel, amd], true).unwrap(), "0000:00:02.0");
+        assert_eq!(qual(&[intel, amd], false).unwrap(), "0000:00:02.0");
+        // nas duas, e a da NVIDIA nao diz quanto
+        assert!(qual(&[intel], true).is_err());
         // o mesmo cliente em dois arquivos conta uma vez
         assert_eq!(qual(&[amd, amd, intel], false).unwrap(), "0000:00:02.0");
         // aberta, mas sem trabalhar: quem desenhou foi a outra, ou o processador
@@ -941,16 +990,22 @@ mod testes {
         // em ciclos, sozinha, a Intel nova serve; contra outra que conta em tempo, nao se sabe
         let nova = "drm-driver:\txe\ndrm-client-id:\t5\ndrm-pdev:\t0000:00:02.0\ndrm-cycles-rcs:\t90000\n\
                     drm-total-cycles-rcs:\t7655183225\n";
-        assert_eq!(qual(&[nova, amd_parada], true).unwrap(), "0000:00:02.0");
+        assert_eq!(qual(&[nova, amd_parada], false).unwrap(), "0000:00:02.0");
         assert!(qual(&[nova, amd], false).is_err());
         // a que nao conta quanto trabalha pode ter sido so' aberta, e a que mal trabalhou tambem
-        let calada = "drm-driver:\tnouveau\ndrm-client-id:\t1\ndrm-pdev:\t0000:01:00.0\n";
+        let calada = "pos:\t0\nflags:\t02100002\n";
         let quase_nada = intel.replace("9000000", "1");
         for duvida in [calada, &quase_nada] {
             assert!(qual(&[duvida], true).is_err());
             assert!(qual(&[duvida], false).is_err());
         }
         assert_eq!(qual(&[calada, amd], false).unwrap(), "0000:03:00.0");
+        let uma = "GPU 00000000:01:00.0\n    Processes\n        Process ID                        : 5880\n\
+                   \x20           Type                          : G\n        Process ID                        : 12\n";
+        assert_eq!(ler_nvidia(uma), Some(vec![5880, 12]));
+        let nenhum = "GPU 00000000:01:00.0\n    Processes                             : None\n";
+        assert_eq!(ler_nvidia(nenhum), Some(Vec::new()));
+        assert_eq!(ler_nvidia("outra coisa\n"), None);
         assert!(da_nvidia(Path::new("/dev/nvidia0")));
         assert!(!da_nvidia(Path::new("/dev/nvidiactl")));
     }
@@ -988,6 +1043,10 @@ mod testes {
         assert_eq!(placa_da_tela(raiz).unwrap(), SEM_PLACA);
         saida("card1-eDP-1", "connected");
         assert_eq!(placa_da_tela(raiz).unwrap(), "card1-eDP-1");
+        let fabrica = raiz.join("card1-eDP-1/device/device/vendor");
+        fs::create_dir_all(&fabrica).unwrap();
+        assert!(placa_da_tela(raiz).is_err());
+        fs::remove_dir(&fabrica).unwrap();
         // o que nao se deixa ler nao e' "desligada"
         fs::create_dir_all(raiz.join("card2-DP-1/status")).unwrap();
         assert!(placa_da_tela(raiz).is_err());
