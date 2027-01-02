@@ -963,7 +963,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "x11rb",
 ]
 
