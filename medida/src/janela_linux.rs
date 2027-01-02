@@ -483,10 +483,12 @@ impl Placas {
     /// So' diz a placa quando a conta nao deixa duvida: o nome errado sairia no resultado como certo.
     fn qual(&self) -> Result<String, Falha> {
         let desenharam: Vec<_> = self.trabalho.iter().filter(|(_, t)| t.desenhou()).collect();
+        let todas_contam = self.trabalho.values().all(|t| t.quanto().is_some());
         // tempo e ciclo nao se comparam
         let mesma_conta = desenharam.iter().all(|(_, t)| t.ns.is_some())
             || desenharam.iter().all(|(_, t)| t.ns.is_none());
         if mesma_conta
+            && todas_contam
             && !self.nvidia
             && let Some((placa, _)) = desenharam.iter().max_by_key(|(_, t)| t.quanto())
         {
@@ -497,7 +499,7 @@ impl Placas {
             return Ok(qual.to_owned());
         }
         Err(Falha::Servidor(format!(
-            "nao sei em que placa de video o programa desenha: {:?}{}",
+            "nao sei em que placa de video o programa desenha: {:?}{}. Deixe so' uma, com a variavel VK_DRIVER_FILES",
             self.trabalho,
             if self.nvidia { " e a da NVIDIA" } else { "" }
         )))
@@ -999,7 +1001,7 @@ mod testes {
             assert!(qual(&[duvida], true).is_err());
             assert!(qual(&[duvida], false).is_err());
         }
-        assert_eq!(qual(&[calada, amd], false).unwrap(), "0000:03:00.0");
+        assert!(qual(&[calada, amd], false).is_err());
         let uma = "GPU 00000000:01:00.0\n    Processes\n        Process ID                        : 5880\n\
                    \x20           Type                          : G\n        Process ID                        : 12\n";
         assert_eq!(ler_nvidia(uma), Some(vec![5880, 12]));
