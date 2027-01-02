@@ -1,6 +1,10 @@
 # Mudanças
 
-## Ainda não publicado
+## 0.5.0
+
+A lista de contatos sai em PDF, e o programa chega ao Linux. Na tela web, acabam dois casos em que ela não aparecia direito.
+
+**Ao atualizar:** troque os arquivos do programa e deixe a pasta `dados` onde está. O banco é o mesmo da 0.4.0, nos dois sentidos.
 
 ### Para quem usa
 
@@ -24,7 +28,8 @@
 * O servidor em Blood confere o banco antes da cópia do dia. Se ele estiver estragado, avisa, não copia e deixa as cópias boas onde estão. Também avisa quando não sabe quantas guardar.
 * No relatório do servidor em Blood, um contato não se parte mais entre duas páginas, e uma categoria de nome comprido não encolhe a folha inteira.
 * O servidor em Blood lê as fontes do relatório na pasta `fontes`; em outro lugar, diga com `--fontes`.
-* O README agora é em inglês, e a versão em português está em `README.pt-BR.md`.
+* O README e o `docs/BENCHMARK.md` agora são em inglês, e a versão em português está em `README.pt-BR.md` e em
+  `docs/BENCHMARK.pt-BR.md`.
 * `docs/BENCHMARK.md`: qual servidor responde mais rápido, Rust ou Blood, com a metodologia e o dado bruto. As regras
   puras também foram medidas em WebAssembly, no navegador.
 

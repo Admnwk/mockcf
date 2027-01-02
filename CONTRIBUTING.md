@@ -2,8 +2,8 @@
 
 Issues and pull requests can be in English or Portuguese.
 
-Issues e pull requests podem ser em português ou em inglês. O código, os comentários e os documentos são em português; só o README tem as
-duas versões: mudou o `README.pt-BR.md`, mude também o `README.md`.
+Issues e pull requests podem ser em português ou em inglês. O código, os comentários e os documentos são em português; só o README e o
+`docs/BENCHMARK.md` têm as duas versões: mudou o arquivo `.pt-BR.md`, mude também o outro.
 
 ## O caminho
 

@@ -10,7 +10,7 @@ is an Android app in Flutter with the Rust core inside. The pure rules are also 
 What each one has, how much it weighs and where it stops: [docs/COMPARATIVO.md](docs/COMPARATIVO.md). Which server answers
 faster, Rust or Blood: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
-> The programs, the code comments and every document except this page are in Portuguese.
+> The programs, the code comments and every document except this page and the benchmark are in Portuguese.
 
 The point is not what the program does (contacts, categories and settings), but what it **does not get wrong**: two clicks that
 create a single record, two people on the same form without one erasing the other, a search that finds names with or without

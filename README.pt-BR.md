@@ -9,7 +9,7 @@ há um aplicativo para Android, em Flutter, com o núcleo em Rust dentro. As reg
 [Rattle](rattle/LEIAME.md), com prova.
 
 O que cada uma tem, quanto pesa e onde para: [docs/COMPARATIVO.md](docs/COMPARATIVO.md). Qual servidor responde mais rápido, Rust ou
-Blood: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+Blood: [docs/BENCHMARK.pt-BR.md](docs/BENCHMARK.pt-BR.md).
 
 A ideia não é o que o programa faz (contatos, categorias e parâmetros), e sim o que ele **não erra**: dois cliques que
 criam um registro só, duas pessoas na mesma ficha sem uma apagar a outra, busca que acha com e sem acento, "Último" que

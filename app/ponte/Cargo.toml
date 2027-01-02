@@ -4,7 +4,7 @@
 [package]
 name = "mockcf-ponte"
 description = "Liga o aplicativo de celular ao nucleo do mockcf: so' traduz, nao decide."
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 # Antes desta versao, travar um arquivo no Android responde "nao suportado", e o banco nunca abriria.
 rust-version = "1.98"

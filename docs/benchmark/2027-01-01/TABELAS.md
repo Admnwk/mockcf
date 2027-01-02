@@ -1,6 +1,6 @@
 # Todas as tabelas
 
-Saída de `mockcf-medida tabela`, um grupo de testes por vez. O texto está em [BENCHMARK.md](../../BENCHMARK.md).
+Saída de `mockcf-medida tabela`, um grupo de testes por vez. O texto está em [BENCHMARK.pt-BR.md](../../BENCHMARK.pt-BR.md).
 
 ## Linux, regras
 
