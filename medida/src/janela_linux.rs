@@ -15,6 +15,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
+use rustix::io::Errno;
 use rustix::param::clock_ticks_per_second;
 use rustix::process::{
     Pid, Signal, WaitOptions, getpid, kill_process, set_child_subreaper, waitpid,
@@ -264,7 +265,7 @@ impl Grupo {
         while pedido.elapsed() < prazo {
             let saiu = self.filho.try_wait()?.is_some();
             let meus = self.meus()?;
-            self.recolher(&meus);
+            self.recolher(&meus)?;
             if saiu && meus.iter().all(|p| p.morto) {
                 return Ok(true);
             }
@@ -274,7 +275,7 @@ impl Grupo {
     }
 
     /// Os adotados que ja' sairam so' somem quando o medidor olha. O programa em si e' do `filho`.
-    fn recolher(&self, meus: &[Processo]) {
+    fn recolher(&self, meus: &[Processo]) -> Result<(), Falha> {
         let eu = std::process::id();
         for p in meus {
             if p.morto
@@ -282,10 +283,36 @@ impl Grupo {
                 && p.pid != self.filho.id()
                 && let Some(pid) = numero_de(p)
             {
-                // se falhar, a proxima volta tenta de novo
-                let _ = waitpid(Some(pid), WaitOptions::NOHANG);
+                match waitpid(Some(pid), WaitOptions::NOHANG) {
+                    // ja' se olhou
+                    Ok(_) | Err(Errno::CHILD) => {}
+                    Err(e) => return Err(io::Error::from(e).into()),
+                }
             }
         }
+        Ok(())
+    }
+
+    /// Encerra a' forca tudo o que ainda esta' aberto.
+    fn encerrar(&mut self) -> Result<(), Falha> {
+        // um processo pode abrir outro enquanto se encerra; por isso, ate' nao sobrar nenhum
+        for _ in 0..200 {
+            let meus = self.meus()?;
+            if meus.is_empty() {
+                return Ok(());
+            }
+            for pid in meus.iter().filter(|p| !p.morto).filter_map(numero_de) {
+                match kill_process(pid, Signal::KILL) {
+                    // saiu neste meio tempo
+                    Ok(()) | Err(Errno::SRCH) => {}
+                    Err(e) => return Err(io::Error::from(e).into()),
+                }
+            }
+            self.filho.try_wait()?;
+            self.recolher(&meus)?;
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        Err(Falha::Servidor("nao saiu a tempo".to_owned()))
     }
 
     /// A placa de video em que os processos mais desenharam, pelo endereco dela no computador.
@@ -319,22 +346,12 @@ impl Grupo {
 
 impl Drop for Grupo {
     fn drop(&mut self) {
-        // um processo pode abrir outro enquanto se encerra; por isso, ate' nao sobrar nenhum
-        for _ in 0..200 {
-            let Ok(meus) = self.meus() else { break };
-            if meus.is_empty() {
-                return;
+        if let Err(e) = self.encerrar() {
+            eprintln!("AVISO: pode ter ficado aberto um processo do programa medido: {e}");
+            if self.filho.kill().is_ok() {
+                drop(self.filho.wait());
             }
-            for pid in meus.iter().filter(|p| !p.morto).filter_map(numero_de) {
-                // quem saiu neste meio tempo ja' nao se encerra; quem ficou, a proxima volta tenta de novo
-                let _ = kill_process(pid, Signal::KILL);
-            }
-            drop(self.filho.try_wait());
-            self.recolher(&meus);
-            std::thread::sleep(Duration::from_millis(10));
         }
-        drop(self.filho.kill());
-        drop(self.filho.wait());
     }
 }
 
