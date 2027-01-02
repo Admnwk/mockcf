@@ -7,6 +7,7 @@
 * A lista de contatos ganha o botão **Relatório**: um PDF com todos os contatos do filtro, agrupados por categoria.
 * Há pacote para Linux de 64 bits, com os dois programas: o servidor com a tela web, que abre no Chrome, no Edge, no Brave ou no
   Chromium, e a janela nativa.
+* A tela web não fica mais em branco quando o navegador demora a abrir, como num computador de disco lento.
 * Uma cópia velha do banco que não se deixa apagar não impede mais as outras de sair, e o registro diz qual foi.
 
 ### Para quem escreve uma implementação
