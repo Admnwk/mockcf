@@ -31,6 +31,7 @@ use x11rb::protocol::xproto::{
 use x11rb::rust_connection::RustConnection;
 
 use crate::Falha;
+use crate::prazo;
 use crate::servidor::Consumo;
 use crate::telas::{Foto, SEM_PLACA, Tela};
 
@@ -343,8 +344,11 @@ impl Grupo {
             }
         }
         if abriu_nvidia {
-            let la = na_nvidia()?;
-            placas.nvidia = meus.iter().any(|p| la.contains(&p.pid));
+            placas.nvidia = na_nvidia()?
+                .into_iter()
+                .filter(|(_, pid)| meus.iter().any(|p| p.pid == *pid))
+                .map(|(placa, _)| placa)
+                .collect();
         }
         placas.qual()
     }
@@ -372,17 +376,12 @@ fn da_nvidia(alvo: &Path) -> bool {
         .is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()))
 }
 
-/// Os processos que trabalham na placa da NVIDIA. Quem so' a abriu, para ver que placas ha', nao aparece.
-fn na_nvidia() -> Result<Vec<u32>, Falha> {
-    let r = Command::new("nvidia-smi")
-        .args(["-q", "-d", "PIDS"])
-        .output()
-        .map_err(|e| {
-            sistema(
-                "o programa abriu a placa da NVIDIA, e falta o nvidia-smi",
-                e,
-            )
-        })?;
+/// Quem trabalha em cada placa da NVIDIA. Quem so' a abriu, para ver que placas ha', nao aparece.
+fn na_nvidia() -> Result<Vec<(String, u32)>, Falha> {
+    let mut comando = Command::new("nvidia-smi");
+    comando.args(["-q", "-d", "PIDS"]);
+    let r = prazo::rodar(&mut comando, Duration::from_secs(20))
+        .map_err(|e| sistema("o programa abriu a placa da NVIDIA; nvidia-smi", e))?;
     if !r.status.success() {
         return Err(Falha::Servidor(format!("nvidia-smi: {}", r.status)));
     }
@@ -390,15 +389,23 @@ fn na_nvidia() -> Result<Vec<u32>, Falha> {
         .ok_or_else(|| Falha::Servidor("nao entendi o nvidia-smi".to_owned()))
 }
 
-fn ler_nvidia(texto: &str) -> Option<Vec<u32>> {
+/// O endereco de cada placa, escrito como no `fdinfo`, com cada processo dela.
+fn ler_nvidia(texto: &str) -> Option<Vec<(String, u32)>> {
+    let mut placa = None;
     let mut processos = None;
     for linha in texto.lines() {
+        if let Some(endereco) = linha.strip_prefix("GPU ") {
+            // aqui o dominio tem 8 algarismos, e la' tem 4
+            placa = Some(endereco.trim().strip_prefix("0000")?.to_lowercase());
+        }
         let (nome, valor) = linha.split_once(':').unwrap_or((linha, ""));
         match nome.trim() {
             "Processes" => {
                 processos.get_or_insert_with(Vec::new);
             }
-            "Process ID" => processos.as_mut()?.push(valor.trim().parse().ok()?),
+            "Process ID" => processos
+                .as_mut()?
+                .push((placa.clone()?, valor.trim().parse().ok()?)),
             _ => {}
         }
     }
@@ -436,8 +443,8 @@ impl Trabalho {
 struct Placas {
     trabalho: BTreeMap<String, Trabalho>,
     vistos: BTreeSet<(String, String)>,
-    /// O driver dela diz quem trabalha la', mas nao quanto.
-    nvidia: bool,
+    /// As da NVIDIA em que ele trabalha: o driver dela nao diz quanto.
+    nvidia: BTreeSet<String>,
 }
 
 impl Placas {
@@ -489,19 +496,18 @@ impl Placas {
             || desenharam.iter().all(|(_, t)| t.ns.is_none());
         if mesma_conta
             && todas_contam
-            && !self.nvidia
+            && self.nvidia.is_empty()
             && let Some((placa, _)) = desenharam.iter().max_by_key(|(_, t)| t.quanto())
         {
             return Ok((*placa).clone());
         }
-        if self.trabalho.values().all(|t| t.quanto() == Some(0)) {
-            let qual = if self.nvidia { "nvidia" } else { SEM_PLACA };
-            return Ok(qual.to_owned());
+        if self.trabalho.values().all(|t| t.quanto() == Some(0)) && self.nvidia.len() <= 1 {
+            let qual = self.nvidia.first();
+            return Ok(qual.map_or_else(|| SEM_PLACA.to_owned(), Clone::clone));
         }
         Err(Falha::Servidor(format!(
-            "nao sei em que placa de video o programa desenha: {:?}{}. Deixe so' uma, com a variavel VK_DRIVER_FILES",
-            self.trabalho,
-            if self.nvidia { " e a da NVIDIA" } else { "" }
+            "nao sei em que placa de video o programa desenha: {:?}, e da NVIDIA {:?}. Deixe so' uma, com a variavel VK_DRIVER_FILES",
+            self.trabalho, self.nvidia
         )))
     }
 }
@@ -964,9 +970,9 @@ mod testes {
                      drm-engine-capacity-video:\t2\n";
         let amd = "drm-driver:\tamdgpu\ndrm-client-id:\t3\ndrm-pdev:\t0000:03:00.0\ndrm-engine-gfx:\t5000000 ns\n\
                    drm-engine-dma:\t1000000 ns\n";
-        let qual = |textos: &[&str], nvidia| {
+        let com = |textos: &[&str], nvidia: &[&str]| {
             let mut p = Placas {
-                nvidia,
+                nvidia: nvidia.iter().map(|n| (*n).to_owned()).collect(),
                 ..Placas::default()
             };
             for t in textos {
@@ -974,6 +980,8 @@ mod testes {
             }
             p.qual().map_err(|e| e.to_string())
         };
+        let sozinha = ["0000:01:00.0"];
+        let qual = |textos: &[&str], nvidia: bool| com(textos, &sozinha[..usize::from(nvidia)]);
         assert_eq!(qual(&[intel, amd], false).unwrap(), "0000:00:02.0");
         // nas duas, e a da NVIDIA nao diz quanto
         assert!(qual(&[intel], true).is_err());
@@ -982,12 +990,12 @@ mod testes {
         // aberta, mas sem trabalhar: quem desenhou foi a outra, ou o processador
         let parada = intel.replace("9000000", "0");
         assert_eq!(qual(&[&parada, amd], false).unwrap(), "0000:03:00.0");
-        assert_eq!(qual(&[&parada], true).unwrap(), "nvidia");
+        assert_eq!(qual(&[&parada], true).unwrap(), sozinha[0]);
         assert_eq!(qual(&[&parada], false).unwrap(), SEM_PLACA);
         assert_eq!(qual(&[], false).unwrap(), SEM_PLACA);
         // a da AMD parada nao diz nada
         let amd_parada = "drm-driver:\tamdgpu\ndrm-client-id:\t3\ndrm-pdev:\t0000:03:00.0\n";
-        assert_eq!(qual(&[amd_parada], true).unwrap(), "nvidia");
+        assert_eq!(qual(&[amd_parada], true).unwrap(), sozinha[0]);
         assert_eq!(qual(&[amd_parada], false).unwrap(), SEM_PLACA);
         // em ciclos, sozinha, a Intel nova serve; contra outra que conta em tempo, nao se sabe
         let nova = "drm-driver:\txe\ndrm-client-id:\t5\ndrm-pdev:\t0000:00:02.0\ndrm-cycles-rcs:\t90000\n\
@@ -1004,7 +1012,14 @@ mod testes {
         assert!(qual(&[calada, amd], false).is_err());
         let uma = "GPU 00000000:01:00.0\n    Processes\n        Process ID                        : 5880\n\
                    \x20           Type                          : G\n        Process ID                        : 12\n";
-        assert_eq!(ler_nvidia(uma), Some(vec![5880, 12]));
+        let na = |placa: &str, pid| (placa.to_owned(), pid);
+        assert_eq!(
+            ler_nvidia(uma),
+            Some(vec![na("0000:01:00.0", 5880), na("0000:01:00.0", 12)])
+        );
+        let duas = format!("{uma}{}", uma.replace(":01:", ":0A:"));
+        assert_eq!(ler_nvidia(&duas).unwrap()[2], na("0000:0a:00.0", 5880));
+        assert!(com(&[], &["0000:01:00.0", "0000:0a:00.0"]).is_err());
         let nenhum = "GPU 00000000:01:00.0\n    Processes                             : None\n";
         assert_eq!(ler_nvidia(nenhum), Some(Vec::new()));
         assert_eq!(ler_nvidia("outra coisa\n"), None);
