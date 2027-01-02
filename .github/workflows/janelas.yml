@@ -185,6 +185,8 @@ jobs:
           mkdir ensaio
           pronto/mockcf-medida grafico --gpui pronto/mockcf-lista --blood pronto/lista-blood --saida ensaio/grafico.json --ensaio --rodadas 1
           pronto/mockcf-medida janelas --web pronto/mockcf --gpui pronto/mockcf-gpui --contatos 1000 --saida ensaio/janelas.json --ensaio --rodadas 1
+          # o medidor termina bem mesmo quando anula um teste
+          jq -es 'all(.[]; .anulados == [] and .falha == null)' ensaio/grafico.json ensaio/janelas.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
