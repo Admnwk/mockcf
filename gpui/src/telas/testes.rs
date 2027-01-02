@@ -753,6 +753,31 @@ fn fechar_varias_vezes_pergunta_uma_so(cx: &mut TestAppContext) {
     assert!(p.com_dialogo());
 }
 
+/// No Linux, quem desenha o X pode ser a propria janela, e esse clique nao passa pelo pedido de fechar do sistema.
+#[cfg(target_os = "linux")]
+#[gpui_kit::test]
+fn o_x_que_a_janela_desenha_tambem_pergunta(cx: &mut TestAppContext) {
+    use gpui_kit::{Decorations, Tiling};
+
+    let mut p = Prova::nova(cx);
+    p.cx.simulate_window_decorations_change(
+        p.janela,
+        Decorations::Client {
+            tiling: Tiling::default(),
+        },
+    );
+    p.abrir_linha(0);
+    p.digitar("nome", "Mudei");
+    p.clicar("close");
+    assert_eq!(p.cx.windows().len(), 1, "fechou sem perguntar");
+    assert!(p.com_dialogo());
+    p.clicar("cancelar");
+    assert_eq!(p.valor("nome"), "Mudei");
+    p.clicar("close");
+    p.clicar("confirmar");
+    assert!(p.cx.windows().is_empty(), "a resposta nao fechou a janela");
+}
+
 /// O que o Windows consulta ao encerrar a sessao acompanha a ficha.
 #[gpui_kit::test]
 fn a_janela_sabe_se_ha_algo_por_salvar(cx: &mut TestAppContext) {

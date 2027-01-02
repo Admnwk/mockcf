@@ -32,8 +32,8 @@ same package, is the native window: it uses the same database, with no server an
 The executables are not signed, so Windows may say it does not recognize the app: choose "More info" and then "Run anyway". `mockcf.exe`
 also opens a console, which closes together with the window.
 
-For 64-bit Linux there is a package from version 0.5.0 on, with the server and the web interface only. It runs on Ubuntu 22.04, Debian 12
-and newer (glibc 2.35 or newer):
+For 64-bit Linux there is a package from version 0.5.0 on, with the same two programs. It runs on Ubuntu 22.04, Debian 12 and newer
+(glibc 2.35 or newer); the native window needs a graphics card with a Vulkan or OpenGL driver:
 
 ```
 tar -xzf mockcf-v0.5.0-linux-x64.tar.gz
@@ -91,7 +91,7 @@ contact data. The log of the GPUI window is `dados/janela.log`; when full, it is
 
 ### The GPUI window
 
-Windows only. It is a separate program that uses the same rules without going through HTTP:
+For Windows and Linux. It is a separate program that uses the same rules without going through HTTP:
 
 ```
 cd gpui
@@ -104,7 +104,11 @@ example, inside `gpui`: `cargo run --release -- --dados ../target/release/dados`
 
 It has the menu, the list and the form; settings and summary are, for now, only in the web interface and the phone app. It can stay open
 together with the server on the same folder: whoever saves over an older version is warned, in both interfaces. The first build takes
-a while, because GPUI brings in hundreds of libraries.
+a while, because GPUI brings in hundreds of libraries. On Linux it needs `libxkbcommon-x11-dev`, `libfontconfig-dev` and `libxcb1-dev`
+(the names on Ubuntu).
+
+On Linux, logging out or shutting down does not wait: anything in the form that was not saved is lost. On Windows, the window holds it and
+warns you.
 
 ![The list in the GPUI window](docs/fotos/gpui.png)
 

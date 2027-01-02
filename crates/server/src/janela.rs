@@ -98,6 +98,9 @@ fn argumentos(url: &str, perfil: &Path, impressao: Option<&str>) -> Vec<OsString
         // sem isto o Edge entra sozinho com a conta do Windows neste perfil, e abre um dialogo de sincronizacao por cima
         "--disable-sync".into(),
         "--disable-features=msImplicitSignin".into(),
+        // com o disco lento, a parte do navegador que busca a pagina leva mais de 15 s para se ligar a ele, desiste e sai: a janela
+        // ficava em branco para sempre
+        "--ipc-connection-timeout=300".into(),
     ];
     if cfg!(not(windows)) {
         // sem isto o navegador pede a senha do chaveiro do sistema para abrir um perfil novo, que nao guarda senha nenhuma
@@ -335,6 +338,12 @@ mod testes {
         std::fs::create_dir(&um).unwrap();
         std::fs::write(um.join("lockfile"), "").unwrap();
         assert_eq!(reservar().0, um);
+    }
+
+    #[test]
+    fn o_navegador_tem_tempo_de_abrir_num_disco_lento() {
+        let a = argumentos("http://127.0.0.1:1/", Path::new("perfil"), None);
+        assert!(a.contains(&"--ipc-connection-timeout=300".into()));
     }
 
     #[test]

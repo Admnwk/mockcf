@@ -29,7 +29,7 @@ pnpm test:telas
   `pnpm gerar:api`. O CI reprova os dois se ficarem para trás.
 * Os testes de tela (`web/testes/telas`) abrem o navegador contra o servidor de `target/debug`, cada um com um banco novo. Antes da
   primeira vez, `pnpm exec playwright install chromium`. Outro servidor: `MOCKCF_EXE=caminho`.
-* A janela em GPUI é outro workspace, e só compila no Windows: dentro de `gpui/`, `cargo fmt --check`,
+* A janela em GPUI é outro workspace, para Windows e Linux: dentro de `gpui/`, `cargo fmt --check`,
   `cargo clippy --all-targets -- -D warnings` e `cargo test`.
 * O aplicativo de celular: dentro de `app/ponte/`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
   `cargo test` e `cargo build` (os testes de tela usam essa biblioteca); depois, dentro de `app/`, `flutter analyze` e

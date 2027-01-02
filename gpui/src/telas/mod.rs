@@ -92,6 +92,8 @@ fn opcoes(cx: &App) -> WindowOptions {
         }),
         window_bounds: Some(WindowBounds::centered(None, size(px(1180.), px(780.)), cx)),
         window_min_size: Some(size(px(860.), px(520.))),
+        // e' por aqui que a barra de tarefas do Linux sabe de que programa e' a janela
+        app_id: Some("mockcf".into()),
         ..TitleBar::window_options()
     }
 }

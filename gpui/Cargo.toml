@@ -1,4 +1,4 @@
-# Workspace proprio: o GPUI traz centenas de crates e aqui so' tem janela no Windows. Fora do workspace da raiz, quem compila
+# Workspace proprio: o GPUI traz centenas de crates. Fora do workspace da raiz, quem compila
 # o servidor nao paga por ele, e o `Cargo.lock` de la' nao cresce.
 [workspace]
 
@@ -34,17 +34,20 @@ tokio = { version = "1.54", features = ["rt-multi-thread", "time"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["chrono"] }
 
-[target.'cfg(windows)'.dependencies]
-gpui-kit = { version = "=1.2.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
-raw-window-handle = "0.6"
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+# `x11` so' muda o Linux, onde o Wayland ja' vem junto
+gpui-kit = { version = "=1.2.0", default-features = false, features = ["gpui-pre", "component", "assets", "x11"] }
 uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Shutdown", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 tempfile = "3"
 
-[target.'cfg(windows)'.dev-dependencies]
-gpui-kit = { version = "=1.2.0", default-features = false, features = ["gpui-pre", "component", "assets", "test-support"] }
+[target.'cfg(any(windows, target_os = "linux"))'.dev-dependencies]
+gpui-kit = { version = "=1.2.0", default-features = false, features = ["gpui-pre", "component", "assets", "x11", "test-support"] }
 
 [lints.rust]
 # so' `telas/sessao.rs` libera, para responder ao Windows
