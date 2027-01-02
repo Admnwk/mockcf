@@ -82,9 +82,9 @@ jobs:
           openbox & sleep 1
           dados="$RUNNER_TEMP/dados"
           ./target/debug/mockcf-gpui --dados "$dados" & programa=$!
-          # o `wmctrl -l` cai ao listar esta janela
+          # pela classe: o titulo muda para o nome da empresa. E o `wmctrl -l` cai ao listar esta janela
           for _ in $(seq 120); do
-            janela=$(xwininfo -root -tree | awk '/"mockcf":/ { print $1; exit }')
+            janela=$(xwininfo -root -tree | awk '/\("mockcf" "mockcf"\)/ { print $1; exit }')
             if [ -n "$janela" ]; then break; fi
             sleep 0.5
           done
