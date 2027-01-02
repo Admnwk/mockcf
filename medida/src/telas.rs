@@ -461,6 +461,11 @@ mod no_computador {
                     .to_owned(),
             ));
         }
+        if tela.placa == SEM_PLACA && !m.medidas().ensaio {
+            return Err(Falha::Servidor(
+                "nao sei em que placa de video a tela esta'; assim so' serve de ensaio".to_owned(),
+            ));
+        }
         let mut entre = Vec::new();
         for rodada in 1..=m.medidas().rodadas {
             for p in m.ordem(rodada) {

@@ -366,11 +366,36 @@ fn da_nvidia(alvo: &Path) -> bool {
         .is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()))
 }
 
-/// O que cada placa de video trabalhou para um programa.
+/// Quem trabalhou menos que isto so' foi aberta: uma lista rolando por um segundo pede mais.
+const MINIMO_NS: u64 = 2_000_000;
+/// O mesmo nas Intel novas, que contam em voltas de um relogio de 19,2 MHz.
+const MINIMO_CICLOS: u64 = 38_400;
+
+/// O que uma placa de video trabalhou para um programa, na conta que o driver dela faz. Sem nenhuma das duas, ela nao conta.
+#[derive(Debug, Default)]
+struct Trabalho {
+    ns: Option<u64>,
+    ciclos: Option<u64>,
+}
+
+impl Trabalho {
+    fn desenhou(&self) -> bool {
+        match (self.ns, self.ciclos) {
+            (Some(ns), _) => ns >= MINIMO_NS,
+            (None, Some(ciclos)) => ciclos >= MINIMO_CICLOS,
+            (None, None) => false,
+        }
+    }
+
+    fn quanto(&self) -> Option<u64> {
+        self.ns.or(self.ciclos)
+    }
+}
+
+/// As placas de video que um programa abriu.
 #[derive(Debug, Default)]
 struct Placas {
-    /// `None`: a placa nao conta quanto trabalha.
-    trabalho: BTreeMap<String, Option<u64>>,
+    trabalho: BTreeMap<String, Trabalho>,
     vistos: BTreeSet<(String, String)>,
     nvidia: bool,
 }
@@ -385,7 +410,10 @@ impl Placas {
                 .find(|(n, _)| *n == nome)
                 .map(|(_, v)| v.trim().to_owned())
         };
-        let Some(placa) = campo("drm-pdev").or_else(|| campo("drm-driver")) else {
+        let driver = campo("drm-driver");
+        // a da AMD, parada, nao diz nada: as outras dizem zero
+        let calada_e_parada = driver.as_deref() == Some("amdgpu");
+        let Some(placa) = campo("drm-pdev").or(driver) else {
             return;
         };
         if let Some(cliente) = campo("drm-client-id")
@@ -393,43 +421,42 @@ impl Placas {
         {
             return;
         }
-        let soma = self.trabalho.entry(placa).or_insert(None);
+        let soma = self.trabalho.entry(placa).or_default();
+        if calada_e_parada {
+            soma.ns.get_or_insert(0);
+        }
         for (nome, valor) in texto.lines().filter_map(|l| l.split_once(':')) {
-            let conta = nome.starts_with("drm-cycles-")
-                || (nome.starts_with("drm-engine-") && !nome.starts_with("drm-engine-capacity-"));
-            if conta
-                && let Some(Ok(v)) = valor.split_ascii_whitespace().next().map(str::parse::<u64>)
-            {
-                *soma.get_or_insert(0) += v;
+            let conta = if nome.starts_with("drm-cycles-") {
+                &mut soma.ciclos
+            } else if nome.starts_with("drm-engine-") && !nome.starts_with("drm-engine-capacity-") {
+                &mut soma.ns
+            } else {
+                continue;
+            };
+            if let Some(Ok(v)) = valor.split_ascii_whitespace().next().map(str::parse::<u64>) {
+                *conta.get_or_insert(0) += v;
             }
         }
     }
 
+    /// So' diz a placa quando a conta nao deixa duvida: o nome errado sairia no resultado como certo.
     fn qual(&self) -> Result<String, Falha> {
-        let mais = self
-            .trabalho
-            .iter()
-            .filter_map(|(placa, t)| t.filter(|t| *t > 0).map(|t| (t, placa)))
-            .max();
-        if let Some((_, placa)) = mais {
-            return Ok(placa.clone());
+        let desenharam: Vec<_> = self.trabalho.iter().filter(|(_, t)| t.desenhou()).collect();
+        // tempo e ciclo nao se comparam
+        let mesma_conta = desenharam.iter().all(|(_, t)| t.ns.is_some())
+            || desenharam.iter().all(|(_, t)| t.ns.is_none());
+        if mesma_conta && let Some((placa, _)) = desenharam.iter().max_by_key(|(_, t)| t.quanto()) {
+            return Ok((*placa).clone());
         }
-        if self.nvidia {
-            return Ok("nvidia".to_owned());
+        if self.trabalho.values().all(|t| t.quanto() == Some(0)) {
+            let qual = if self.nvidia { "nvidia" } else { SEM_PLACA };
+            return Ok(qual.to_owned());
         }
-        let caladas: Vec<&String> = self
-            .trabalho
-            .iter()
-            .filter(|(_, t)| t.is_none())
-            .map(|(placa, _)| placa)
-            .collect();
-        match caladas.as_slice() {
-            [] => Ok(SEM_PLACA.to_owned()),
-            [placa] => Ok((*placa).clone()),
-            _ => Err(Falha::Servidor(format!(
-                "nao sei em que placa de video o programa desenha: {caladas:?}"
-            ))),
-        }
+        Err(Falha::Servidor(format!(
+            "nao sei em que placa de video o programa desenha: {:?}{}",
+            self.trabalho,
+            if self.nvidia { " e a da NVIDIA" } else { "" }
+        )))
     }
 }
 
@@ -709,7 +736,7 @@ impl Janela {
                     altura: t.height.into(),
                     por_segundo: por_segundo(modo.dot_clock, modo.htotal, modo.vtotal),
                     escala: escala()?,
-                    placa: placa_da_tela()?,
+                    placa: placa_da_tela(Path::new("/sys/class/drm"))?,
                     ..Tela::default()
                 });
             }
@@ -732,24 +759,26 @@ fn por_segundo(pontos_por_segundo: u32, largura: u16, altura: u16) -> u32 {
 /// Em porcento.
 fn escala() -> Result<u32, Falha> {
     let ajustes = propriedade(mesa()?.raiz, AtomEnum::RESOURCE_MANAGER.into())?;
-    let dita = ajustes.and_then(|(_, t)| ler_escala(&String::from_utf8_lossy(&t)));
-    // CALADO-OK: quem nunca aumentou nada nao tem o valor, e a escala e' a normal
-    Ok(dita.unwrap_or(100))
+    ajustes.map_or(Ok(100), |(_, t)| ler_escala(&String::from_utf8_lossy(&t)))
 }
 
-fn ler_escala(ajustes: &str) -> Option<u32> {
-    let dpi: u32 = ajustes
-        .lines()
-        .find_map(|l| l.strip_prefix("Xft.dpi:"))?
-        .trim()
-        .parse()
-        .ok()?;
-    Some(dpi * 100 / 96)
+/// Quem nunca aumentou nada nao tem o valor, e a escala e' a normal.
+fn ler_escala(ajustes: &str) -> Result<u32, Falha> {
+    let Some(dita) = ajustes.lines().find_map(|l| l.strip_prefix("Xft.dpi:")) else {
+        return Ok(100);
+    };
+    let inteiro = dita.split_once('.').map_or(dita, |(i, _)| i).trim();
+    match inteiro.parse::<u32>() {
+        Ok(dpi) if dpi > 0 => Ok(dpi.saturating_mul(100) / 96),
+        _ => Err(Falha::Servidor(format!(
+            "nao entendi a escala da tela: Xft.dpi{dita}"
+        ))),
+    }
 }
 
 /// O nome da placa de video em que a tela esta' ligada; com mais de uma tela em placas diferentes, todas.
-fn placa_da_tela() -> Result<String, Falha> {
-    let saidas = match fs::read_dir("/sys/class/drm") {
+fn placa_da_tela(pasta: &Path) -> Result<String, Falha> {
+    let saidas = match fs::read_dir(pasta) {
         Ok(s) => s,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(SEM_PLACA.to_owned()),
         Err(e) => return Err(e.into()),
@@ -758,10 +787,20 @@ fn placa_da_tela() -> Result<String, Falha> {
     for saida in saidas {
         // cada saida de video de cada placa e' uma pasta, como `card1-eDP-1`
         let saida = saida?.path();
-        let diz = |arquivo: &str, valor: &str| {
-            fs::read_to_string(saida.join(arquivo)).is_ok_and(|t| t.trim() == valor)
+        let diz = |arquivo: &str, valor: &str| match fs::read_to_string(saida.join(arquivo)) {
+            Ok(t) => Ok(t.trim() == valor),
+            // a pasta tem tambem a placa e o numero da versao, que nao sao saidas
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                ) =>
+            {
+                Ok(false)
+            }
+            Err(e) => Err(sistema("nao li em que placa a tela esta'", e)),
         };
-        if diz("status", "connected") && diz("enabled", "enabled") {
+        if diz("status", "connected")? && diz("enabled", "enabled")? {
             let da_placa = saida.join("device/device");
             let numero = |arquivo: &str| {
                 fs::read_to_string(da_placa.join(arquivo))
@@ -874,10 +913,10 @@ mod testes {
 
     #[test]
     fn a_placa_e_a_que_mais_trabalhou() {
-        let intel = "drm-driver:\ti915\ndrm-client-id:\t7\ndrm-pdev:\t0000:00:02.0\ndrm-engine-render:\t900 ns\n\
+        let intel = "drm-driver:\ti915\ndrm-client-id:\t7\ndrm-pdev:\t0000:00:02.0\ndrm-engine-render:\t9000000 ns\n\
                      drm-engine-capacity-video:\t2\n";
-        let amd = "drm-driver:\tamdgpu\ndrm-client-id:\t3\ndrm-pdev:\t0000:03:00.0\ndrm-engine-gfx:\t500 ns\n\
-                   drm-engine-dma:\t100 ns\n";
+        let amd = "drm-driver:\tamdgpu\ndrm-client-id:\t3\ndrm-pdev:\t0000:03:00.0\ndrm-engine-gfx:\t5000000 ns\n\
+                   drm-engine-dma:\t1000000 ns\n";
         let qual = |textos: &[&str], nvidia| {
             let mut p = Placas {
                 nvidia,
@@ -890,16 +929,28 @@ mod testes {
         // o mesmo cliente em dois arquivos conta uma vez
         assert_eq!(qual(&[amd, amd, intel], false).unwrap(), "0000:00:02.0");
         // aberta, mas sem trabalhar: quem desenhou foi a outra, ou o processador
-        let parada = intel.replace("900", "0");
+        let parada = intel.replace("9000000", "0");
         assert_eq!(qual(&[&parada, amd], false).unwrap(), "0000:03:00.0");
         assert_eq!(qual(&[&parada], true).unwrap(), "nvidia");
         assert_eq!(qual(&[&parada], false).unwrap(), SEM_PLACA);
         assert_eq!(qual(&[], false).unwrap(), SEM_PLACA);
-        // a que nao conta quanto trabalha so' serve se for a unica
+        // a da AMD parada nao diz nada
+        let amd_parada = "drm-driver:\tamdgpu\ndrm-client-id:\t3\ndrm-pdev:\t0000:03:00.0\n";
+        assert_eq!(qual(&[amd_parada], true).unwrap(), "nvidia");
+        assert_eq!(qual(&[amd_parada], false).unwrap(), SEM_PLACA);
+        // em ciclos, sozinha, a Intel nova serve; contra outra que conta em tempo, nao se sabe
+        let nova = "drm-driver:\txe\ndrm-client-id:\t5\ndrm-pdev:\t0000:00:02.0\ndrm-cycles-rcs:\t90000\n\
+                    drm-total-cycles-rcs:\t7655183225\n";
+        assert_eq!(qual(&[nova, amd_parada], true).unwrap(), "0000:00:02.0");
+        assert!(qual(&[nova, amd], false).is_err());
+        // a que nao conta quanto trabalha pode ter sido so' aberta, e a que mal trabalhou tambem
         let calada = "drm-driver:\tnouveau\ndrm-client-id:\t1\ndrm-pdev:\t0000:01:00.0\n";
-        assert_eq!(qual(&[calada], false).unwrap(), "0000:01:00.0");
-        let outra = calada.replace("01:00", "02:00");
-        assert!(qual(&[calada, &outra], false).is_err());
+        let quase_nada = intel.replace("9000000", "1");
+        for duvida in [calada, &quase_nada] {
+            assert!(qual(&[duvida], true).is_err());
+            assert!(qual(&[duvida], false).is_err());
+        }
+        assert_eq!(qual(&[calada, amd], false).unwrap(), "0000:03:00.0");
         assert!(da_nvidia(Path::new("/dev/nvidia0")));
         assert!(!da_nvidia(Path::new("/dev/nvidiactl")));
     }
@@ -920,13 +971,39 @@ mod testes {
     }
 
     #[test]
+    fn a_placa_da_tela_se_le_ou_da_erro() {
+        let pasta = tempfile::tempdir().unwrap();
+        let raiz = pasta.path();
+        assert_eq!(placa_da_tela(&raiz.join("nao ha'")).unwrap(), SEM_PLACA);
+        fs::write(raiz.join("version"), "drm 1.1.0 20060810\n").unwrap();
+        fs::create_dir(raiz.join("card1")).unwrap();
+        assert_eq!(placa_da_tela(raiz).unwrap(), SEM_PLACA);
+        let saida = |nome: &str, ligada: &str| {
+            let s = raiz.join(nome);
+            fs::create_dir(&s).unwrap();
+            fs::write(s.join("status"), format!("{ligada}\n")).unwrap();
+            fs::write(s.join("enabled"), "enabled\n").unwrap();
+        };
+        saida("card1-HDMI-A-1", "disconnected");
+        assert_eq!(placa_da_tela(raiz).unwrap(), SEM_PLACA);
+        saida("card1-eDP-1", "connected");
+        assert_eq!(placa_da_tela(raiz).unwrap(), "card1-eDP-1");
+        // o que nao se deixa ler nao e' "desligada"
+        fs::create_dir_all(raiz.join("card2-DP-1/status")).unwrap();
+        assert!(placa_da_tela(raiz).is_err());
+    }
+
+    #[test]
     fn le_a_tela_e_o_nome_da_placa() {
         assert_eq!(por_segundo(148_500_000, 2200, 1125), 60);
         assert_eq!(por_segundo(0, 2200, 1125), 0);
         assert_eq!(por_segundo(1, 0, 0), 0);
         let ajustes = "*customization:\t-color\nXft.dpi:\t144\n";
-        assert_eq!(ler_escala(ajustes), Some(150));
-        assert_eq!(ler_escala("Xft.antialias:\t1\n"), None);
+        assert_eq!(ler_escala(ajustes).unwrap(), 150);
+        assert_eq!(ler_escala("Xft.dpi:\t144.5\n").unwrap(), 150);
+        assert_eq!(ler_escala("Xft.antialias:\t1\n").unwrap(), 100);
+        assert!(ler_escala("Xft.dpi:\tgrande\n").is_err());
+        assert!(ler_escala("Xft.dpi:\t0\n").is_err());
         let lista = "1002  AMD\n\t46a6  Outra\n8086  Intel Corporation\n# nota\n\t1234  Uma\n\t\t46a6  Parte\n\
                      \t46a6  Iris Xe\n10de  NVIDIA\n";
         assert_eq!(

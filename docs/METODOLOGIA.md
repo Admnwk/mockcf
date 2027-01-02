@@ -192,7 +192,7 @@ O que muda:
 * **Os dois desenham com Vulkan.** A diferença de Direct3D 11 contra 12, que existe no Windows, aqui não há.
 * **A letra** é a DejaVu Sans nos dois. Sem ela, o programa em Blood não abre, e a medida para.
 * **A placa de vídeo** sai do que o sistema conta de cada programa aberto. Se ninguém usou placa nenhuma, quem desenhou foi o processador, e a
-  medida não vale.
+  medida não vale. Nem toda placa conta quanto trabalha: se ficar dúvida sobre qual foi, o medidor para em vez de dizer um nome.
 * **Processador:** o do programa e o de tudo o que ele abriu, contado de 10 em 10 milissegundos por processo.
 * **Memória:** a anônima em uso (`RssAnon`), que é a mais próxima da privada do Windows: fica de fora o que é cópia de arquivo.
 * **A foto** é a da janela sem a moldura, que no Linux é do sistema.
