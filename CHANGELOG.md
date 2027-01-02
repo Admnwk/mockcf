@@ -1,6 +1,10 @@
 # Mudanças
 
-## Ainda não publicado
+## 0.5.0
+
+A lista de contatos sai em PDF, e o programa chega ao Linux. Na tela web, acabam dois casos em que ela não aparecia direito.
+
+**Ao atualizar:** troque os arquivos do programa e deixe a pasta `dados` onde está. O banco é o mesmo da 0.4.0, nos dois sentidos.
 
 ### Para quem usa
 
